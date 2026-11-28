@@ -61,7 +61,11 @@ const GENERIC_SPECIALTY_SUGGESTIONS = [
   'دفتر فنی و برآورد',
   'مدیریت و رهبری کسب‌وکار',
   'تحلیل داده، فناوری اطلاعات و تحول دیجیتال',
-  'مهندسی و عملیات اجرایی'
+  'مهندسی و عملیات اجرایی',
+  'منابع انسانی و توسعه سرمایه انسانی',
+  'حقوقی و امور قراردادها',
+  'مالی، حسابداری و سرمایه‌گذاری',
+  'ارتباطات، روابط عمومی و برندینگ'
 ];
 
 export const ProfileVerificationPage: React.FC<ProfileVerificationPageProps> = ({
@@ -80,6 +84,8 @@ export const ProfileVerificationPage: React.FC<ProfileVerificationPageProps> = (
   );
   const [resolvedTitle, setResolvedTitle] = useState<string | null>(null);
   const [specialty, setSpecialty] = useState(currentUser.specialty || '');
+  const [isOtherSpecialty, setIsOtherSpecialty] = useState<boolean>(false);
+  const specialtyInputRef = React.useRef<HTMLInputElement | null>(null);
   const [aiLevel, setAiLevel] = useState<'beginner' | 'intermediate' | 'advanced'>(
     normalizeAiLevel(currentUser.initialAiLevel || currentUser.aiLevel)
   );
@@ -151,7 +157,7 @@ export const ProfileVerificationPage: React.FC<ProfileVerificationPageProps> = (
         organization: trimmedOrg,
         organizationUnit: organizationUnit.trim() || undefined,
         cohortId: effectiveCohortId,
-        specialty: specialty.trim() || currentUser.specialty || '',
+        specialty: specialty.trim() || (isOtherSpecialty ? 'سایر' : currentUser.specialty || ''),
         aiLevel: aiLevel as AiFamiliarityLevel,
         bio: bio.trim() || undefined,
         trackId: resolvedTrack
@@ -368,20 +374,39 @@ export const ProfileVerificationPage: React.FC<ProfileVerificationPageProps> = (
             <div className="space-y-2">
               <label className="block text-xs font-bold">حوزه تخصصی و سمت شغلی</label>
               <input
+                ref={specialtyInputRef}
                 type="text"
                 value={specialty}
-                onChange={(e) => setSpecialty(e.target.value)}
-                placeholder="مثال: مدیر پروژه، کارشناس دفتر فنی، تحلیلگر سیستم..."
-                className="w-full px-3.5 py-2 text-xs rounded-xl border border-black/[0.12] dark:border-white/[0.15] bg-white dark:bg-[#12181d] focus:outline-hidden focus:ring-2 focus:ring-[#1f5163]"
+                onChange={(e) => {
+                  setSpecialty(e.target.value);
+                  if (!GENERIC_SPECIALTY_SUGGESTIONS.includes(e.target.value)) {
+                    setIsOtherSpecialty(Boolean(e.target.value.trim()));
+                  } else {
+                    setIsOtherSpecialty(false);
+                  }
+                }}
+                placeholder={
+                  isOtherSpecialty
+                    ? 'عنوان حوزه تخصصی یا سمت شغلی خود را بنویسید...'
+                    : 'مثال: مدیر پروژه، منابع انسانی، حقوقی، مالی، روابط عمومی...'
+                }
+                className={`w-full px-3.5 py-2 text-xs rounded-xl border bg-white dark:bg-[#12181d] focus:outline-hidden focus:ring-2 focus:ring-[#1f5163] ${
+                  isOtherSpecialty
+                    ? 'border-[#1f5163] dark:border-[#6fb3c6]'
+                    : 'border-black/[0.12] dark:border-white/[0.15]'
+                }`}
               />
               <div className="flex flex-wrap gap-1.5">
                 {GENERIC_SPECIALTY_SUGGESTIONS.map((tag) => (
                   <button
                     key={tag}
                     type="button"
-                    onClick={() => setSpecialty(tag)}
+                    onClick={() => {
+                      setSpecialty(tag);
+                      setIsOtherSpecialty(false);
+                    }}
                     className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
-                      specialty === tag
+                      specialty === tag && !isOtherSpecialty
                         ? 'bg-[#1f5163] text-white border-[#1f5163]'
                         : 'bg-black/[0.03] dark:bg-white/[0.04] border-black/[0.08] dark:border-white/[0.1] text-[#5d6b73] dark:text-[#9aa8b0] hover:text-[#1c2830]'
                     }`}
@@ -389,6 +414,23 @@ export const ProfileVerificationPage: React.FC<ProfileVerificationPageProps> = (
                     {tag}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsOtherSpecialty(true);
+                    if (GENERIC_SPECIALTY_SUGGESTIONS.includes(specialty)) {
+                      setSpecialty('');
+                    }
+                    setTimeout(() => specialtyInputRef.current?.focus(), 0);
+                  }}
+                  className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border transition-colors cursor-pointer ${
+                    isOtherSpecialty
+                      ? 'bg-[#1f5163] text-white border-[#1f5163]'
+                      : 'bg-black/[0.03] dark:bg-white/[0.04] border-black/[0.08] dark:border-white/[0.1] text-[#5d6b73] dark:text-[#9aa8b0] hover:text-[#1c2830]'
+                  }`}
+                >
+                  سایر
+                </button>
               </div>
             </div>
 

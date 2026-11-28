@@ -50,6 +50,10 @@ const SPECIALTY_PRESETS = [
   'نفت، گاز، پتروشیمی و انرژی',
   'مهندسی مکانیک، تاسیسات و برق (MEP)',
   'فناوری اطلاعات، مهندسی نرم‌افزار و داده',
+  'منابع انسانی و توسعه سرمایه انسانی',
+  'حقوقی و امور قراردادها',
+  'مالی، حسابداری و سرمایه‌گذاری',
+  'ارتباطات، روابط عمومی و برندینگ',
   'کسب‌وکار، فروش، بازاریابی و تجارت الکترونیک',
   'آموزش، پژوهش، تولید محتوا و فریلنسری',
   'معماری و طراحی شهری',
@@ -357,6 +361,17 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                     {preset}
                   </button>
                 ))}
+                <button
+                  type="button"
+                  onClick={() => setSpecialty('سایر')}
+                  className={`px-2.5 py-1 text-[11px] rounded-lg transition-all cursor-pointer border ${
+                    specialty === 'سایر'
+                      ? 'bg-blue-500/15 border-blue-500 text-[#2563EB] font-bold'
+                      : 'bg-black/[0.02] dark:bg-white/[0.03] border-black/[0.06] dark:border-white/[0.08] text-[#5d6b73] hover:text-[#1c2830] dark:hover:text-[#e8ebe9]'
+                  }`}
+                >
+                  سایر
+                </button>
               </div>
             </div>
 
