@@ -1,5 +1,13 @@
-import { AuthResponse, UserProfile, GoogleLoginPayload, OnboardingPayload } from '../types/auth';
+import {
+  AuthResponse,
+  UserProfile,
+  GoogleLoginPayload,
+  OnboardingPayload,
+  ProfileVerificationPayload
+} from '../types/auth';
 import { getAutoTimeSlotCode } from '../utils/timeSlot';
+import { inferCohortIdFromOrganization } from '../utils/cohortScheduleEngine';
+import { resolveUserOrgTrack } from '../utils/userWorkspaceEngine';
 
 const TOKEN_KEY = 'cpmai_auth_token';
 const USER_KEY = 'cpmai_auth_user';
@@ -217,6 +225,26 @@ class AuthService {
     const currentUser = this.getSavedUser();
     const isAdmin = isAuthorizedAdminUser(currentUser) || isAuthorizedAdminUser({ email: currentUser?.email } as any);
 
+    const trimmedOrg = payload.organization?.trim();
+    const inferredCohort =
+      payload.cohortId !== undefined
+        ? payload.cohortId
+        : trimmedOrg
+          ? inferCohortIdFromOrganization(trimmedOrg)
+          : currentUser?.weekdayCohortId ?? null;
+    const resolvedTrack =
+      payload.trackId ||
+      resolveUserOrgTrack({
+        currentUser: {
+          organization: trimmedOrg || currentUser?.organization,
+          organizationUnit: payload.organizationUnit || currentUser?.organizationUnit,
+          specialty: payload.specialty || currentUser?.specialty,
+          classCode: payload.classCode || currentUser?.classCode,
+          email: currentUser?.email,
+          trackId: currentUser?.trackId
+        }
+      });
+
     const updatedUser: UserProfile = {
       ...(currentUser || {
         id: `usr_${Date.now()}`,
@@ -229,6 +257,15 @@ class AuthService {
       aiLevel: payload.aiLevel,
       initialAiLevel: payload.aiLevel,
       classCode: (payload.classCode && payload.classCode.trim()) ? payload.classCode.trim() : getAutoTimeSlotCode(),
+      organization: trimmedOrg || currentUser?.organization,
+      organizationUnit: payload.organizationUnit?.trim() || currentUser?.organizationUnit,
+      organizationConfirmed: Boolean(trimmedOrg) || Boolean(currentUser?.organizationConfirmed),
+      profileVerifiedAt: trimmedOrg ? new Date().toISOString() : currentUser?.profileVerifiedAt,
+      weekdayCohortId: inferredCohort,
+      weekdayCohortManual: Boolean(trimmedOrg) || Boolean(currentUser?.weekdayCohortManual),
+      trackId: resolvedTrack,
+      disciplineId: payload.disciplineId || currentUser?.disciplineId,
+      roleId: payload.roleId || currentUser?.roleId,
       role: isAdmin ? 'admin' : (currentUser?.role || 'user'),
       isOnboarded: true
     };
@@ -245,6 +282,9 @@ class AuthService {
         },
         body: JSON.stringify({
           ...payload,
+          organization: trimmedOrg,
+          cohortId: inferredCohort,
+          trackId: resolvedTrack,
           email: currentUser?.email
         }),
         signal: controller.signal
@@ -257,6 +297,9 @@ class AuthService {
         if (data.user) {
           if (data.token) this.setToken(data.token);
           this.setSavedUser(data.user);
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new Event('cpmai_cohort_schedules_updated'));
+          }
           return data;
         }
       }
@@ -266,7 +309,111 @@ class AuthService {
 
     // Instant local save fallback - NEVER hangs
     this.setSavedUser(updatedUser);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new Event('cpmai_cohort_schedules_updated'));
+    }
     return { success: true, user: updatedUser };
+  }
+
+  async verifyProfile(
+    payload: ProfileVerificationPayload
+  ): Promise<AuthResponse & { cohort?: any }> {
+    const token = this.getToken();
+    const currentUser = this.getSavedUser();
+    const isAdmin = isAuthorizedAdminUser(currentUser) || isAuthorizedAdminUser({ email: currentUser?.email } as any);
+
+    const trimmedOrg = (payload.organization || '').trim();
+    const inferredCohort =
+      payload.cohortId !== undefined
+        ? payload.cohortId
+        : inferCohortIdFromOrganization(trimmedOrg);
+    const resolvedTrack =
+      payload.trackId ||
+      resolveUserOrgTrack({
+        currentUser: {
+          organization: trimmedOrg,
+          organizationUnit: payload.organizationUnit,
+          specialty: payload.specialty || currentUser?.specialty,
+          classCode: currentUser?.classCode,
+          email: currentUser?.email,
+          trackId: currentUser?.trackId
+        }
+      });
+
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 6000);
+
+      const res = await fetch('/api/auth/verify-profile', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          ...(token ? { Authorization: `Bearer ${token}` } : {})
+        },
+        body: JSON.stringify({
+          ...payload,
+          organization: trimmedOrg,
+          cohortId: inferredCohort,
+          trackId: resolvedTrack,
+          email: currentUser?.email,
+          userId: currentUser?.id
+        }),
+        signal: controller.signal
+      });
+
+      clearTimeout(timeoutId);
+      const data = await res.json().catch(() => ({} as any));
+
+      if (!res.ok) {
+        return {
+          success: false,
+          error: data?.error || 'ثبت اطلاعات تدقیق‌شده با خطا مواجه شد.'
+        };
+      }
+
+      if (data.user) {
+        if (data.token) this.setToken(data.token);
+        this.setSavedUser(data.user);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('cpmai_cohort_schedules_updated'));
+        }
+        return data;
+      }
+    } catch (err: any) {
+      console.warn('Backend verify-profile failed, using local fallback:', err);
+    }
+
+    if (currentUser && trimmedOrg) {
+      const nowIso = new Date().toISOString();
+      const updatedUser: UserProfile = {
+        ...currentUser,
+        displayName: payload.fullName?.trim() || currentUser.displayName,
+        phone: payload.phone !== undefined ? payload.phone : currentUser.phone,
+        specialty: payload.specialty !== undefined ? payload.specialty : currentUser.specialty,
+        bio: payload.bio !== undefined ? payload.bio : currentUser.bio,
+        aiLevel: (payload.aiLevel || currentUser.aiLevel) as any,
+        initialAiLevel: (payload.aiLevel || currentUser.initialAiLevel) as any,
+        classCode: currentUser.classCode,
+        organization: trimmedOrg,
+        organizationUnit: payload.organizationUnit?.trim() || currentUser.organizationUnit,
+        organizationConfirmed: true,
+        profileVerifiedAt: nowIso,
+        weekdayCohortId: inferredCohort,
+        weekdayCohortManual: true,
+        trackId: resolvedTrack,
+        disciplineId: payload.disciplineId || currentUser.disciplineId,
+        roleId: payload.roleId || currentUser.roleId,
+        role: isAdmin ? 'admin' : (currentUser.role || 'user'),
+        isOnboarded: true
+      };
+      this.setSavedUser(updatedUser);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('cpmai_cohort_schedules_updated'));
+      }
+      return { success: true, user: updatedUser };
+    }
+
+    return { success: false, error: 'نشست کاربری معتبر نیست یا نام سازمان وارد نشده است.' };
   }
 
   async updateProfile(payload: {
@@ -279,9 +426,38 @@ class AuthService {
     bio?: string;
     avatarUrl?: string;
     classCode?: string;
+    organization?: string;
+    organizationUnit?: string;
+    cohortId?: string | null;
+    organizationConfirmed?: boolean;
+    trackId?: string;
+    disciplineId?: string;
+    roleId?: string;
   }): Promise<AuthResponse> {
     const token = this.getToken();
     const currentUser = this.getSavedUser();
+
+    const trimmedOrg = payload.organization !== undefined ? payload.organization.trim() : undefined;
+    const resolvedCohort =
+      payload.cohortId !== undefined
+        ? payload.cohortId
+        : trimmedOrg
+          ? inferCohortIdFromOrganization(trimmedOrg)
+          : undefined;
+    const resolvedTrack =
+      payload.trackId ||
+      (trimmedOrg
+        ? resolveUserOrgTrack({
+            currentUser: {
+              organization: trimmedOrg,
+              organizationUnit: payload.organizationUnit ?? currentUser?.organizationUnit,
+              specialty: payload.specialty ?? currentUser?.specialty,
+              classCode: payload.classCode ?? currentUser?.classCode,
+              email: currentUser?.email,
+              trackId: currentUser?.trackId
+            }
+          })
+        : undefined);
 
     try {
       const res = await fetch('/api/auth/profile', {
@@ -292,6 +468,9 @@ class AuthService {
         },
         body: JSON.stringify({
           ...payload,
+          organization: trimmedOrg,
+          cohortId: resolvedCohort,
+          trackId: resolvedTrack,
           fullName: payload.fullName || payload.displayName,
           email: currentUser?.email,
           userId: currentUser?.id
@@ -302,6 +481,9 @@ class AuthService {
       if (data.user) {
         if (data.token) this.setToken(data.token);
         this.setSavedUser(data.user);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new Event('cpmai_cohort_schedules_updated'));
+        }
         return data;
       }
       return data;
@@ -319,9 +501,25 @@ class AuthService {
         initialAiLevel: (payload.initialAiLevel || currentUser.initialAiLevel) as any,
         bio: payload.bio !== undefined ? payload.bio : currentUser.bio,
         avatarUrl: payload.avatarUrl !== undefined ? payload.avatarUrl : currentUser.avatarUrl,
-        classCode: payload.classCode || currentUser.classCode
+        classCode: payload.classCode || currentUser.classCode,
+        organization: trimmedOrg !== undefined ? trimmedOrg : currentUser.organization,
+        organizationUnit: payload.organizationUnit !== undefined ? payload.organizationUnit : currentUser.organizationUnit,
+        organizationConfirmed:
+          payload.organizationConfirmed !== undefined
+            ? payload.organizationConfirmed
+            : trimmedOrg
+              ? true
+              : currentUser.organizationConfirmed,
+        weekdayCohortId: resolvedCohort !== undefined ? resolvedCohort : currentUser.weekdayCohortId,
+        weekdayCohortManual: trimmedOrg ? true : currentUser.weekdayCohortManual,
+        trackId: resolvedTrack || currentUser.trackId,
+        disciplineId: payload.disciplineId || currentUser.disciplineId,
+        roleId: payload.roleId || currentUser.roleId
       };
       this.setSavedUser(updatedUser);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event('cpmai_cohort_schedules_updated'));
+      }
       return { success: true, user: updatedUser };
     }
 

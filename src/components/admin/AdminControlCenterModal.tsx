@@ -37,9 +37,15 @@ import {
   Edit2,
   FolderKanban,
   Building,
-  Briefcase
+  Building2,
+  Briefcase,
+  Link2
 } from 'lucide-react';
 import { DISCIPLINE_REGISTRY } from '../../data/disciplineExamplesRegistry';
+import {
+  OFFICIAL_ORGANIZATION_OPTIONS,
+  getVerificationShareUrl
+} from '../../utils/cohortScheduleEngine';
 import { AdminWeekdayCohortsPanel } from './AdminWeekdayCohortsPanel';
 
 export function parseTimeSlotInfo(code: string): { isSlot: boolean; labelFa: string; labelEn: string; dateStr: string } {
@@ -88,6 +94,8 @@ export const AdminControlCenterModal: React.FC<AdminControlCenterModalProps> = (
   const [alignmentFilter, setAlignmentFilter] = useState<string>('ALL');
   const [disciplineFilter, setDisciplineFilter] = useState<string>('ALL');
   const [trackFilter, setTrackFilter] = useState<string>('ALL');
+  const [organizationFilter, setOrganizationFilter] = useState<string>('ALL');
+  const [verificationFilter, setVerificationFilter] = useState<'ALL' | 'CONFIRMED' | 'UNCONFIRMED'>('ALL');
 
   // Cohort Class Editing State
   const [editingClassId, setEditingClassId] = useState<string | null>(null);
@@ -184,7 +192,10 @@ export const AdminControlCenterModal: React.FC<AdminControlCenterModalProps> = (
       u.fullName.toLowerCase().includes(searchQuery.toLowerCase()) ||
       u.email.toLowerCase().includes(searchQuery.toLowerCase()) ||
       (u.phone && u.phone.includes(searchQuery)) ||
-      (u.specialty && u.specialty.toLowerCase().includes(searchQuery.toLowerCase()));
+      (u.specialty && u.specialty.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (u.organization && u.organization.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (u.organizationUnit && u.organizationUnit.toLowerCase().includes(searchQuery.toLowerCase())) ||
+      (u.weekdayCohortTitle && u.weekdayCohortTitle.toLowerCase().includes(searchQuery.toLowerCase()));
 
     const matchesTier =
       tierFilter === 'ALL' ||
@@ -205,7 +216,34 @@ export const AdminControlCenterModal: React.FC<AdminControlCenterModalProps> = (
       trackFilter === 'ALL' ||
       u.trackId === trackFilter;
 
-    return matchesClass && matchesSearch && matchesTier && matchesAlignment && matchesDiscipline && matchesTrack;
+    const matchesOrganization =
+      organizationFilter === 'ALL' ||
+      (organizationFilter === 'NONE' && !(u.organization || '').trim()) ||
+      (organizationFilter === 'OTHER' &&
+        Boolean((u.organization || '').trim()) &&
+        !OFFICIAL_ORGANIZATION_OPTIONS.some((opt) => u.weekdayCohortId === opt.cohortId)) ||
+      OFFICIAL_ORGANIZATION_OPTIONS.some(
+        (opt) =>
+          opt.id === organizationFilter &&
+          (u.weekdayCohortId === opt.cohortId ||
+            (u.organization || '').includes(opt.organizationName))
+      );
+
+    const matchesVerification =
+      verificationFilter === 'ALL' ||
+      (verificationFilter === 'CONFIRMED' && !!u.organizationConfirmed) ||
+      (verificationFilter === 'UNCONFIRMED' && !u.organizationConfirmed);
+
+    return (
+      matchesClass &&
+      matchesSearch &&
+      matchesTier &&
+      matchesAlignment &&
+      matchesDiscipline &&
+      matchesTrack &&
+      matchesOrganization &&
+      matchesVerification
+    );
   });
 
   // Start Editing Class Title / Org
@@ -314,6 +352,16 @@ export const AdminControlCenterModal: React.FC<AdminControlCenterModalProps> = (
     await lmsApi.unlockAllSessions(targetClassId, unlockAll);
   };
 
+  const handleCopyVerifyLink = async () => {
+    const shareUrl = getVerificationShareUrl();
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast(`لینک تدقیق مشخصات و سازمان کپی شد: ${shareUrl}`);
+    } catch {
+      window.prompt('لینک تدقیق مشخصات شرکت‌کنندگان را کپی کنید:', shareUrl);
+    }
+  };
+
   // Export User Registry to CSV
   const handleExportCSV = () => {
     if (!overview?.users) return;
@@ -323,6 +371,10 @@ export const AdminControlCenterModal: React.FC<AdminControlCenterModalProps> = (
       'ایمیل',
       'تلفن همراه',
       'رشته و تخصص',
+      'سازمان شرکت‌کننده',
+      'واحد سازمانی',
+      'وضعیت تدقیق پروفایل',
+      'کلاس / دوره مرتبط',
       'دیسیپلین سازمانی',
       'رده نقشی',
       'کد کلاس',
@@ -347,7 +399,9 @@ export const AdminControlCenterModal: React.FC<AdminControlCenterModalProps> = (
 
     const rows = filteredUsers.map((u) => {
       const cls = overview.classes.find(c => c.id === u.classId || c.code === u.classCode);
-      const discTitle = u.disciplineId ? (DISCIPLINE_REGISTRY[u.disciplineId as keyof typeof DISCIPLINE_REGISTRY]?.shortTitleFa || u.disciplineId) : 'حفاری TBM';
+      const discTitle = u.disciplineId
+        ? (DISCIPLINE_REGISTRY[u.disciplineId as keyof typeof DISCIPLINE_REGISTRY]?.shortTitleFa || u.disciplineId)
+        : 'تعیین‌نشده';
 
       return [
         `"${u.id}"`,
@@ -355,8 +409,12 @@ export const AdminControlCenterModal: React.FC<AdminControlCenterModalProps> = (
         `"${u.email}"`,
         `"${u.phone || ''}"`,
         `"${u.specialty || ''}"`,
+        `"${u.organization || 'ثبت‌نشده'}"`,
+        `"${u.organizationUnit || ''}"`,
+        `"${u.organizationConfirmed ? 'تأییدشده توسط کاربر' : 'در انتظار تدقیق'}"`,
+        `"${u.weekdayCohortTitle || 'تخصیص‌نیافته'}"`,
         `"${discTitle}"`,
-        `"${u.roleId || 'مهندس دفتر فنی'}"`,
+        `"${u.roleId || '—'}"`,
         `"${u.classCode || ''}"`,
         `"${cls?.title || u.classTitle || ''}"`,
         `"${u.initialAiLevel || ''}"`,
@@ -692,10 +750,37 @@ export const AdminControlCenterModal: React.FC<AdminControlCenterModalProps> = (
                       type="text"
                       value={searchQuery}
                       onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder="جستجوی نام، تلفن، ایمیل، تخصص..."
+                      placeholder="جستجوی نام، سازمان، تلفن، ایمیل، تخصص..."
                       className="w-full pr-9 pl-3 py-1.5 text-xs rounded-xl border border-black/[0.1] dark:border-white/[0.15] bg-white dark:bg-[#12181d] text-[#1c2830] dark:text-[#e8ebe9] focus:outline-hidden focus:ring-2 focus:ring-[#2563EB]"
                     />
                   </div>
+
+                  {/* Organization Filter */}
+                  <select
+                    value={organizationFilter}
+                    onChange={(e) => setOrganizationFilter(e.target.value)}
+                    className="px-3 py-1.5 text-xs rounded-xl border border-black/[0.1] dark:border-white/[0.15] bg-white dark:bg-[#12181d] text-[#1c2830] dark:text-[#e8ebe9] cursor-pointer font-bold"
+                  >
+                    <option value="ALL">کلیه سازمان‌ها</option>
+                    {OFFICIAL_ORGANIZATION_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.titleFa}
+                      </option>
+                    ))}
+                    <option value="OTHER">سایر سازمان‌ها</option>
+                    <option value="NONE">بدون سازمان ثبت‌شده</option>
+                  </select>
+
+                  {/* Verification Status Filter */}
+                  <select
+                    value={verificationFilter}
+                    onChange={(e) => setVerificationFilter(e.target.value as 'ALL' | 'CONFIRMED' | 'UNCONFIRMED')}
+                    className="px-3 py-1.5 text-xs rounded-xl border border-black/[0.1] dark:border-white/[0.15] bg-white dark:bg-[#12181d] text-[#1c2830] dark:text-[#e8ebe9] cursor-pointer"
+                  >
+                    <option value="ALL">کلیه وضعیت‌های تدقیق</option>
+                    <option value="CONFIRMED">تأییدشده توسط کاربر</option>
+                    <option value="UNCONFIRMED">نیازمند تدقیق سازمان</option>
+                  </select>
 
                   {/* Tier Filter */}
                   <select
@@ -768,14 +853,25 @@ export const AdminControlCenterModal: React.FC<AdminControlCenterModalProps> = (
                   </select>
                 </div>
 
-                {/* Export CSV Button */}
-                <button
-                  onClick={handleExportCSV}
-                  className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer self-end sm:self-auto shrink-0"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>خروجی اکسل / CSV</span>
-                </button>
+                {/* Toolbar Actions: Copy Verify Link + Export CSV */}
+                <div className="flex flex-wrap items-center gap-2 self-end sm:self-auto shrink-0">
+                  <button
+                    type="button"
+                    onClick={handleCopyVerifyLink}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+                  >
+                    <Link2 className="w-3.5 h-3.5" />
+                    <span>کپی لینک تدقیق (/verify)</span>
+                  </button>
+
+                  <button
+                    onClick={handleExportCSV}
+                    className="flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#2563EB] hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-all cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    <span>خروجی اکسل / CSV</span>
+                  </button>
+                </div>
               </div>
 
               {/* Data Table */}
@@ -785,6 +881,7 @@ export const AdminControlCenterModal: React.FC<AdminControlCenterModalProps> = (
                     <thead className="bg-black/[0.02] dark:bg-white/[0.03] border-b border-black/[0.06] dark:border-white/[0.08] text-[#5d6b73] font-bold">
                       <tr>
                         <th className="py-3 px-4">مشخصات دانشجو</th>
+                        <th className="py-3 px-4">سازمان و وضعیت تدقیق</th>
                         <th className="py-3 px-4">دیسیپلین و رده سازمانی</th>
                         <th className="py-3 px-4">اطلاعات تماس</th>
                         <th className="py-3 px-4">کلاس دوره</th>
@@ -797,7 +894,7 @@ export const AdminControlCenterModal: React.FC<AdminControlCenterModalProps> = (
                     <tbody className="divide-y divide-black/[0.04] dark:divide-white/[0.06]">
                       {filteredUsers.length === 0 ? (
                         <tr>
-                          <td colSpan={7} className="py-8 text-center text-[#5d6b73]">
+                          <td colSpan={9} className="py-8 text-center text-[#5d6b73]">
                             هیچ کاربری با فیلترهای انتخابی یافت نشد.
                           </td>
                         </tr>
@@ -823,12 +920,36 @@ export const AdminControlCenterModal: React.FC<AdminControlCenterModalProps> = (
                               </div>
                             </td>
                             <td className="py-3 px-4">
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-1 font-bold text-[#1c2830] dark:text-[#e8ebe9]">
+                                  <Building2 className="w-3.5 h-3.5 text-[#1f5163] dark:text-[#6fb3c6] shrink-0" />
+                                  <span>{user.organization || 'ثبت‌نشده'}</span>
+                                </div>
+                                {user.organizationUnit && (
+                                  <div className="text-[10px] text-[#5d6b73] dark:text-[#9aa8b0]">
+                                    {user.organizationUnit}
+                                  </div>
+                                )}
+                                <span
+                                  className={`inline-block px-1.5 py-0.5 rounded text-[9px] font-bold ${
+                                    user.organizationConfirmed
+                                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                      : 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
+                                  }`}
+                                >
+                                  {user.organizationConfirmed ? '✓ تأیید کاربر' : 'در انتظار تدقیق'}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="py-3 px-4">
                               <div className="space-y-0.5">
                                 <span className="inline-block px-2 py-0.5 rounded-md text-[10px] font-bold bg-[#e0533c]/10 text-[#e0533c] dark:text-[#fb7185]">
-                                  {user.disciplineId ? (DISCIPLINE_REGISTRY[user.disciplineId as keyof typeof DISCIPLINE_REGISTRY]?.shortTitleFa || user.disciplineId) : 'حفاری TBM'}
+                                  {user.disciplineId
+                                    ? (DISCIPLINE_REGISTRY[user.disciplineId as keyof typeof DISCIPLINE_REGISTRY]?.shortTitleFa || user.disciplineId)
+                                    : 'تعیین‌نشده'}
                                 </span>
                                 <span className="block text-[10px] text-gray-400 font-mono">
-                                  {user.roleId || 'مهندس دفتر فنی'}
+                                  {user.roleId || '—'}
                                 </span>
                               </div>
                             </td>
@@ -847,7 +968,10 @@ export const AdminControlCenterModal: React.FC<AdminControlCenterModalProps> = (
                               </div>
                             </td>
                             <td className="py-3 px-4 font-mono font-bold text-xs text-blue-600 dark:text-blue-400">
-                              {user.classCode || 'پیش‌فرض'}
+                              <div>{user.weekdayCohortTitle || user.classCode || 'پیش‌فرض'}</div>
+                              {user.weekdayCohortTitle && user.classCode && (
+                                <div className="text-[10px] text-[#5d6b73]">{user.classCode}</div>
+                              )}
                             </td>
                             <td className="py-3 px-4">
                               <span className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-black/5 dark:bg-white/10 text-[#1c2830] dark:text-[#e8ebe9]">

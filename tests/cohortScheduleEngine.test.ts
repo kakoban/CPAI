@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   OFFICIAL_WEEKDAY_COHORTS,
+  OFFICIAL_ORGANIZATION_OPTIONS,
   normalizePersianSearchText,
   getTehranWeekdayIndex,
   classifyCohortIdByFirstEntryDate,
@@ -13,7 +14,12 @@ import {
   isModuleReviewedByCohort,
   resolveEffectiveModuleCompletion,
   getDefaultCohortSchedules,
-  sanitizeModuleIds
+  sanitizeModuleIds,
+  inferCohortIdFromOrganization,
+  matchCohortOrganizationsForUserInput,
+  isVerifyRouteUrl,
+  getCleanedUrlAfterVerify,
+  getVerificationShareUrl
 } from '../src/utils/cohortScheduleEngine';
 
 test('normalizePersianSearchText unifies Persian/Arabic forms and ZWNJ', () => {
@@ -83,7 +89,12 @@ test('searchCohortsByQuery matches partial Persian org/project names cleanly', (
   assert.equal(tehran[0].id, 'cohort_wed_damavand_tehran');
 
   const damavand = searchCohortsByQuery(cohorts, 'دماوند');
-  assert.equal(damavand.length, 3);
+  assert.equal(damavand.length, 2);
+
+  const daneshmand = searchCohortsByQuery(cohorts, 'دانشمند');
+  assert.equal(daneshmand.length, 1);
+  assert.equal(daneshmand[0].id, 'cohort_thu_paya_damavand');
+
   assert.equal(OFFICIAL_WEEKDAY_COHORTS.length, 4);
 });
 
@@ -113,13 +124,13 @@ test('resolveUniqueCohortByQuery blocks single-letter, ambiguous, and weekday en
   assert.equal(tehran.status, 'matched');
   assert.equal(tehran.cohort?.id, 'cohort_wed_damavand_tehran');
 
-  const paya = resolveUniqueCohortByQuery(cohorts, 'پایا سامان');
-  assert.equal(paya.status, 'matched');
-  assert.equal(paya.cohort?.id, 'cohort_thu_paya_damavand');
+  const payaSanat = resolveUniqueCohortByQuery(cohorts, 'پایا صنعت');
+  assert.equal(payaSanat.status, 'matched');
+  assert.equal(payaSanat.cohort?.id, 'cohort_thu_paya_damavand');
 
-  const damavandInst = resolveUniqueCohortByQuery(cohorts, 'موسسه دماوند');
-  assert.equal(damavandInst.status, 'matched');
-  assert.equal(damavandInst.cohort?.id, 'cohort_thu_paya_damavand');
+  const daneshmandInst = resolveUniqueCohortByQuery(cohorts, 'موسسه دانشمند');
+  assert.equal(daneshmandInst.status, 'matched');
+  assert.equal(daneshmandInst.cohort?.id, 'cohort_thu_paya_damavand');
 
   const asaluyeh = resolveUniqueCohortByQuery(cohorts, 'عسلویه');
   assert.equal(asaluyeh.status, 'matched');
@@ -238,6 +249,122 @@ test('resolveEffectiveModuleCompletion marks admin-reviewed cohort modules as do
   assert.equal(adminReviewed.isCompleted, true);
   assert.equal(adminReviewed.isLockedByAdminCohort, false);
   assert.equal(adminReviewed.canUserToggle, true);
+});
+
+test('OFFICIAL_ORGANIZATION_OPTIONS and inferCohortIdFromOrganization classify confirmed organizations cleanly', () => {
+  assert.equal(OFFICIAL_ORGANIZATION_OPTIONS.length, 4);
+  const thuOption = OFFICIAL_ORGANIZATION_OPTIONS.find(
+    (o) => o.cohortId === 'cohort_thu_paya_damavand'
+  );
+  assert.ok(thuOption);
+  assert.ok(thuOption.titleFa.includes('پایا صنعت'));
+  assert.ok(thuOption.titleFa.includes('دانشمند'));
+  assert.equal(thuOption.recommendedTrack, 'PAYA_SAMAN_PARS');
+
+  assert.equal(
+    inferCohortIdFromOrganization('هلدینگ پایا صنعت — موسسه دانشمند'),
+    'cohort_thu_paya_damavand'
+  );
+  assert.equal(inferCohortIdFromOrganization('موسسه دانشمند'), 'cohort_thu_paya_damavand');
+  assert.equal(inferCohortIdFromOrganization('دانشمند'), 'cohort_thu_paya_damavand');
+  assert.equal(inferCohortIdFromOrganization('پایا'), 'cohort_thu_paya_damavand');
+  assert.equal(inferCohortIdFromOrganization('سامان'), 'cohort_thu_paya_damavand');
+  // Reverse superset: cohort keyword contained inside longer user company name
+  assert.equal(
+    inferCohortIdFromOrganization('شرکت توسعه فناوری و هوش مصنوعی دانشمند ایرانیان'),
+    'cohort_thu_paya_damavand'
+  );
+  assert.equal(
+    inferCohortIdFromOrganization('شرکت عمرانی و تونل‌سازی حرا البرز'),
+    'cohort_mon_hera'
+  );
+  assert.equal(
+    inferCohortIdFromOrganization('طرح دماوند', 'دفتر مرکزی تهران'),
+    'cohort_wed_damavand_tehran'
+  );
+  assert.equal(
+    inferCohortIdFromOrganization('طرح دماوند', 'کارگاه عسلویه'),
+    'cohort_sun_damavand_asaluyeh'
+  );
+  // Word boundary & ambiguity guards
+  assert.equal(inferCohortIdFromOrganization('دماوند'), null);
+  assert.equal(inferCohortIdFromOrganization('سامانه مالی پارس'), null);
+  assert.equal(inferCohortIdFromOrganization('پایانه مسافربری شرق'), null);
+  assert.equal(inferCohortIdFromOrganization('هلدینگ'), null);
+  assert.equal(inferCohortIdFromOrganization('موسسه'), null);
+  assert.equal(inferCohortIdFromOrganization('موسسه حرا'), 'cohort_mon_hera');
+  assert.equal(inferCohortIdFromOrganization('طرح دماوند — تیم عسلویه'), 'cohort_sun_damavand_asaluyeh');
+  assert.equal(inferCohortIdFromOrganization('طرح دماوند — تهران'), 'cohort_wed_damavand_tehran');
+  assert.equal(inferCohortIdFromOrganization('شرکت نمونه مستقل'), null);
+});
+
+test('matchCohortOrganizationsForUserInput blocks generic stopwords while loading exact distinctive org matches', () => {
+  const cohorts = getDefaultCohortSchedules();
+
+  // Generic words must NEVER dump all holdings/institutes
+  assert.deepEqual(matchCohortOrganizationsForUserInput(cohorts, 'هلدینگ'), {
+    status: 'generic',
+    matches: []
+  });
+  assert.deepEqual(matchCohortOrganizationsForUserInput(cohorts, 'موسسه'), {
+    status: 'generic',
+    matches: []
+  });
+  assert.deepEqual(matchCohortOrganizationsForUserInput(cohorts, 'شرکت'), {
+    status: 'generic',
+    matches: []
+  });
+  assert.deepEqual(matchCohortOrganizationsForUserInput(cohorts, 'تهران'), {
+    status: 'generic',
+    matches: []
+  });
+
+  // Distinctive keywords load ONLY matching cohorts
+  const daneshmand = matchCohortOrganizationsForUserInput(cohorts, 'دانشمند');
+  assert.equal(daneshmand.status, 'matched');
+  assert.equal(daneshmand.matches.length, 1);
+  assert.equal(daneshmand.matches[0].id, 'cohort_thu_paya_damavand');
+
+  const paya = matchCohortOrganizationsForUserInput(cohorts, 'پایا');
+  assert.equal(paya.status, 'matched');
+  assert.equal(paya.matches.length, 1);
+  assert.equal(paya.matches[0].id, 'cohort_thu_paya_damavand');
+
+  const saman = matchCohortOrganizationsForUserInput(cohorts, 'سامان');
+  assert.equal(saman.status, 'matched');
+  assert.equal(saman.matches.length, 1);
+  assert.equal(saman.matches[0].id, 'cohort_thu_paya_damavand');
+
+  // Typing "دماوند" loads ONLY Damavand classes (never Paya or Hera)
+  const damavand = matchCohortOrganizationsForUserInput(cohorts, 'دماوند');
+  assert.equal(damavand.status, 'matched');
+  assert.equal(damavand.matches.length, 2);
+  assert.ok(damavand.matches.every((m) => m.id.includes('damavand') && !m.id.includes('paya')));
+
+  // Adding تهران narrows Damavand down to strictly Tehran
+  const damavandTehran = matchCohortOrganizationsForUserInput(cohorts, 'دماوند تهران');
+  assert.equal(damavandTehran.status, 'matched');
+  assert.equal(damavandTehran.matches.length, 1);
+  assert.equal(damavandTehran.matches[0].id, 'cohort_wed_damavand_tehran');
+
+  // Unknown company cleanly returns not_found with zero matches
+  assert.deepEqual(matchCohortOrganizationsForUserInput(cohorts, 'کاکوبان'), {
+    status: 'not_found',
+    matches: []
+  });
+});
+
+test('verify URL routing helpers detect, clean, and generate shareable verification links', () => {
+  assert.equal(isVerifyRouteUrl('/verify', ''), true);
+  assert.equal(isVerifyRouteUrl('/verify-profile', ''), true);
+  assert.equal(isVerifyRouteUrl('/', '?verify=1'), true);
+  assert.equal(isVerifyRouteUrl('/', '?page=verify'), true);
+  assert.equal(isVerifyRouteUrl('/', '?page=0'), false);
+
+  assert.equal(getCleanedUrlAfterVerify('/verify', ''), '/');
+  assert.equal(getCleanedUrlAfterVerify('/', '?verify=1&page=verify'), '/');
+  assert.equal(getCleanedUrlAfterVerify('/', '?verify=1&foo=bar'), '/?foo=bar');
+  assert.equal(getVerificationShareUrl('https://example.ir/'), 'https://example.ir/verify');
 });
 
 

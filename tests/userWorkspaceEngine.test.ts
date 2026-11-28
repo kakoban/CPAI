@@ -15,20 +15,62 @@ test('SHOW_CPMAI_METHODOLOGY defaults to false and sanitizeActivePage redirects 
   assert.equal(sanitizeActivePage(0, false), 0);
   assert.equal(sanitizeActivePage('landing', false), 'landing');
   assert.equal(sanitizeActivePage('quiz', false), 'quiz');
+  assert.equal(sanitizeActivePage('verify', false), 'verify');
   assert.equal(sanitizeActivePage(5, true), 5);
 });
 
-test('resolveUserOrgTrack maps Paya Saman, Damavand/Asaluyeh, and Hera cohorts accurately', () => {
+test('resolveUserOrgTrack maps Paya Sanat (Daneshmand), Damavand/Asaluyeh, and Hera cohorts accurately', () => {
   assert.equal(
     resolveUserOrgTrack({
       cohort: {
         id: 'cohort_thu_paya_damavand',
         code: 'COHORT-THU-PAYA-DAMAVAND',
-        title: 'هلدینگ پایا سامان (موسسه دماوند)',
-        organization: 'هلدینگ پایا سامان — موسسه دماوند'
+        title: 'هلدینگ پایا صنعت (موسسه دانشمند)',
+        organization: 'هلدینگ پایا صنعت — موسسه دانشمند'
       }
     }),
     'PAYA_SAMAN_PARS'
+  );
+
+  assert.equal(
+    resolveUserOrgTrack({
+      cohort: null,
+      currentUser: {
+        organization: 'هلدینگ پایا صنعت — موسسه دانشمند'
+      }
+    }),
+    'PAYA_SAMAN_PARS'
+  );
+
+  assert.equal(
+    resolveUserOrgTrack({
+      cohort: null,
+      currentUser: {
+        organization: 'موسسه دانشمند',
+        organizationUnit: 'واحد هوش مصنوعی'
+      }
+    }),
+    'PAYA_SAMAN_PARS'
+  );
+
+  assert.equal(
+    resolveUserOrgTrack({
+      cohort: null,
+      currentUser: {
+        organization: 'شرکت سامان انرژی'
+      }
+    }),
+    'PAYA_SAMAN_PARS'
+  );
+
+  assert.equal(
+    resolveUserOrgTrack({
+      cohort: null,
+      currentUser: {
+        organization: 'سامانه هوشمند مالی'
+      }
+    }),
+    'CIVIL_INFRA'
   );
 
   assert.equal(

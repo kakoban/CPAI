@@ -2,6 +2,9 @@ import React, { useState } from 'react';
 import { UserProfile, AiFamiliarityLevel, OnboardingPayload } from '../types/auth';
 import { authApi } from '../services/authApi';
 import { getAutoTimeSlotCode } from '../utils/timeSlot';
+import { inferCohortIdFromOrganization } from '../utils/cohortScheduleEngine';
+import { resolveUserOrgTrack } from '../utils/userWorkspaceEngine';
+import { OrganizationInputField } from './OrganizationInputField';
 import { Language } from '../types/cpmai';
 import { IndustryTrackId } from '../types/industryTrack';
 import { OWJ_LOGO, OWJ_LOGO_FALLBACK } from '../data/logo';
@@ -13,14 +16,11 @@ import {
   Cpu,
   Award,
   Sparkles,
-  CheckCircle2,
   AlertCircle,
   ArrowRight,
-  ShieldCheck,
   Check,
   GraduationCap,
-  LogOut,
-  X
+  LogOut
 } from 'lucide-react';
 
 interface OnboardingModalProps {
@@ -64,10 +64,6 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   lang,
   industryTrack
 }) => {
-  const activePresets =
-    industryTrack === 'PAYA_SAMAN_PARS'
-      ? [...PAYA_SPECIALTY_PRESETS, ...SPECIALTY_PRESETS]
-      : SPECIALTY_PRESETS;
   const [fullName, setFullName] = useState<string>(
     currentUser.displayName &&
       !currentUser.displayName.includes('@') &&
@@ -76,6 +72,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       : ''
   );
   const [phone, setPhone] = useState<string>(currentUser.phone || '');
+  const [organization, setOrganization] = useState<string>(currentUser.organization || '');
+  const [organizationUnit, setOrganizationUnit] = useState<string>(currentUser.organizationUnit || '');
+  const [selectedCohortId, setSelectedCohortId] = useState<string | null>(
+    currentUser.organizationConfirmed && currentUser.organization
+      ? currentUser.weekdayCohortId ?? null
+      : null
+  );
   const [specialty, setSpecialty] = useState<string>(currentUser.specialty || '');
   const [classCode, setClassCode] = useState<string>(currentUser.classCode || '');
   const [aiLevel, setAiLevel] = useState<AiFamiliarityLevel>(
@@ -83,6 +86,23 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
   );
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const previewCohortId = selectedCohortId ?? inferCohortIdFromOrganization(organization, organizationUnit);
+  const previewTrack = resolveUserOrgTrack({
+    currentUser: {
+      organization: organization.trim(),
+      organizationUnit: organizationUnit.trim(),
+      specialty: specialty.trim(),
+      classCode: classCode.trim() || currentUser.classCode,
+      email: currentUser.email,
+      trackId: currentUser.trackId
+    }
+  });
+
+  const activePresets =
+    previewTrack === 'PAYA_SAMAN_PARS' || industryTrack === 'PAYA_SAMAN_PARS'
+      ? [...PAYA_SPECIALTY_PRESETS, ...SPECIALTY_PRESETS]
+      : SPECIALTY_PRESETS;
 
   if (!isOpen) return null;
 
@@ -92,6 +112,12 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
 
     if (!fullName.trim() || fullName.trim().length < 3) {
       setErrorMsg('لطفاً نام و نام خانوادگی کامل خود را وارد فرمایید.');
+      return;
+    }
+
+    const orgName = organization.trim();
+    if (!orgName) {
+      setErrorMsg('درج نام سازمان یا شرکت شرکت‌کننده جهت دسته‌بندی صحیح الزامی است.');
       return;
     }
 
@@ -106,14 +132,21 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
       return;
     }
 
+    const inferredCohort = previewCohortId;
+    const resolvedTrack = previewTrack;
+
     setIsLoading(true);
 
     const payload: OnboardingPayload = {
       fullName: fullName.trim(),
       phone: cleanPhone,
       specialty: specialty.trim(),
+      organization: orgName,
+      organizationUnit: organizationUnit.trim() || undefined,
+      cohortId: inferredCohort,
       aiLevel,
-      classCode: classCode.trim() || undefined
+      classCode: classCode.trim() || undefined,
+      trackId: resolvedTrack
     };
 
     // Failsafe timer: If backend or serverless takes more than 3 seconds, complete locally
@@ -126,6 +159,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           displayName: payload.fullName,
           phone: payload.phone,
           specialty: payload.specialty,
+          organization: payload.organization,
+          organizationUnit: payload.organizationUnit,
+          organizationConfirmed: true,
+          profileVerifiedAt: new Date().toISOString(),
+          weekdayCohortId: payload.cohortId ?? null,
+          weekdayCohortManual: true,
+          trackId: payload.trackId,
           aiLevel: payload.aiLevel,
           initialAiLevel: payload.aiLevel,
           classCode: (payload.classCode && payload.classCode.trim()) ? payload.classCode.trim() : getAutoTimeSlotCode(),
@@ -157,6 +197,13 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
           displayName: payload.fullName,
           phone: payload.phone,
           specialty: payload.specialty,
+          organization: payload.organization,
+          organizationUnit: payload.organizationUnit,
+          organizationConfirmed: true,
+          profileVerifiedAt: new Date().toISOString(),
+          weekdayCohortId: payload.cohortId ?? null,
+          weekdayCohortManual: true,
+          trackId: payload.trackId,
           aiLevel: payload.aiLevel,
           initialAiLevel: payload.aiLevel,
           classCode: (payload.classCode && payload.classCode.trim()) ? payload.classCode.trim() : getAutoTimeSlotCode(),
@@ -261,6 +308,22 @@ export const OnboardingModal: React.FC<OnboardingModalProps> = ({
                   className="w-full px-3.5 py-2.5 text-xs font-mono rounded-xl border border-black/[0.1] dark:border-white/[0.15] bg-white dark:bg-[#12181d] text-[#1c2830] dark:text-[#e8ebe9] focus:outline-hidden focus:ring-2 focus:ring-[#2563EB]"
                 />
               </div>
+            </div>
+
+            {/* Privacy-Preserving Organization Input */}
+            <div className="p-3.5 rounded-2xl bg-emerald-500/[0.04] dark:bg-emerald-500/[0.07] border border-emerald-500/20">
+              <OrganizationInputField
+                organization={organization}
+                onChangeOrganization={(val) => {
+                  setOrganization(val);
+                  setErrorMsg(null);
+                }}
+                organizationUnit={organizationUnit}
+                onChangeOrganizationUnit={setOrganizationUnit}
+                matchedCohortId={selectedCohortId}
+                onSelectMatchedCohortId={setSelectedCohortId}
+                required={true}
+              />
             </div>
 
             {/* Specialization / Engineering Field */}

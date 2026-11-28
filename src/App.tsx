@@ -57,7 +57,13 @@ import { getDisciplineMetadata } from './data/disciplineExamplesRegistry';
 import { authApi, isAuthorizedAdminUser } from './services/authApi';
 import { lmsApi } from './services/lmsApi';
 import { AiQuotaState } from './utils/aiQuotaEngine';
-import { CohortScheduleRecord, buildExpectedLearningSummary } from './utils/cohortScheduleEngine';
+import {
+  CohortScheduleRecord,
+  buildExpectedLearningSummary,
+  isVerifyRouteUrl,
+  getCleanedUrlAfterVerify
+} from './utils/cohortScheduleEngine';
+import { ProfileVerificationPage } from './components/ProfileVerificationPage';
 import {
   SHOW_CPMAI_METHODOLOGY,
   sanitizeActivePage,
@@ -69,9 +75,9 @@ import { UserProfile } from './types/auth';
 import { SessionLockEntity } from './types/lms';
 import { Footer } from './components/Footer';
 import { OWJ_LOGO, OWJ_LOGO_FALLBACK } from './data/logo';
-import { Clock, Moon, Sun, Globe, Copy, Printer, RotateCcw, Check, BookOpen, Layers, Award, DollarSign, TrendingUp, Brain, Cpu, Boxes, Split, Target, Gauge, ShieldCheck, Network, Workflow, Calendar, HardDrive, Cloud, Calculator, Bot, Server, Sparkles, Trophy, Lock, Unlock, GraduationCap, Menu, PanelLeftClose, Home, FileCode2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Maximize2, Minimize2, StickyNote, LayoutDashboard } from 'lucide-react';
+import { Clock, Moon, Sun, Globe, Copy, Printer, RotateCcw, Check, BookOpen, Layers, Award, DollarSign, TrendingUp, Brain, Cpu, Boxes, Split, Target, Gauge, ShieldCheck, Network, Workflow, Calendar, HardDrive, Cloud, Calculator, Bot, Server, Sparkles, Trophy, Lock, Unlock, GraduationCap, Menu, PanelLeftClose, Home, FileCode2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Maximize2, Minimize2, StickyNote, LayoutDashboard, Building2 } from 'lucide-react';
 
-export type AppPage = 'landing' | 'quiz' | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21;
+export type AppPage = 'landing' | 'quiz' | 'verify' | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21;
 
 const WORKBOOK_SESSION_META: Record<number, { titleFa: string; titleEn: string; groupFa: string; groupEn: string }> = {
   0: { titleFa: 'ماژول ۰: مبانی LLM، پرامپت و کارگاه ۵ جلسه‌ای', titleEn: 'Module 0: LLM & Prompting Workshop', groupFa: 'آماده‌سازی فنی', groupEn: 'Technical Foundation' },
@@ -125,9 +131,12 @@ export default function App() {
   const [page, setPage] = useState<AppPage>(() => {
     try {
       if (typeof window !== 'undefined') {
+        if (isVerifyRouteUrl(window.location.pathname, window.location.search)) {
+          return 'verify';
+        }
         const searchParams = new URLSearchParams(window.location.search);
         const urlPage = searchParams.get('page');
-        if (urlPage === 'landing' || urlPage === 'quiz') return urlPage;
+        if (urlPage === 'landing' || urlPage === 'quiz' || urlPage === 'verify') return urlPage;
         if (urlPage !== null) {
           const num = parseInt(urlPage, 10);
           if (!isNaN(num) && num >= 0 && num <= 21) {
@@ -141,6 +150,7 @@ export default function App() {
     } catch {}
     return 'landing'; // Default to Initial Landing Page when typing URL
   });
+  const [verifyBannerDismissed, setVerifyBannerDismissed] = useState<boolean>(false);
   const [lang, setLang] = useState<Language>('fa');
   const [theme, setTheme] = useState<Theme>('light');
   // AJA Cinematic Brand Intro (Shown on replay or explicit user request)
@@ -454,15 +464,29 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem('cpmai_active_page_v1', page.toString());
+      if (page !== 'verify') {
+        localStorage.setItem('cpmai_active_page_v1', page.toString());
+      }
       if (typeof window !== 'undefined') {
-        const url = new URL(window.location.href);
-        if (page === 'landing') {
-          url.searchParams.delete('page');
+        if (page === 'verify') {
+          if (!isVerifyRouteUrl(window.location.pathname, window.location.search)) {
+            const url = new URL(window.location.href);
+            url.searchParams.set('page', 'verify');
+            window.history.replaceState({}, '', url.toString());
+          }
         } else {
-          url.searchParams.set('page', page.toString());
+          const cleaned = getCleanedUrlAfterVerify(
+            window.location.pathname,
+            window.location.search
+          );
+          const url = new URL(cleaned, window.location.origin);
+          if (page === 'landing') {
+            url.searchParams.delete('page');
+          } else {
+            url.searchParams.set('page', page.toString());
+          }
+          window.history.replaceState({}, '', url.toString());
         }
-        window.history.replaceState({}, '', url.toString());
       }
     } catch {}
   }, [page]);
@@ -1074,6 +1098,7 @@ export default function App() {
       <AuthModal
         isOpen={true}
         blockingGate={true}
+        verificationContext={page === 'verify'}
         onClose={() => {}}
         lang={lang}
         currentUser={null}
@@ -1091,6 +1116,43 @@ export default function App() {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         }}
         onLogout={handleLogout}
+      />
+    );
+  }
+
+  // Dedicated Shareable Profile & Organization Verification Route (/verify or ?verify=1)
+  if (page === 'verify') {
+    return (
+      <ProfileVerificationPage
+        currentUser={currentUser}
+        myCohort={myCohort}
+        onVerificationComplete={(updatedUser, cohort) => {
+          setCurrentUser(updatedUser);
+          setVerifyBannerDismissed(true);
+          if (cohort) {
+            setMyCohort(cohort);
+            setSearchedCohort(null);
+          } else {
+            loadMyCohort();
+          }
+          const nextTrack = resolveUserOrgTrack({
+            cohort: cohort || null,
+            currentUser: updatedUser,
+            savedTrack: industryTrack
+          });
+          if (!isAdmin && nextTrack !== industryTrack) {
+            setIndustryTrack(nextTrack);
+            saveIndustryTrack(nextTrack);
+            const nextDisc = getSavedDiscipline(nextTrack);
+            setActiveDiscipline(nextDisc);
+            saveDiscipline(nextDisc);
+          }
+          showToast('مشخصات و سازمان شما با موفقیت تأیید و ثبت شد.');
+        }}
+        onBackToPlatform={() => {
+          setPage(currentUser.isOnboarded ? 0 : 'landing');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
       />
     );
   }
@@ -1134,6 +1196,11 @@ export default function App() {
           onClose={() => setIsAuthModalOpen(false)}
           lang={lang}
           currentUser={currentUser}
+          onOpenVerifyPage={() => {
+            setIsAuthModalOpen(false);
+            setPage('verify');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           onLoginSuccess={(user) => {
             setCurrentUser(user);
             showToast(
@@ -1599,6 +1666,44 @@ export default function App() {
               <span>{toastMsg}</span>
             </div>
           )}
+
+          {currentUser &&
+            !isUserAdmin(currentUser) &&
+            !currentUser.organizationConfirmed &&
+            !verifyBannerDismissed &&
+            !isPresentationMode && (
+              <div
+                data-testid="org-verify-reminder-banner"
+                className="mb-4 rounded-2xl border border-amber-500/30 bg-amber-500/10 dark:bg-amber-500/15 px-4 py-3 flex flex-wrap items-center justify-between gap-3 text-xs"
+              >
+                <div className="flex items-start sm:items-center gap-2.5 min-w-0">
+                  <Building2 className="w-4 h-4 text-amber-700 dark:text-amber-300 shrink-0 mt-0.5 sm:mt-0" />
+                  <p className="text-amber-950 dark:text-amber-100 leading-relaxed">
+                    <strong>تکمیل و تدقیق سازمان شرکت‌کننده:</strong>{' '}
+                    لطفاً جهت قرارگیری دقیق در کلاس خود و جلوگیری از خطای دسته‌بندی خودکار، سازمان و مشخصات خود را تأیید فرمایید.
+                  </p>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPage('verify');
+                      window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }}
+                    className="px-3 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px] transition-colors cursor-pointer"
+                  >
+                    تدقیق و تأیید مشخصات
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setVerifyBannerDismissed(true)}
+                    className="px-2 py-1.5 rounded-xl text-amber-800 dark:text-amber-200 hover:bg-amber-500/15 font-bold text-[11px] transition-colors cursor-pointer"
+                  >
+                    بعداً
+                  </button>
+                </div>
+              </div>
+            )}
 
         {/* Readiness Placement Quiz View */}
         {page === 'quiz' && (
@@ -2307,6 +2412,11 @@ export default function App() {
           onClose={() => setIsAuthModalOpen(false)}
           lang={lang}
           currentUser={currentUser}
+          onOpenVerifyPage={() => {
+            setIsAuthModalOpen(false);
+            setPage('verify');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+          }}
           onLoginSuccess={(user) => {
             setCurrentUser(user);
             showToast(

@@ -14,7 +14,10 @@ import {
   Check,
   AlertCircle,
   UserCheck,
-  Layers
+  Layers,
+  Building2,
+  Link2,
+  ShieldCheck
 } from 'lucide-react';
 import {
   ORBIT_SESSIONS_CATALOG,
@@ -27,6 +30,7 @@ import {
   OFFICIAL_WEEKDAY_COHORTS,
   formatPersianFirstEntryDate,
   getDefaultCohortSchedules,
+  getVerificationShareUrl,
   groupUsersByWeekdayCohort
 } from '../../utils/cohortScheduleEngine';
 import { lmsApi } from '../../services/lmsApi';
@@ -196,6 +200,8 @@ export const AdminWeekdayCohortsPanel: React.FC<AdminWeekdayCohortsPanelProps> =
         u.fullName.toLowerCase().includes(q) ||
         u.email.toLowerCase().includes(q) ||
         (u.specialty && u.specialty.toLowerCase().includes(q)) ||
+        (u.organization && u.organization.toLowerCase().includes(q)) ||
+        (u.organizationUnit && u.organizationUnit.toLowerCase().includes(q)) ||
         (u.phone && u.phone.includes(q))
     );
   }, [selectedCohortId, usersByCohort, unmatchedUsers, rosterSearch]);
@@ -285,6 +291,16 @@ export const AdminWeekdayCohortsPanel: React.FC<AdminWeekdayCohortsPanelProps> =
     }
   };
 
+  const handleCopyVerifyLink = async () => {
+    const shareUrl = getVerificationShareUrl();
+    try {
+      await navigator.clipboard.writeText(shareUrl);
+      onNotify(`لینک تدقیق مشخصات و سازمان کپی شد: ${shareUrl}`);
+    } catch {
+      window.prompt('لینک تدقیق مشخصات شرکت‌کنندگان را کپی کنید:', shareUrl);
+    }
+  };
+
   const handleExportCohortCsv = () => {
     const label =
       selectedCohortId === 'UNMATCHED'
@@ -297,9 +313,12 @@ export const AdminWeekdayCohortsPanel: React.FC<AdminWeekdayCohortsPanelProps> =
       'ایمیل',
       'تلفن همراه',
       'تخصص',
+      'سازمان شرکت‌کننده',
+      'واحد / پروژه',
+      'وضعیت تدقیق پروفایل',
       'روز اولین ورود (تهران)',
       'تاریخ شمسی اولین ورود',
-      'نحوه تخصیص',
+      'نحوه دسته‌بندی',
       'کلاس فعلی'
     ];
 
@@ -309,9 +328,18 @@ export const AdminWeekdayCohortsPanel: React.FC<AdminWeekdayCohortsPanelProps> =
       `"${u.email}"`,
       `"${u.phone || ''}"`,
       `"${u.specialty || ''}"`,
+      `"${u.organization || 'ثبت‌نشده'}"`,
+      `"${u.organizationUnit || ''}"`,
+      `"${u.organizationConfirmed ? 'تدقیق و تأییدشده توسط کاربر' : 'در انتظار تدقیق'}"`,
       `"${u.firstEntryWeekdayFa}"`,
       `"${formatPersianFirstEntryDate(u.createdAt)}"`,
-      `"${u.weekdayCohortManual ? 'تخصیص دستی مدیر' : 'خودکار بر اساس روز ورود'}"`,
+      `"${
+        u.organizationConfirmed
+          ? 'تأیید خود کاربر (فرم تدقیق)'
+          : u.weekdayCohortManual
+            ? 'تخصیص دستی مدیر'
+            : 'تخمین خودکار بر اساس روز ورود'
+      }"`,
       `"${activeCohort?.title || 'تخصیص‌نیافته'}"`
     ]);
 
@@ -340,15 +368,25 @@ export const AdminWeekdayCohortsPanel: React.FC<AdminWeekdayCohortsPanelProps> =
           <div className="flex items-center gap-2">
             <Calendar className="w-4 h-4 text-[#1f5163] dark:text-[#6fb3c6]" />
             <h3 className="text-xs sm:text-sm font-black text-[#1c2830] dark:text-[#e8ebe9]">
-              تقسیم‌بندی کلاس‌های سازمانی بر اساس روز اولین ورود و برنامه‌ریزی ماژول‌ها
+              تقسیم‌بندی کلاس‌های سازمانی، تدقیق سازمان شرکت‌کنندگان و برنامه‌ریزی ماژول‌ها
             </h3>
           </div>
           <p className="text-[11px] text-[#5d6b73] dark:text-[#9aa8b0] leading-relaxed">
-            کاربران به‌طور خودکار بر اساس روز هفته اولین ورود (به وقت تهران) در ۴ کلاس رسمی دسته‌بندی و در دیتابیس ذخیره می‌شوند. برای هر کلاس می‌توانید ماژول‌های مرور شده و ماژول کلاس بعدی را مشخص کنید تا در کنار گردونه برای دانشجویان نمایش داده شود.
+            افرادی که سازمان خود را از طریق لینک تدقیق یا ثبت‌نام تأیید کرده‌اند، به‌طور قطعی در کلاس متناظر قفل می‌شوند و با همگام‌سازی خودکار روز ورود جابه‌جا نخواهند شد.
           </p>
         </div>
 
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <button
+            type="button"
+            data-testid="copy-verify-link-btn"
+            onClick={handleCopyVerifyLink}
+            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+          >
+            <Link2 className="w-3.5 h-3.5" />
+            <span>کپی لینک تدقیق مشخصات (/verify)</span>
+          </button>
+
           <button
             type="button"
             data-testid="sync-weekday-cohorts-btn"
@@ -357,7 +395,7 @@ export const AdminWeekdayCohortsPanel: React.FC<AdminWeekdayCohortsPanelProps> =
             className="px-3.5 py-2 rounded-xl bg-[#1f5163] hover:bg-[#163c4a] disabled:opacity-60 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin' : ''}`} />
-            <span>همگام‌سازی با اولین روز ورود</span>
+            <span>همگام‌سازی کاربران تأییدنشده</span>
           </button>
         </div>
       </div>
@@ -768,22 +806,23 @@ export const AdminWeekdayCohortsPanel: React.FC<AdminWeekdayCohortsPanelProps> =
                       <tr>
                         <th className="py-2.5 px-3 text-center w-12">#</th>
                         <th className="py-2.5 px-3">نام و مشخصات</th>
+                        <th className="py-2.5 px-3">سازمان شرکت‌کننده</th>
                         <th className="py-2.5 px-3">ایمیل / تماس</th>
                         <th className="py-2.5 px-3">اولین تاریخ ورود (تهران)</th>
-                        <th className="py-2.5 px-3">وضعیت تخصیص</th>
+                        <th className="py-2.5 px-3">وضعیت تدقیق و دسته‌بندی</th>
                         <th className="py-2.5 px-3">انتقال / تغییر کلاس</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-black/[0.04] dark:divide-white/[0.06]">
                       {isLoading ? (
                         <tr>
-                          <td colSpan={6} className="py-8 text-center text-[#5d6b73]">
+                          <td colSpan={7} className="py-8 text-center text-[#5d6b73]">
                             در حال بارگذاری لیست نفرات از دیتابیس...
                           </td>
                         </tr>
                       ) : activeMembers.length === 0 ? (
                         <tr>
-                          <td colSpan={6} className="py-8 text-center text-[#5d6b73]">
+                          <td colSpan={7} className="py-8 text-center text-[#5d6b73]">
                             کاربری در این کلاس ثبت نشده است.
                           </td>
                         </tr>
@@ -807,6 +846,25 @@ export const AdminWeekdayCohortsPanel: React.FC<AdminWeekdayCohortsPanelProps> =
                               )}
                             </td>
                             <td className="py-2.5 px-3">
+                              {member.organization ? (
+                                <div className="space-y-0.5">
+                                  <div className="flex items-center gap-1 text-[11px] font-bold text-[#1f5163] dark:text-[#6fb3c6]">
+                                    <Building2 className="w-3 h-3 shrink-0" />
+                                    <span>{member.organization}</span>
+                                  </div>
+                                  {member.organizationUnit && (
+                                    <div className="text-[10px] text-[#5d6b73] dark:text-[#9aa8b0]">
+                                      {member.organizationUnit}
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <span className="text-[10px] text-amber-700 dark:text-amber-300 font-semibold">
+                                  ثبت‌نشده
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2.5 px-3">
                               <div className="font-mono text-[11px] text-[#1c2830] dark:text-[#e8ebe9]">
                                 {member.email}
                               </div>
@@ -823,18 +881,22 @@ export const AdminWeekdayCohortsPanel: React.FC<AdminWeekdayCohortsPanelProps> =
                               </div>
                             </td>
                             <td className="py-2.5 px-3">
-                              <span
-                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
-                                  member.weekdayCohortManual
-                                    ? 'bg-purple-500/15 text-purple-700 dark:text-purple-300'
-                                    : 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                }`}
-                              >
-                                <UserCheck className="w-3 h-3" />
-                                <span>
-                                  {member.weekdayCohortManual ? 'تخصیص دستی' : 'خودکار (روز ورود)'}
+                              {member.organizationConfirmed ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                                  <ShieldCheck className="w-3 h-3" />
+                                  <span>تأیید خود کاربر</span>
                                 </span>
-                              </span>
+                              ) : member.weekdayCohortManual ? (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-purple-500/15 text-purple-700 dark:text-purple-300">
+                                  <UserCheck className="w-3 h-3" />
+                                  <span>تخصیص دستی مدیر</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300">
+                                  <AlertCircle className="w-3 h-3" />
+                                  <span>تخمین خودکار (نیاز به تدقیق)</span>
+                                </span>
+                              )}
                             </td>
                             <td className="py-2.5 px-3">
                               <select

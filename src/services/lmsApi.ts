@@ -11,7 +11,10 @@ import { UserProfile } from '../types/auth';
 import {
   CohortScheduleRecord,
   CohortUserEntry,
-  PrivateCohortLookupResult
+  OrganizationMatchResult,
+  PrivateCohortLookupResult,
+  getDefaultCohortSchedules,
+  matchCohortOrganizationsForUserInput
 } from '../utils/cohortScheduleEngine';
 import {
   AiQuotaState,
@@ -802,6 +805,41 @@ class LmsApiService {
     } catch (err: any) {
       return { success: false, error: err?.message || 'خطای شبکه در ذخیره لینک‌ها' };
     }
+  }
+
+  /**
+   * Privacy-preserving organization keyword matcher:
+   * Never enumerates unrelated classes or dumps all holdings when typing generic words.
+   */
+  async matchOrganizationByKeyword(query: string): Promise<OrganizationMatchResult> {
+    const trimmed = (query || '').trim();
+    if (!trimmed) return { status: 'idle', matches: [] };
+    if (trimmed.length < 3) return { status: 'too_short', matches: [] };
+
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 4500);
+      const res = await fetch(
+        `/api/cohorts/org-match?q=${encodeURIComponent(trimmed)}`,
+        {
+          method: 'GET',
+          headers: this.getHeaders(),
+          cache: 'no-store',
+          signal: controller.signal
+        }
+      );
+      clearTimeout(timeoutId);
+      if (res.ok) {
+        const data = await res.json();
+        return {
+          status: data?.status || 'not_found',
+          matches: Array.isArray(data?.matches) ? data.matches : []
+        };
+      }
+    } catch {
+      // Fallback to local engine if backend unreachable
+    }
+    return matchCohortOrganizationsForUserInput(getDefaultCohortSchedules(), trimmed);
   }
 }
 

@@ -9,7 +9,7 @@ import { CohortScheduleRecord } from './cohortScheduleEngine';
  */
 export const SHOW_CPMAI_METHODOLOGY = false;
 
-export type WorkspacePage = 'landing' | 'quiz' | number;
+export type WorkspacePage = 'landing' | 'quiz' | 'verify' | number;
 
 /**
  * Ensures users never land on hidden CPMAI methodology pages (1..21) while SHOW_CPMAI_METHODOLOGY is false.
@@ -48,7 +48,9 @@ export function isProfessionalTrack(track: IndustryTrackId | null | undefined): 
  */
 export function resolveUserOrgTrack(params: {
   cohort?: Partial<Pick<CohortScheduleRecord, 'id' | 'code' | 'title' | 'organization'>> | null;
-  currentUser?: Partial<Pick<UserProfile, 'classCode' | 'classId' | 'specialty' | 'email'>> | null;
+  currentUser?: Partial<
+    Pick<UserProfile, 'classCode' | 'classId' | 'specialty' | 'email' | 'organization' | 'organizationUnit' | 'trackId'>
+  > | null;
   savedTrack?: IndustryTrackId | null;
 }): IndustryTrackId {
   const { cohort, currentUser, savedTrack } = params;
@@ -58,6 +60,8 @@ export function resolveUserOrgTrack(params: {
     cohort?.code,
     cohort?.title,
     cohort?.organization,
+    currentUser?.organization,
+    currentUser?.organizationUnit,
     currentUser?.classCode,
     currentUser?.classId,
     currentUser?.specialty
@@ -66,11 +70,18 @@ export function resolveUserOrgTrack(params: {
     .join(' ')
     .toLowerCase();
 
-  // 1. Paya Saman Pars Holding (e.g. هلدینگ پایا سامان - موسسه دماوند)
+  // 1. Paya Sanat Holding (هلدینگ پایا صنعت - موسسه دانشمند) / Paya track
+  const haystackTokens = haystack
+    .replace(/[\u200C\u200D()\-–—_.,،·/\\]/g, ' ')
+    .split(/\s+/)
+    .filter(Boolean);
   if (
     haystack.includes('paya') ||
     haystack.includes('پایا') ||
-    haystack.includes('کاوه')
+    haystack.includes('دانشمند') ||
+    haystack.includes('daneshmand') ||
+    haystack.includes('کاوه') ||
+    haystackTokens.includes('سامان')
   ) {
     return 'PAYA_SAMAN_PARS';
   }
@@ -103,6 +114,10 @@ export function resolveUserOrgTrack(params: {
     haystack.includes('تونل')
   ) {
     return 'CIVIL_INFRA';
+  }
+
+  if (currentUser?.trackId && isProfessionalTrack(currentUser.trackId as IndustryTrackId)) {
+    return currentUser.trackId as IndustryTrackId;
   }
 
   // Fallback to previously chosen professional track if present, otherwise default to CIVIL_INFRA

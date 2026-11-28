@@ -2,6 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { Language } from '../types/cpmai';
 import { UserProfile } from '../types/auth';
 import { authApi } from '../services/authApi';
+import { inferCohortIdFromOrganization } from '../utils/cohortScheduleEngine';
+import { resolveUserOrgTrack } from '../utils/userWorkspaceEngine';
+import { OrganizationInputField } from './OrganizationInputField';
 import { OWJ_LOGO, OWJ_LOGO_FALLBACK } from '../data/logo';
 import {
   X,
@@ -22,6 +25,7 @@ import {
   Edit3,
   Phone,
   Briefcase,
+  Building2,
   GraduationCap,
   Image as ImageIcon,
   Check,
@@ -55,6 +59,8 @@ interface AuthModalProps {
   onLoginSuccess: (user: UserProfile) => void;
   onLogout: () => void;
   blockingGate?: boolean;
+  verificationContext?: boolean;
+  onOpenVerifyPage?: () => void;
 }
 
 declare global {
@@ -70,7 +76,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   currentUser,
   onLoginSuccess,
   onLogout,
-  blockingGate = false
+  blockingGate = false,
+  verificationContext = false,
+  onOpenVerifyPage
 }) => {
   const [authTab, setAuthTab] = useState<'google' | 'email'>('email');
   const [emailInput, setEmailInput] = useState<string>('');
@@ -86,6 +94,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [editFullName, setEditFullName] = useState<string>('');
   const [editPhone, setEditPhone] = useState<string>('');
   const [editSpecialty, setEditSpecialty] = useState<string>('');
+  const [editOrganization, setEditOrganization] = useState<string>('');
+  const [editOrgUnit, setEditOrgUnit] = useState<string>('');
+  const [editCohortId, setEditCohortId] = useState<string | null>(null);
   const [editAiLevel, setEditAiLevel] = useState<'beginner' | 'intermediate' | 'advanced'>('beginner');
   const [editBio, setEditBio] = useState<string>('');
   const [editAvatarUrl, setEditAvatarUrl] = useState<string>('');
@@ -97,6 +108,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setEditFullName(currentUser.displayName || '');
       setEditPhone(currentUser.phone || '');
       setEditSpecialty(currentUser.specialty || '');
+      setEditOrganization(currentUser.organization || '');
+      setEditOrgUnit(currentUser.organizationUnit || '');
+      setEditCohortId(
+        currentUser.organizationConfirmed && currentUser.organization
+          ? currentUser.weekdayCohortId ?? null
+          : null
+      );
       const rawLvl = (currentUser.initialAiLevel || currentUser.aiLevel || 'beginner').toLowerCase();
       setEditAiLevel(
         rawLvl.includes('adv') ? 'advanced' : rawLvl.includes('inter') ? 'intermediate' : 'beginner'
@@ -114,6 +132,23 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       return;
     }
 
+    const resolvedOrgName = editOrganization.trim() || undefined;
+    const resolvedCohortId =
+      editCohortId ??
+      (resolvedOrgName ? inferCohortIdFromOrganization(resolvedOrgName, editOrgUnit) : undefined);
+    const resolvedTrack = resolvedOrgName
+      ? resolveUserOrgTrack({
+          currentUser: {
+            organization: resolvedOrgName,
+            organizationUnit: editOrgUnit.trim(),
+            specialty: editSpecialty.trim(),
+            classCode: editClassCode.trim(),
+            email: currentUser?.email,
+            trackId: currentUser?.trackId
+          }
+        })
+      : undefined;
+
     setIsLoading(true);
     setErrorMsg(null);
     try {
@@ -122,6 +157,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         displayName: editFullName.trim(),
         phone: editPhone.trim(),
         specialty: editSpecialty.trim(),
+        organization: resolvedOrgName,
+        organizationUnit: editOrgUnit.trim() || undefined,
+        cohortId: resolvedCohortId,
+        organizationConfirmed: Boolean(resolvedOrgName) || currentUser?.organizationConfirmed,
+        trackId: resolvedTrack,
         aiLevel: editAiLevel,
         initialAiLevel: editAiLevel.toUpperCase(),
         bio: editBio.trim(),
@@ -452,6 +492,21 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   </div>
                 </div>
 
+                {/* Privacy-Preserving Organization Input */}
+                <div className="p-3 rounded-xl bg-emerald-500/[0.04] dark:bg-emerald-500/[0.08] border border-emerald-500/20">
+                  <OrganizationInputField
+                    compact={true}
+                    required={false}
+                    label={lang === 'fa' ? 'سازمان / شرکت شرکت‌کننده:' : 'Organization:'}
+                    organization={editOrganization}
+                    onChangeOrganization={setEditOrganization}
+                    organizationUnit={editOrgUnit}
+                    onChangeOrganizationUnit={setEditOrgUnit}
+                    matchedCohortId={editCohortId}
+                    onSelectMatchedCohortId={setEditCohortId}
+                  />
+                </div>
+
                 {/* Self-Reported AI Level Selection */}
                 <div className="space-y-1.5">
                   <label className="block text-xs font-bold text-[#1c2830] dark:text-[#e8ebe9]">
@@ -685,6 +740,45 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     </p>
                   </div>
 
+                  <div className="col-span-1 sm:col-span-2 pt-2 border-t border-black/[0.04] dark:border-white/[0.06] flex flex-wrap items-center justify-between gap-2">
+                    <div className="space-y-0.5">
+                      <span className="text-[10px] text-[#5d6b73] flex items-center gap-1">
+                        <Building2 className="w-3 h-3 text-emerald-600" />
+                        <span>سازمان شرکت‌کننده:</span>
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <p className="font-bold text-[#1c2830] dark:text-[#e8ebe9]">
+                          {currentUser.organization || 'ثبت و تأیید نشده'}
+                          {currentUser.organizationUnit ? ` · ${currentUser.organizationUnit}` : ''}
+                        </p>
+                        {currentUser.organizationConfirmed ? (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
+                            <CheckCircle2 className="w-3 h-3" />
+                            <span>تأییدشده</span>
+                          </span>
+                        ) : (
+                          <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold bg-amber-500/15 text-amber-800 dark:text-amber-300">
+                            <AlertCircle className="w-3 h-3" />
+                            <span>نیازمند تدقیق</span>
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {onOpenVerifyPage && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose();
+                          onOpenVerifyPage();
+                        }}
+                        className="px-2.5 py-1.5 rounded-xl text-[11px] font-bold bg-[#1f5163]/10 hover:bg-[#1f5163]/20 text-[#1f5163] dark:text-[#6fb3c6] border border-[#1f5163]/20 transition-colors cursor-pointer"
+                      >
+                        {currentUser.organizationConfirmed ? 'اصلاح سازمان' : 'تدقیق سازمان'}
+                      </button>
+                    )}
+                  </div>
+
                   {currentUser.bio && (
                     <div className="col-span-1 sm:col-span-2 pt-2 border-t border-black/[0.04] dark:border-white/[0.06]">
                       <span className="text-[10px] text-[#5d6b73] block mb-0.5">معرفی / بیوگرافی:</span>
@@ -747,15 +841,27 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <div className="p-3.5 rounded-2xl bg-[#1f5163]/[0.07] dark:bg-[#6fb3c6]/10 border border-[#1f5163]/20 dark:border-[#6fb3c6]/25 space-y-1.5 text-center">
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1f5163] text-white text-[10px] font-black">
                     <Lock className="w-3 h-3" />
-                    <span>{lang === 'fa' ? 'دسترسی اختصاصی اعضای دوره' : 'Members-Only Platform Access'}</span>
+                    <span>
+                      {verificationContext
+                        ? (lang === 'fa' ? 'لینک اختصاصی تدقیق مشخصات و سازمان' : 'Profile & Organization Verification')
+                        : (lang === 'fa' ? 'دسترسی اختصاصی اعضای دوره' : 'Members-Only Platform Access')}
+                    </span>
                   </div>
                   <h4 className="text-sm font-black text-[#12343b] dark:text-[#e8ebe9]">
-                    {lang === 'fa'
+                    {verificationContext
+                      ? (lang === 'fa'
+                          ? 'برای تدقیق مشخصات و تأیید سازمان خود وارد شوید'
+                          : 'Sign in to Verify Your Profile & Organization')
+                      : lang === 'fa'
                       ? 'برای استفاده از پلتفرم CPMAI لطفاً وارد شوید'
                       : 'Sign in Required to Access CPMAI Platform'}
                   </h4>
                   <p className="text-[11px] text-[#4b6068] dark:text-[#9cb1b8] leading-relaxed">
-                    {lang === 'fa'
+                    {verificationContext
+                      ? (lang === 'fa'
+                          ? 'بلافاصله پس از ورود، فرم کوتاه تأیید و تدقیق سازمان شرکت‌کننده نمایش داده می‌شود تا دسته‌بندی کلاس و کارگاه‌های شما اصلاح و تثبیت شود.'
+                          : 'Right after signing in, you will be directed to verify and confirm your participating organization.')
+                      : lang === 'fa'
                       ? 'با ورود به حساب کاربری، نقشه راه اختصاصی کلاس شما، کتاب‌کار، کارگاه‌های عملی، سهمیه ۵ پرسش غیرتکراری ماهانه مربی هوشمند AI و بانک پاسخ‌های مشترک دوره به‌صورت خودکار فعال می‌شود.'
                       : 'Signing in unlocks your private class roadmap, workbook, interactive labs, 5 non-duplicate monthly AI mentor prompts, and the shared community Q&A bank.'}
                   </p>

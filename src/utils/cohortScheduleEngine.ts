@@ -38,6 +38,13 @@ export interface CohortUserEntry {
   fullName: string;
   phone?: string | null;
   specialty?: string | null;
+  organization?: string | null;
+  organizationUnit?: string | null;
+  organizationConfirmed?: boolean;
+  profileVerifiedAt?: string | null;
+  trackId?: string | null;
+  disciplineId?: string | null;
+  roleId?: string | null;
   role?: string;
   createdAt?: string | null;
   weekdayCohortId?: string | null;
@@ -98,23 +105,27 @@ export const OFFICIAL_WEEKDAY_COHORTS: WeekdayCohortDefinition[] = [
   {
     id: 'cohort_thu_paya_damavand',
     code: 'COHORT-THU-PAYA-DAMAVAND',
-    title: 'هلدینگ پایا سامان (موسسه دماوند)',
-    organization: 'هلدینگ پایا سامان — موسسه دماوند',
+    title: 'هلدینگ پایا صنعت (موسسه دانشمند)',
+    organization: 'هلدینگ پایا صنعت — موسسه دانشمند',
     weekdayIndex: 4,
     weekdayFa: 'پنج‌شنبه‌ها',
     aliases: [
       'پایا',
-      'پایا سامان',
-      'هلدینگ پایا سامان',
+      'پایا صنعت',
+      'هلدینگ پایا صنعت',
       'هلدینگ پایا',
-      'موسسه دماوند',
-      'مؤسسه دماوند',
-      'دماوند',
+      'سامان',
+      'پایا سامان',
+      'موسسه دانشمند',
+      'مؤسسه دانشمند',
+      'دانشمند',
       'پنج شنبه',
       'پنج‌شنبه',
       'پنجشنبه',
       'paya',
-      'paya saman'
+      'paya sanat',
+      'paya saman',
+      'daneshmand'
     ],
     accentColor: 'amber'
   },
@@ -253,6 +264,13 @@ export function groupUsersByWeekdayCohort<
     fullName: string;
     phone?: string | null;
     specialty?: string | null;
+    organization?: string | null;
+    organizationUnit?: string | null;
+    organizationConfirmed?: boolean;
+    profileVerifiedAt?: string | null;
+    trackId?: string | null;
+    disciplineId?: string | null;
+    roleId?: string | null;
     role?: string;
     createdAt?: string | null;
     weekdayCohortId?: string | null;
@@ -283,6 +301,13 @@ export function groupUsersByWeekdayCohort<
       fullName: u.fullName,
       phone: u.phone ?? null,
       specialty: u.specialty ?? null,
+      organization: u.organization ?? null,
+      organizationUnit: u.organizationUnit ?? null,
+      organizationConfirmed: !!u.organizationConfirmed,
+      profileVerifiedAt: u.profileVerifiedAt ?? null,
+      trackId: u.trackId ?? null,
+      disciplineId: u.disciplineId ?? null,
+      roleId: u.roleId ?? null,
       role: u.role,
       createdAt: u.createdAt ?? null,
       weekdayCohortId: u.weekdayCohortId ?? null,
@@ -696,5 +721,392 @@ export function resolveEffectiveModuleCompletion(params: {
     canUserToggle: !isLockedByAdminCohort
   };
 }
+
+export interface OrganizationPresetOption {
+  id: string;
+  cohortId: string | null;
+  titleFa: string;
+  organizationName: string;
+  subtitleFa: string;
+  weekdayFa: string;
+  recommendedTrack: 'CIVIL_INFRA' | 'ENERGY_PETRO' | 'PAYA_SAMAN_PARS';
+}
+
+export const OFFICIAL_ORGANIZATION_OPTIONS: OrganizationPresetOption[] = [
+  {
+    id: 'cohort_thu_paya_damavand',
+    cohortId: 'cohort_thu_paya_damavand',
+    titleFa: 'هلدینگ پایا صنعت (موسسه دانشمند)',
+    organizationName: 'هلدینگ پایا صنعت — موسسه دانشمند',
+    subtitleFa: 'دوره اختصاصی مدیران و کارشناسان هلدینگ پایا صنعت (موسسه دانشمند)',
+    weekdayFa: 'پنج‌شنبه‌ها',
+    recommendedTrack: 'PAYA_SAMAN_PARS'
+  },
+  {
+    id: 'cohort_mon_hera',
+    cohortId: 'cohort_mon_hera',
+    titleFa: 'موسسه حرا',
+    organizationName: 'موسسه حرا',
+    subtitleFa: 'دوره اختصاصی مدیران و مهندسان موسسه حرا',
+    weekdayFa: 'دوشنبه‌ها',
+    recommendedTrack: 'CIVIL_INFRA'
+  },
+  {
+    id: 'cohort_wed_damavand_tehran',
+    cohortId: 'cohort_wed_damavand_tehran',
+    titleFa: 'طرح دماوند — تهران',
+    organizationName: 'طرح دماوند — تهران',
+    subtitleFa: 'دوره اختصاصی طرح دماوند دفتر تهران',
+    weekdayFa: 'چهارشنبه‌ها',
+    recommendedTrack: 'ENERGY_PETRO'
+  },
+  {
+    id: 'cohort_sun_damavand_asaluyeh',
+    cohortId: 'cohort_sun_damavand_asaluyeh',
+    titleFa: 'طرح دماوند — تیم عسلویه',
+    organizationName: 'طرح دماوند — تیم عسلویه',
+    subtitleFa: 'دوره اختصاصی طرح دماوند تیم اجرایی عسلویه',
+    weekdayFa: 'یکشنبه‌ها',
+    recommendedTrack: 'ENERGY_PETRO'
+  }
+];
+
+export interface OrganizationLookupOption {
+  id: string;
+  code: string;
+  title: string;
+  organization: string;
+  weekdayFa: string;
+}
+
+export interface OrganizationMatchResult {
+  status: 'idle' | 'too_short' | 'generic' | 'matched' | 'not_found';
+  matches: OrganizationLookupOption[];
+}
+
+export const GENERIC_ORG_STOPWORDS = new Set([
+  'شرکت',
+  'شركت',
+  'هلدینگ',
+  'هولدینگ',
+  'موسسه',
+  'مؤسسه',
+  'گروه',
+  'سازمان',
+  'مجموعه',
+  'طرح',
+  'پروژه',
+  'تیم',
+  'دفتر',
+  'مرکزی',
+  'واحد',
+  'بخش',
+  'معاونت',
+  'مدیریت',
+  'اداره',
+  'کارخانه',
+  'صنعت',
+  'صنایع',
+  'توسعه',
+  'مهندسی',
+  'فنی',
+  'عمران',
+  'پارس',
+  'ایران',
+  'ایرانیان',
+  'تهران',
+  'آزاد',
+  'سایر',
+  'متفرقه',
+  'نامشخص',
+  'ثبت',
+  'سامانه',
+  'holding',
+  'company',
+  'corp',
+  'group',
+  'institute',
+  'organization',
+  'org',
+  'project',
+  'team',
+  'co',
+  'tehran',
+  'iran'
+]);
+
+function splitNormalizedTokens(norm: string): string[] {
+  return norm
+    .split(' ')
+    .map((t) => t.trim())
+    .filter((t) => t.length > 0 && !WEEKDAY_ONLY_TOKENS.has(t));
+}
+
+function getDistinctiveQueryTokens(norm: string): string[] {
+  return splitNormalizedTokens(norm).filter(
+    (t) => t.length >= 3 && !GENERIC_ORG_STOPWORDS.has(t)
+  );
+}
+
+function getEffectiveQueryTokens(norm: string): string[] {
+  return splitNormalizedTokens(norm).filter(
+    (t) =>
+      t.length >= 2 &&
+      (!GENERIC_ORG_STOPWORDS.has(t) || t === 'تهران' || t === 'tehran')
+  );
+}
+
+function scoreCohortBidirectionalMatch(
+  cohort: Pick<CohortScheduleRecord, 'id' | 'title' | 'organization' | 'aliases'>,
+  normQuery: string,
+  distinctiveQueryTokens: string[],
+  effectiveQueryTokens: string[],
+  allowPrefixMatch: boolean
+): number {
+  if (!normQuery || distinctiveQueryTokens.length === 0) return 0;
+
+  const rawPhrases = [
+    cohort.title,
+    cohort.organization,
+    ...(Array.isArray(cohort.aliases) ? cohort.aliases : [])
+  ]
+    .map(normalizePersianSearchText)
+    .filter((h) => Boolean(h) && !WEEKDAY_ONLY_TOKENS.has(h) && !GENERIC_ORG_STOPWORDS.has(h));
+
+  const phraseTokensList = rawPhrases.map((p) => splitNormalizedTokens(p));
+  const cohortDistinctiveTokens = Array.from(
+    new Set(
+      phraseTokensList
+        .flat()
+        .filter((t) => t.length >= 3 && !GENERIC_ORG_STOPWORDS.has(t))
+    )
+  );
+  const allCohortTokens = Array.from(new Set(phraseTokensList.flat()));
+
+  let score = 0;
+
+  // Direction A: user query is an exact name or distinctive keyword/subset of cohort
+  if (rawPhrases.some((p) => p === normQuery)) {
+    score = Math.max(score, 200);
+  }
+
+  if (effectiveQueryTokens.length > 0) {
+    const allTokensInCohort = effectiveQueryTokens.every((qt) =>
+      allCohortTokens.some((ct) =>
+        allowPrefixMatch
+          ? ct === qt || (qt.length >= 3 && ct.startsWith(qt))
+          : ct === qt
+      )
+    );
+    if (allTokensInCohort) {
+      score = Math.max(score, 100 + effectiveQueryTokens.length * 10);
+    }
+  }
+
+  // Direction B ("یا برعکس"): distinctive anchor from official cohort is inside user's longer input
+  const queryNoSpace = normQuery.replace(/\s+/g, '');
+  let matchedAnchorsCount = 0;
+  let longestAnchorLen = 0;
+
+  for (const anchor of cohortDistinctiveTokens) {
+    const exactTokMatch = effectiveQueryTokens.includes(anchor);
+    const compoundMatch = anchor.length >= 6 && queryNoSpace.includes(anchor);
+    const partialTypingMatch =
+      allowPrefixMatch &&
+      normQuery.length >= 3 &&
+      distinctiveQueryTokens.some((qt) => anchor.startsWith(qt));
+
+    if (exactTokMatch || compoundMatch) {
+      matchedAnchorsCount += 1;
+      longestAnchorLen = Math.max(longestAnchorLen, anchor.length);
+    } else if (partialTypingMatch) {
+      matchedAnchorsCount += 0.5;
+      longestAnchorLen = Math.max(longestAnchorLen, anchor.length);
+    }
+  }
+
+  // Secondary city/branch disambiguation when multiple cohorts share a brand (e.g. دماوند تهران vs عسلویه)
+  let qualifierBoost = 0;
+  if (matchedAnchorsCount >= 1) {
+    const hasTehranInQuery = effectiveQueryTokens.includes('تهران') || effectiveQueryTokens.includes('tehran');
+    const hasAsaluyehInQuery = effectiveQueryTokens.includes('عسلویه') || effectiveQueryTokens.includes('asaluyeh');
+    const cohortHasTehran = allCohortTokens.includes('تهران') || allCohortTokens.includes('tehran');
+    const cohortHasAsaluyeh = allCohortTokens.includes('عسلویه') || allCohortTokens.includes('asaluyeh');
+
+    if (hasTehranInQuery && cohortHasTehran) qualifierBoost += 30;
+    if (hasAsaluyehInQuery && cohortHasAsaluyeh) qualifierBoost += 30;
+    if (hasTehranInQuery && cohortHasAsaluyeh) qualifierBoost -= 25;
+    if (hasAsaluyehInQuery && cohortHasTehran) qualifierBoost -= 25;
+  }
+
+  if (matchedAnchorsCount > 0) {
+    const reverseScore = 60 + matchedAnchorsCount * 20 + longestAnchorLen + qualifierBoost;
+    score = Math.max(score, reverseScore);
+  }
+
+  return score > 0 ? score : 0;
+}
+
+/**
+ * Privacy-preserving organization keyword matcher for user input:
+ * - Never reveals full client list before typing or on generic stopwords ("هلدینگ", "موسسه", "شرکت").
+ * - Loads ONLY cohorts matching a distinctive user-supplied keyword or bidirectional company match.
+ */
+export function matchCohortOrganizationsForUserInput(
+  cohorts: CohortScheduleRecord[],
+  rawQuery: string
+): OrganizationMatchResult {
+  const normQuery = normalizePersianSearchText(rawQuery);
+  if (!normQuery) {
+    return { status: 'idle', matches: [] };
+  }
+  if (normQuery.length < 3) {
+    return { status: 'too_short', matches: [] };
+  }
+  if (WEEKDAY_ONLY_TOKENS.has(normQuery)) {
+    return { status: 'generic', matches: [] };
+  }
+
+  const distinctiveQueryTokens = getDistinctiveQueryTokens(normQuery);
+  if (distinctiveQueryTokens.length === 0) {
+    return { status: 'generic', matches: [] };
+  }
+
+  const effectiveQueryTokens = getEffectiveQueryTokens(normQuery);
+  const scored: Array<{ cohort: CohortScheduleRecord; score: number }> = [];
+
+  for (const cohort of cohorts) {
+    const s = scoreCohortBidirectionalMatch(
+      cohort,
+      normQuery,
+      distinctiveQueryTokens,
+      effectiveQueryTokens,
+      true
+    );
+    if (s > 0) {
+      scored.push({ cohort, score: s });
+    }
+  }
+
+  if (scored.length === 0) {
+    return { status: 'not_found', matches: [] };
+  }
+
+  scored.sort((a, b) => b.score - a.score);
+  const topScore = scored[0].score;
+  // Return strictly the winning/tied cohort(s) matching the distinctive keyword
+  const narrowed = scored.filter((item) => item.score >= topScore - 15);
+
+  return {
+    status: 'matched',
+    matches: narrowed.map(({ cohort }) => ({
+      id: cohort.id,
+      code: cohort.code,
+      title: cohort.title,
+      organization: cohort.organization,
+      weekdayFa: cohort.weekdayFa
+    }))
+  };
+}
+
+/**
+ * Infers an official cohort ID bidirectionally from user-entered organization & unit text:
+ * handles both subsets ("دانشمند", "پایا", "سامان") and supersets ("شرکت فناوری دانشمند ایران"),
+ * while refusing ambiguous generic words ("هلدینگ", "موسسه") or ambiguous solo city ("تهران").
+ */
+export function inferCohortIdFromOrganization(
+  rawOrg?: string | null,
+  rawUnit?: string | null,
+  cohorts: CohortScheduleRecord[] = getDefaultCohortSchedules()
+): string | null {
+  const combinedInput = [rawOrg, rawUnit].filter(Boolean).join(' ').trim();
+  const norm = normalizePersianSearchText(combinedInput);
+  if (!norm || norm.length < 3) return null;
+
+  const distinctiveQueryTokens = getDistinctiveQueryTokens(norm);
+  if (distinctiveQueryTokens.length === 0) return null;
+
+  const effectiveQueryTokens = getEffectiveQueryTokens(norm);
+  const scored: Array<{ id: string; score: number }> = [];
+
+  for (const cohort of cohorts) {
+    const s = scoreCohortBidirectionalMatch(
+      cohort,
+      norm,
+      distinctiveQueryTokens,
+      effectiveQueryTokens,
+      false
+    );
+    if (s > 0) {
+      scored.push({ id: cohort.id, score: s });
+    }
+  }
+
+  if (scored.length === 0) return null;
+  scored.sort((a, b) => b.score - a.score);
+
+  if (scored.length > 1 && scored[0].score === scored[1].score) {
+    // Tied (e.g. bare "دماوند" without Tehran/Asaluyeh): do not guess arbitrarily
+    return null;
+  }
+
+  return scored[0].id;
+}
+
+export function isVerifyRouteUrl(pathname?: string, search?: string): boolean {
+  try {
+    const rawPath = (pathname || '').toLowerCase().replace(/\/+$/, '');
+    if (
+      rawPath === '/verify' ||
+      rawPath.endsWith('/verify') ||
+      rawPath === '/verify-profile' ||
+      rawPath.endsWith('/verify-profile') ||
+      rawPath === '/profile-verify' ||
+      rawPath.endsWith('/profile-verify')
+    ) {
+      return true;
+    }
+    if (search) {
+      const params = new URLSearchParams(search);
+      const pageParam = (params.get('page') || '').trim().toLowerCase();
+      const verifyParam = (params.get('verify') || '').trim().toLowerCase();
+      if (pageParam === 'verify' || verifyParam === '1' || verifyParam === 'true') {
+        return true;
+      }
+    }
+  } catch {
+    // ignore URL errors
+  }
+  return false;
+}
+
+export function getCleanedUrlAfterVerify(pathname: string, search: string): string {
+  const rawPath = (pathname || '').toLowerCase().replace(/\/+$/, '');
+  const nextPath =
+    rawPath === '/verify' ||
+    rawPath.endsWith('/verify') ||
+    rawPath === '/verify-profile' ||
+    rawPath.endsWith('/verify-profile') ||
+    rawPath === '/profile-verify' ||
+    rawPath.endsWith('/profile-verify')
+      ? '/'
+      : pathname || '/';
+
+  const params = new URLSearchParams(search || '');
+  params.delete('verify');
+  if ((params.get('page') || '').toLowerCase() === 'verify') {
+    params.delete('page');
+  }
+  const qs = params.toString();
+  return qs ? `${nextPath}?${qs}` : nextPath;
+}
+
+export function getVerificationShareUrl(origin?: string): string {
+  const base =
+    origin ||
+    (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '');
+  return base ? `${base.replace(/\/+$/, '')}/verify` : '/verify';
+}
+
 
 

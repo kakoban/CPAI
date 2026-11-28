@@ -100,6 +100,10 @@ export interface UserRegistryItem {
   fullName: string;
   phone?: string;
   specialty?: string;
+  organization?: string;
+  organizationUnit?: string;
+  organizationConfirmed?: boolean;
+  profileVerifiedAt?: string;
   role: string;
   trackId?: 'CIVIL_INFRA' | 'ENERGY_PETRO' | 'GENERAL_EVERYDAY' | 'PAYA_SAMAN_PARS';
   disciplineId?: string;
@@ -107,6 +111,9 @@ export interface UserRegistryItem {
   classId?: string;
   classCode?: string;
   classTitle?: string;
+  weekdayCohortId?: string | null;
+  weekdayCohortManual?: boolean;
+  weekdayCohortTitle?: string;
   initialAiLevel?: string;
   isOnboarded: boolean;
   assessmentResult?: {

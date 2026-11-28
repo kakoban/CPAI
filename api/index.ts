@@ -52,11 +52,31 @@ async function ensureUsersTable(): Promise<void> {
           (SELECT COUNT(*) FROM information_schema.columns
            WHERE table_schema = 'public'
              AND table_name = 'users'
-             AND column_name = 'is_onboarded')::int AS has_onboarded_col;
+             AND column_name = 'is_onboarded')::int AS has_onboarded_col,
+          (SELECT COUNT(*) FROM information_schema.columns
+           WHERE table_schema = 'public'
+             AND table_name = 'users'
+             AND column_name IN (
+               'organization',
+               'organization_unit',
+               'organization_confirmed',
+               'track_id',
+               'discipline_id',
+               'role_id',
+               'profile_verified_at',
+               'weekday_cohort_id',
+               'weekday_cohort_manual'
+             ))::int AS has_user_org_cols;
       `);
 
       const row = checkRes.rows[0];
-      if (row && row.table_count >= 4 && row.has_org_col >= 1 && row.has_onboarded_col >= 1) {
+      if (
+        row &&
+        row.table_count >= 4 &&
+        row.has_org_col >= 1 &&
+        row.has_onboarded_col >= 1 &&
+        row.has_user_org_cols >= 9
+      ) {
         isTableReady = true;
         return;
       }
@@ -84,9 +104,18 @@ async function ensureUsersTable(): Promise<void> {
           role VARCHAR(50) DEFAULT 'user',
           phone VARCHAR(50),
           specialty VARCHAR(150),
+          organization VARCHAR(255),
+          organization_unit VARCHAR(255),
+          organization_confirmed BOOLEAN DEFAULT false,
+          profile_verified_at TIMESTAMPTZ,
           ai_level VARCHAR(50) DEFAULT 'beginner',
           initial_ai_level VARCHAR(50) DEFAULT 'BEGINNER',
           class_id VARCHAR(64),
+          weekday_cohort_id VARCHAR(64),
+          weekday_cohort_manual BOOLEAN DEFAULT false,
+          track_id VARCHAR(64),
+          discipline_id VARCHAR(100),
+          role_id VARCHAR(64),
           is_onboarded BOOLEAN DEFAULT false,
           is_verified BOOLEAN DEFAULT true,
           created_at TIMESTAMPTZ DEFAULT NOW(),
@@ -95,12 +124,22 @@ async function ensureUsersTable(): Promise<void> {
         `ALTER TABLE users ADD COLUMN IF NOT EXISTS role VARCHAR(50) DEFAULT 'user'`,
         `ALTER TABLE users ADD COLUMN IF NOT EXISTS phone VARCHAR(50)`,
         `ALTER TABLE users ADD COLUMN IF NOT EXISTS specialty VARCHAR(150)`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS organization VARCHAR(255)`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS organization_unit VARCHAR(255)`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS organization_confirmed BOOLEAN DEFAULT false`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS profile_verified_at TIMESTAMPTZ`,
         `ALTER TABLE users ADD COLUMN IF NOT EXISTS ai_level VARCHAR(50) DEFAULT 'beginner'`,
         `ALTER TABLE users ADD COLUMN IF NOT EXISTS initial_ai_level VARCHAR(50) DEFAULT 'BEGINNER'`,
         `ALTER TABLE users ADD COLUMN IF NOT EXISTS class_id VARCHAR(64)`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS weekday_cohort_id VARCHAR(64)`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS weekday_cohort_manual BOOLEAN DEFAULT false`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS track_id VARCHAR(64)`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS discipline_id VARCHAR(100)`,
+        `ALTER TABLE users ADD COLUMN IF NOT EXISTS role_id VARCHAR(64)`,
         `ALTER TABLE users ADD COLUMN IF NOT EXISTS is_onboarded BOOLEAN DEFAULT false`,
         `CREATE INDEX IF NOT EXISTS idx_users_google_id ON users(google_id)`,
         `CREATE INDEX IF NOT EXISTS idx_users_class_id ON users(class_id)`,
+        `CREATE INDEX IF NOT EXISTS idx_users_org_confirmed ON users(organization_confirmed)`,
         `CREATE TABLE IF NOT EXISTS session_locks (
           id VARCHAR(64) PRIMARY KEY,
           class_id VARCHAR(64) REFERENCES classes(id) ON DELETE CASCADE,
@@ -319,6 +358,112 @@ function verifyAdmin(req: express.Request): boolean {
   return false;
 }
 
+const USER_PROFILE_COLUMNS = `
+  id, google_id, email, username, display_name, avatar_url, bio, role, phone, specialty,
+  organization, organization_unit, organization_confirmed, profile_verified_at,
+  ai_level, initial_ai_level, class_id, weekday_cohort_id, weekday_cohort_manual,
+  track_id, discipline_id, role_id, is_onboarded, created_at
+`.trim();
+
+function mapUserRowToProfile(
+  user: any,
+  opts?: {
+    roleOverride?: string;
+    classCode?: string | null;
+    isAdmin?: boolean;
+  }
+) {
+  const effectiveAdmin =
+    Boolean(opts?.isAdmin) ||
+    user.role === 'admin' ||
+    isAuthorizedAdmin(user.email, user.username, user.display_name);
+  const finalRole = opts?.roleOverride || (effectiveAdmin ? 'admin' : user.role || 'user');
+  const aiLevel = user.ai_level || (effectiveAdmin ? 'advanced' : 'beginner');
+  const initialAiLevel = user.initial_ai_level || (effectiveAdmin ? 'ADVANCED' : 'BEGINNER');
+
+  return {
+    id: user.id,
+    googleId: user.google_id || null,
+    email: user.email,
+    username: user.username || null,
+    displayName: user.display_name || user.username || 'کاربر گرامی',
+    avatarUrl: user.avatar_url || null,
+    bio: user.bio || null,
+    role: finalRole,
+    phone: user.phone || (effectiveAdmin ? '09120000000' : null),
+    specialty: user.specialty || (effectiveAdmin ? 'مدیریت ارشد پروژه و هوش مصنوعی' : null),
+    organization: user.organization || null,
+    organizationUnit: user.organization_unit || null,
+    organizationConfirmed: effectiveAdmin ? true : Boolean(user.organization_confirmed),
+    profileVerifiedAt: user.profile_verified_at || null,
+    aiLevel,
+    initialAiLevel,
+    classId: user.class_id || null,
+    classCode: opts?.classCode ?? user.class_code ?? null,
+    weekdayCohortId: user.weekday_cohort_id || null,
+    weekdayCohortManual: Boolean(user.weekday_cohort_manual),
+    trackId: user.track_id || null,
+    disciplineId: user.discipline_id || null,
+    roleId: user.role_id || null,
+    isOnboarded: effectiveAdmin ? true : Boolean(user.is_onboarded),
+    createdAt: user.created_at
+  };
+}
+
+function extractTokenPayload(req: express.Request): any {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) return null;
+  const token = authHeader.split(' ')[1];
+  if (!token) return null;
+  try {
+    return jwt.verify(token, JWT_SECRET);
+  } catch {
+    try {
+      return jwt.decode(token);
+    } catch {
+      return null;
+    }
+  }
+}
+
+function resolveServerOrganizationAndCohort(
+  rawOrg?: string | null,
+  explicitCohortId?: string | null,
+  rawUnit?: string | null,
+  cohortRows?: any[]
+): { cohortId: string | null; organization: string | null } {
+  const trimmedOrg = typeof rawOrg === 'string' ? rawOrg.trim().slice(0, 255) : '';
+  const trimmedCohort = typeof explicitCohortId === 'string' ? explicitCohortId.trim() : '';
+  const catalog = Array.isArray(cohortRows) && cohortRows.length > 0 ? cohortRows : SEED_WEEKDAY_COHORTS;
+
+  if (trimmedCohort === 'OTHER' || trimmedCohort === 'CUSTOM' || trimmedCohort === 'UNMATCHED') {
+    return {
+      cohortId: null,
+      organization: trimmedOrg || null
+    };
+  }
+
+  if (trimmedCohort) {
+    const matchedCohort = catalog.find((c: any) => c.id === trimmedCohort);
+    if (matchedCohort) {
+      return {
+        cohortId: matchedCohort.id,
+        organization: trimmedOrg || matchedCohort.organization
+      };
+    }
+  }
+
+  if (trimmedOrg) {
+    const inferredCohortId = inferServerCohortIdBidirectional(trimmedOrg, rawUnit, catalog);
+    return {
+      cohortId: inferredCohortId,
+      organization: trimmedOrg
+    };
+  }
+
+  return { cohortId: null, organization: null };
+}
+
 // -------------------------------------------------------------
 // Google OAuth & Authentication Endpoints
 // -------------------------------------------------------------
@@ -350,7 +495,7 @@ app.post(['/api/auth/google', '/auth/google'], async (req, res) => {
           is_onboarded = CASE WHEN $7 = 'admin' THEN true ELSE users.is_onboarded END,
           is_verified = true,
           updated_at = NOW()
-      RETURNING id, google_id, email, username, display_name, avatar_url, bio, role, phone, specialty, ai_level, is_onboarded, created_at;
+      RETURNING ${USER_PROFILE_COLUMNS};
     `;
 
     const result = await pool.query(upsertQuery, [
@@ -365,17 +510,18 @@ app.post(['/api/auth/google', '/auth/google'], async (req, res) => {
     ]);
 
     const user = result.rows[0];
-    const finalRole = (user.role === 'admin' || isAdmin) ? 'admin' : (user.role || 'user');
+    const userProfile = mapUserRowToProfile(user, { isAdmin });
 
     const token = jwt.sign(
       {
-        id: user.id,
-        googleId: user.google_id,
-        email: user.email,
-        displayName: user.display_name,
-        role: finalRole,
-        isOnboarded: isAdmin ? true : !!user.is_onboarded,
-        aiLevel: user.ai_level || (isAdmin ? 'advanced' : 'beginner')
+        id: userProfile.id,
+        googleId: userProfile.googleId,
+        email: userProfile.email,
+        displayName: userProfile.displayName,
+        role: userProfile.role,
+        isOnboarded: userProfile.isOnboarded,
+        organizationConfirmed: userProfile.organizationConfirmed,
+        aiLevel: userProfile.aiLevel
       },
       JWT_SECRET,
       { expiresIn: '30d' }
@@ -384,21 +530,7 @@ app.post(['/api/auth/google', '/auth/google'], async (req, res) => {
     res.json({
       success: true,
       token,
-      user: {
-        id: user.id,
-        googleId: user.google_id,
-        email: user.email,
-        username: user.username,
-        displayName: user.display_name,
-        avatarUrl: user.avatar_url,
-        bio: user.bio,
-        role: finalRole,
-        phone: user.phone || null,
-        specialty: user.specialty || (isAdmin ? 'مدیریت و هوش مصنوعی' : null),
-        aiLevel: user.ai_level || (isAdmin ? 'advanced' : 'beginner'),
-        isOnboarded: isAdmin ? true : !!user.is_onboarded,
-        createdAt: user.created_at
-      }
+      user: userProfile
     });
   } catch (err: any) {
     console.error('Error in /api/auth/google:', err);
@@ -410,6 +542,7 @@ app.post(['/api/auth/google', '/auth/google'], async (req, res) => {
         displayName: name,
         role: userRole,
         isOnboarded: isAdmin,
+        organizationConfirmed: isAdmin,
         aiLevel: isAdmin ? 'advanced' : 'beginner'
       },
       JWT_SECRET,
@@ -429,6 +562,8 @@ app.post(['/api/auth/google', '/auth/google'], async (req, res) => {
         role: userRole,
         phone: null,
         specialty: isAdmin ? 'مدیریت ارشد پروژه و هوش مصنوعی' : null,
+        organization: null,
+        organizationConfirmed: isAdmin,
         aiLevel: isAdmin ? 'advanced' : 'beginner',
         isOnboarded: isAdmin,
         createdAt: new Date().toISOString()
@@ -480,7 +615,7 @@ app.post(['/api/auth/login', '/auth/login'], async (req, res) => {
               is_onboarded = true,
               is_verified = true,
               updated_at = NOW()
-          RETURNING id, google_id, email, username, display_name, avatar_url, bio, role, phone, specialty, ai_level, is_onboarded, created_at;
+          RETURNING ${USER_PROFILE_COLUMNS};
         `;
         const result = await pool.query(upsertQuery, [
           userId,
@@ -490,14 +625,16 @@ app.post(['/api/auth/login', '/auth/login'], async (req, res) => {
           avatarUrl
         ]);
         const user = result.rows[0];
+        const userProfile = mapUserRowToProfile(user, { roleOverride: 'admin', isAdmin: true });
 
         const token = jwt.sign(
           {
-            id: user.id,
-            email: user.email,
-            displayName: user.display_name,
+            id: userProfile.id,
+            email: userProfile.email,
+            displayName: userProfile.displayName,
             role: 'admin',
             isOnboarded: true,
+            organizationConfirmed: true,
             aiLevel: 'advanced'
           },
           JWT_SECRET,
@@ -507,19 +644,7 @@ app.post(['/api/auth/login', '/auth/login'], async (req, res) => {
         return res.json({
           success: true,
           token,
-          user: {
-            id: user.id,
-            email: user.email,
-            username: user.username,
-            displayName: user.display_name,
-            avatarUrl: user.avatar_url,
-            role: 'admin',
-            phone: user.phone || '09120000000',
-            specialty: user.specialty || 'مدیریت ارشد پروژه و هوش مصنوعی',
-            aiLevel: user.ai_level || 'advanced',
-            isOnboarded: true,
-            createdAt: user.created_at
-          }
+          user: userProfile
         });
       }
     } catch (err: any) {
@@ -527,7 +652,7 @@ app.post(['/api/auth/login', '/auth/login'], async (req, res) => {
     }
 
     const token = jwt.sign(
-      { id: userId, email: cleanEmail, displayName, role: 'admin', isOnboarded: true, aiLevel: 'advanced' },
+      { id: userId, email: cleanEmail, displayName, role: 'admin', isOnboarded: true, organizationConfirmed: true, aiLevel: 'advanced' },
       JWT_SECRET,
       { expiresIn: '30d' }
     );
@@ -542,6 +667,7 @@ app.post(['/api/auth/login', '/auth/login'], async (req, res) => {
         role: 'admin',
         phone: '09120000000',
         specialty: 'مدیریت ارشد پروژه و هوش مصنوعی',
+        organizationConfirmed: true,
         aiLevel: 'advanced',
         isOnboarded: true,
         createdAt: new Date().toISOString()
@@ -563,7 +689,7 @@ app.post(['/api/auth/login', '/auth/login'], async (req, res) => {
         ON CONFLICT (email) DO UPDATE 
         SET role = CASE WHEN $5 = 'admin' THEN 'admin' ELSE users.role END,
             updated_at = NOW()
-        RETURNING id, google_id, email, username, display_name, avatar_url, bio, role, phone, specialty, ai_level, initial_ai_level, class_id, is_onboarded, created_at;
+        RETURNING ${USER_PROFILE_COLUMNS};
       `;
       const result = await pool.query(studentUpsertQuery, [
         studentUserId,
@@ -573,16 +699,17 @@ app.post(['/api/auth/login', '/auth/login'], async (req, res) => {
         studentRole
       ]);
       const user = result.rows[0];
-      const effectiveRole = (user.role === 'admin' || studentRole === 'admin') ? 'admin' : (user.role || 'user');
+      const userProfile = mapUserRowToProfile(user, { isAdmin: studentRole === 'admin' });
 
       const token = jwt.sign(
         {
-          id: user.id,
-          email: user.email,
-          displayName: user.display_name,
-          role: effectiveRole,
-          isOnboarded: !!user.is_onboarded,
-          aiLevel: user.ai_level || 'beginner'
+          id: userProfile.id,
+          email: userProfile.email,
+          displayName: userProfile.displayName,
+          role: userProfile.role,
+          isOnboarded: userProfile.isOnboarded,
+          organizationConfirmed: userProfile.organizationConfirmed,
+          aiLevel: userProfile.aiLevel
         },
         JWT_SECRET,
         { expiresIn: '30d' }
@@ -591,21 +718,7 @@ app.post(['/api/auth/login', '/auth/login'], async (req, res) => {
       return res.json({
         success: true,
         token,
-        user: {
-          id: user.id,
-          email: user.email,
-          username: user.username,
-          displayName: user.display_name,
-          avatarUrl: user.avatar_url,
-          role: effectiveRole,
-          phone: user.phone,
-          specialty: user.specialty,
-          aiLevel: user.ai_level || 'beginner',
-          initialAiLevel: user.initial_ai_level || 'BEGINNER',
-          classId: user.class_id,
-          isOnboarded: !!user.is_onboarded,
-          createdAt: user.created_at
-        }
+        user: userProfile
       });
     }
   } catch (err: any) {
@@ -618,6 +731,7 @@ app.post(['/api/auth/login', '/auth/login'], async (req, res) => {
     displayName: studentDisplayName,
     role: studentRole,
     isOnboarded: studentRole === 'admin',
+    organizationConfirmed: studentRole === 'admin',
     aiLevel: 'beginner' as const,
     createdAt: new Date().toISOString()
   };
@@ -637,6 +751,7 @@ app.post(['/api/auth/login', '/auth/login'], async (req, res) => {
 
 // Current Authenticated User Endpoint
 app.get(['/api/auth/me', '/auth/me'], async (req, res) => {
+  await ensureUsersTable().catch(() => {});
   const authHeader = req.headers.authorization;
   if (!authHeader || !authHeader.startsWith('Bearer ')) {
     return res.status(401).json({ error: 'Unauthorized: missing token' });
@@ -656,37 +771,22 @@ app.get(['/api/auth/me', '/auth/me'], async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT u.id, u.google_id, u.email, u.username, u.display_name, u.avatar_url, u.bio, 
-              u.role, u.phone, u.specialty, u.ai_level, u.initial_ai_level, u.class_id, 
-              u.is_onboarded, u.created_at, c.code as class_code, c.title as class_title
+      `SELECT u.id, u.google_id, u.email, u.username, u.display_name, u.avatar_url, u.bio,
+              u.role, u.phone, u.specialty, u.organization, u.organization_unit,
+              u.organization_confirmed, u.profile_verified_at, u.ai_level, u.initial_ai_level,
+              u.class_id, u.weekday_cohort_id, u.weekday_cohort_manual,
+              u.track_id, u.discipline_id, u.role_id, u.is_onboarded, u.created_at,
+              c.code as class_code, c.title as class_title
        FROM users u
        LEFT JOIN classes c ON u.class_id = c.id
-       WHERE u.id = $1 OR u.email = $2;`,
+       WHERE u.id = $1 OR LOWER(u.email) = LOWER($2);`,
       [decoded.id || 'none', decoded.email || 'none']
     );
 
     if (result.rows.length > 0) {
       const user = result.rows[0];
-      const assignedRole = (user.role === 'admin' || isAuthorizedAdmin(user.email, user.username, user.display_name)) ? 'admin' : (user.role || 'user');
       return res.json({
-        user: {
-          id: user.id,
-          googleId: user.google_id,
-          email: user.email,
-          username: user.username,
-          displayName: user.display_name,
-          avatarUrl: user.avatar_url,
-          bio: user.bio,
-          role: assignedRole,
-          phone: user.phone || null,
-          specialty: user.specialty || null,
-          aiLevel: user.ai_level || 'beginner',
-          initialAiLevel: user.initial_ai_level || 'BEGINNER',
-          classId: user.class_id || null,
-          classCode: user.class_code || null,
-          isOnboarded: assignedRole === 'admin' ? true : !!user.is_onboarded,
-          createdAt: user.created_at
-        }
+        user: mapUserRowToProfile(user)
       });
     }
 
@@ -698,6 +798,7 @@ app.get(['/api/auth/me', '/auth/me'], async (req, res) => {
         displayName: decoded.displayName,
         role: fallbackRole,
         isOnboarded: fallbackRole === 'admin' ? true : !!decoded.isOnboarded,
+        organizationConfirmed: fallbackRole === 'admin' ? true : !!decoded.organizationConfirmed,
         aiLevel: decoded.aiLevel || 'beginner',
         initialAiLevel: (decoded.aiLevel || 'beginner').toUpperCase()
       }
@@ -710,25 +811,35 @@ app.get(['/api/auth/me', '/auth/me'], async (req, res) => {
 // User Mandatory Onboarding Endpoint
 app.post(['/api/auth/onboarding', '/auth/onboarding'], async (req, res) => {
   await ensureUsersTable().catch(() => {});
-  const authHeader = req.headers.authorization;
-  let userId: string | null = null;
-  let userEmail: string | null = null;
+  const decoded = extractTokenPayload(req);
+  const userId: string | null = decoded?.id || null;
+  const userEmail: string | null = decoded?.email || null;
 
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    try {
-      const token = authHeader.split(' ')[1];
-      const decoded: any = jwt.verify(token, JWT_SECRET);
-      userId = decoded.id;
-      userEmail = decoded.email;
-    } catch {
-      // ignore
-    }
-  }
-
-  const { fullName, phone, specialty, aiLevel, classCode, email } = req.body;
+  const {
+    fullName,
+    phone,
+    specialty,
+    organization,
+    organizationUnit,
+    cohortId,
+    aiLevel,
+    classCode,
+    trackId,
+    disciplineId,
+    roleId,
+    email
+  } = req.body;
   const targetEmail = (userEmail || email || '').toLowerCase().trim();
   const normalizedLevel = (aiLevel || 'beginner').toLowerCase();
   const resolvedClassCode = (classCode || '').trim() || getCohortTimeWindowSlot();
+  let cohortCatalog: any[] = SEED_WEEKDAY_COHORTS;
+  try {
+    await ensureCohortScheduleTables();
+    const csRes = await pool.query('SELECT id, code, title, organization, weekday_fa, aliases FROM cohort_schedules;');
+    if (csRes.rows.length > 0) cohortCatalog = csRes.rows;
+  } catch {}
+  const resolvedOrg = resolveServerOrganizationAndCohort(organization, cohortId, organizationUnit, cohortCatalog);
+  const hasOrg = Boolean(resolvedOrg.organization);
 
   let client: any = null;
   try {
@@ -736,7 +847,12 @@ app.post(['/api/auth/onboarding', '/auth/onboarding'], async (req, res) => {
       client = await pool.connect();
       await client.query('BEGIN');
 
-      const targetClass = await getOrCreateClass(client, resolvedClassCode);
+      const targetClass = await getOrCreateClass(
+        client,
+        resolvedClassCode,
+        undefined,
+        resolvedOrg.organization || undefined
+      );
 
       const updateQuery = `
         UPDATE users 
@@ -746,10 +862,19 @@ app.post(['/api/auth/onboarding', '/auth/onboarding'], async (req, res) => {
             ai_level = $4,
             initial_ai_level = $5,
             class_id = $6,
+            organization = COALESCE($7, organization),
+            organization_unit = COALESCE($8, organization_unit),
+            organization_confirmed = CASE WHEN $9 THEN true ELSE organization_confirmed END,
+            profile_verified_at = CASE WHEN $9 THEN NOW() ELSE profile_verified_at END,
+            weekday_cohort_id = CASE WHEN $9 THEN $10 ELSE weekday_cohort_id END,
+            weekday_cohort_manual = CASE WHEN $9 THEN true ELSE weekday_cohort_manual END,
+            track_id = COALESCE($11, track_id),
+            discipline_id = COALESCE($12, discipline_id),
+            role_id = COALESCE($13, role_id),
             is_onboarded = true,
             updated_at = NOW()
-        WHERE (id = $7 OR email = $8)
-        RETURNING id, google_id, email, username, display_name, avatar_url, bio, role, phone, specialty, ai_level, initial_ai_level, class_id, is_onboarded, created_at;
+        WHERE (id = $14 OR LOWER(email) = LOWER($15))
+        RETURNING ${USER_PROFILE_COLUMNS};
       `;
 
       const result = await client.query(updateQuery, [
@@ -759,6 +884,13 @@ app.post(['/api/auth/onboarding', '/auth/onboarding'], async (req, res) => {
         normalizedLevel,
         normalizedLevel.toUpperCase(),
         targetClass.id,
+        resolvedOrg.organization,
+        organizationUnit ? String(organizationUnit).trim().slice(0, 255) : null,
+        hasOrg,
+        resolvedOrg.cohortId,
+        trackId ? String(trackId).trim().slice(0, 64) : null,
+        disciplineId ? String(disciplineId).trim().slice(0, 100) : null,
+        roleId ? String(roleId).trim().slice(0, 64) : null,
         userId || 'dummy_id',
         targetEmail || 'dummy_email'
       ]);
@@ -766,18 +898,19 @@ app.post(['/api/auth/onboarding', '/auth/onboarding'], async (req, res) => {
       await client.query('COMMIT');
 
       if (result.rows.length > 0) {
-        const user = result.rows[0];
+        const userProfile = mapUserRowToProfile(result.rows[0], { classCode: targetClass.code });
         const token = jwt.sign(
           {
-            id: user.id,
-            email: user.email,
-            displayName: user.display_name,
-            role: user.role,
-            classId: user.class_id,
+            id: userProfile.id,
+            email: userProfile.email,
+            displayName: userProfile.displayName,
+            role: userProfile.role,
+            classId: userProfile.classId,
             classCode: targetClass.code,
             isOnboarded: true,
-            aiLevel: user.ai_level,
-            initialAiLevel: user.initial_ai_level
+            organizationConfirmed: userProfile.organizationConfirmed,
+            aiLevel: userProfile.aiLevel,
+            initialAiLevel: userProfile.initialAiLevel
           },
           JWT_SECRET,
           { expiresIn: '30d' }
@@ -786,24 +919,7 @@ app.post(['/api/auth/onboarding', '/auth/onboarding'], async (req, res) => {
         return res.json({
           success: true,
           token,
-          user: {
-            id: user.id,
-            googleId: user.google_id,
-            email: user.email,
-            username: user.username,
-            displayName: user.display_name,
-            avatarUrl: user.avatar_url,
-            bio: user.bio,
-            role: user.role,
-            phone: user.phone,
-            specialty: user.specialty,
-            aiLevel: user.ai_level,
-            initialAiLevel: user.initial_ai_level,
-            classId: user.class_id,
-            classCode: targetClass.code,
-            isOnboarded: true,
-            createdAt: user.created_at
-          }
+          user: userProfile
         });
       }
     }
@@ -825,10 +941,18 @@ app.post(['/api/auth/onboarding', '/auth/onboarding'], async (req, res) => {
     displayName: fullName ? fullName.trim() : 'کاربر گرامی',
     phone: phone || '',
     specialty: specialty || '',
+    organization: resolvedOrg.organization || undefined,
+    organizationUnit: organizationUnit ? String(organizationUnit).trim() : undefined,
+    organizationConfirmed: hasOrg,
+    weekdayCohortId: resolvedOrg.cohortId,
+    weekdayCohortManual: hasOrg,
     aiLevel: normalizedLevel,
     initialAiLevel: normalizedLevel.toUpperCase(),
     classId: `cls_${resolvedClassCode}`,
     classCode: resolvedClassCode,
+    trackId: trackId || undefined,
+    disciplineId: disciplineId || undefined,
+    roleId: roleId || undefined,
     isOnboarded: true
   };
 
@@ -845,6 +969,185 @@ app.post(['/api/auth/onboarding', '/auth/onboarding'], async (req, res) => {
   });
 });
 
+// Dedicated Profile & Organization Verification Endpoint (Refines student profile & fixes cohort categorization)
+app.post(['/api/auth/verify-profile', '/auth/verify-profile'], async (req, res) => {
+  await ensureUsersTable().catch(() => {});
+  await ensureCohortScheduleTables().catch(() => {});
+
+  const decoded = extractTokenPayload(req);
+  if (!decoded || (!decoded.id && !decoded.email)) {
+    return res.status(401).json({ error: 'لطفاً ابتدا وارد حساب کاربری خود شوید.' });
+  }
+
+  const {
+    fullName,
+    phone,
+    organization,
+    organizationUnit,
+    cohortId,
+    specialty,
+    aiLevel,
+    trackId,
+    disciplineId,
+    roleId,
+    bio
+  } = req.body || {};
+
+  const cleanName = typeof fullName === 'string' ? fullName.trim() : '';
+  const cleanPhone = typeof phone === 'string' ? phone.trim() : '';
+  const cleanSpecialty = typeof specialty === 'string' ? specialty.trim() : '';
+  const rawCleanOrg = typeof organization === 'string' ? organization.trim().slice(0, 255) : '';
+
+  if (!rawCleanOrg) {
+    return res.status(400).json({ error: 'درج نام سازمان یا شرکت شرکت‌کننده الزامی است.' });
+  }
+  if (cleanPhone && cleanPhone.length < 10) {
+    return res.status(400).json({ error: 'شماره تلفن همراه واردشده معتبر نیست.' });
+  }
+
+  const normalizedLevel = (aiLevel || 'intermediate').toLowerCase();
+  const cleanUnit = typeof organizationUnit === 'string' && organizationUnit.trim()
+    ? organizationUnit.trim().slice(0, 255)
+    : null;
+  const cleanTrack = typeof trackId === 'string' && trackId.trim() ? trackId.trim().slice(0, 64) : null;
+  const cleanDisc = typeof disciplineId === 'string' && disciplineId.trim() ? disciplineId.trim().slice(0, 100) : null;
+  const cleanRole = typeof roleId === 'string' && roleId.trim() ? roleId.trim().slice(0, 64) : null;
+  const cleanBio = typeof bio === 'string' ? bio.trim().slice(0, 500) : null;
+
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+
+    const cohortRowsRes = await client
+      .query('SELECT id, code, title, organization, weekday_fa, aliases FROM cohort_schedules;')
+      .catch(() => ({ rows: SEED_WEEKDAY_COHORTS }));
+    const resolvedOrg = resolveServerOrganizationAndCohort(
+      rawCleanOrg,
+      cohortId,
+      cleanUnit,
+      cohortRowsRes.rows
+    );
+    const verifiedOrgName = resolvedOrg.organization || rawCleanOrg;
+
+    let userRes = await client.query(
+      'SELECT * FROM users WHERE id = $1 OR LOWER(email) = LOWER($2) LIMIT 1;',
+      [decoded.id || 'none', decoded.email || 'none']
+    );
+
+    if (userRes.rows.length === 0) {
+      const insertId = decoded.id || `usr_std_${Date.now()}`;
+      const insertEmail = (decoded.email || `${Date.now()}@placeholder.local`).toLowerCase().trim();
+      userRes = await client.query(
+        `INSERT INTO users (id, email, display_name, role, is_verified, is_onboarded, created_at, updated_at)
+         VALUES ($1, $2, $3, $4, true, true, NOW(), NOW())
+         RETURNING *;`,
+        [insertId, insertEmail, cleanName || decoded.displayName || 'کاربر گرامی', isAuthorizedAdmin(insertEmail) ? 'admin' : 'user']
+      );
+    }
+
+    const existingUser = userRes.rows[0];
+    let targetClassId = existingUser.class_id;
+    let targetClassCode: string | null = null;
+
+    if (targetClassId) {
+      const cRes = await client.query('SELECT code FROM classes WHERE id = $1 LIMIT 1;', [targetClassId]);
+      if (cRes.rows.length > 0) targetClassCode = cRes.rows[0].code;
+    } else {
+      const autoCls = await getOrCreateClass(client, undefined, undefined, verifiedOrgName);
+      targetClassId = autoCls.id;
+      targetClassCode = autoCls.code;
+    }
+
+    const updateRes = await client.query(
+      `UPDATE users
+       SET display_name = COALESCE(NULLIF($1, ''), display_name),
+           phone = COALESCE(NULLIF($2, ''), phone),
+           organization = $3,
+           organization_unit = COALESCE($4, organization_unit),
+           organization_confirmed = true,
+           profile_verified_at = NOW(),
+           specialty = COALESCE(NULLIF($5, ''), specialty),
+           ai_level = $6,
+           initial_ai_level = $7,
+           weekday_cohort_id = $8,
+           weekday_cohort_manual = true,
+           track_id = COALESCE($9, track_id),
+           discipline_id = COALESCE($10, discipline_id),
+           role_id = COALESCE($11, role_id),
+           bio = COALESCE($12, bio),
+           class_id = COALESCE($13, class_id),
+           is_onboarded = true,
+           updated_at = NOW()
+       WHERE id = $14
+       RETURNING ${USER_PROFILE_COLUMNS};`,
+      [
+        cleanName,
+        cleanPhone,
+        verifiedOrgName,
+        cleanUnit,
+        cleanSpecialty,
+        normalizedLevel,
+        normalizedLevel.toUpperCase(),
+        resolvedOrg.cohortId,
+        cleanTrack,
+        cleanDisc,
+        cleanRole,
+        cleanBio,
+        targetClassId,
+        existingUser.id
+      ]
+    );
+
+    let cohortPayload = null;
+    if (resolvedOrg.cohortId) {
+      const cSched = await client.query(
+        `SELECT id, code, title, organization, weekday_index, weekday_fa,
+                reviewed_modules, next_modules, instructor_note, updated_at
+         FROM cohort_schedules
+         WHERE id = $1
+         LIMIT 1;`,
+        [resolvedOrg.cohortId]
+      );
+      if (cSched.rows.length > 0) {
+        cohortPayload = mapStudentSafeCohortRow(cSched.rows[0]);
+      }
+    }
+
+    await client.query('COMMIT');
+
+    const userProfile = mapUserRowToProfile(updateRes.rows[0], { classCode: targetClassCode });
+    const newToken = jwt.sign(
+      {
+        id: userProfile.id,
+        email: userProfile.email,
+        displayName: userProfile.displayName,
+        role: userProfile.role,
+        classId: userProfile.classId,
+        classCode: targetClassCode,
+        isOnboarded: true,
+        organizationConfirmed: true,
+        aiLevel: userProfile.aiLevel,
+        initialAiLevel: userProfile.initialAiLevel
+      },
+      JWT_SECRET,
+      { expiresIn: '30d' }
+    );
+
+    return res.json({
+      success: true,
+      token: newToken,
+      user: userProfile,
+      cohort: cohortPayload
+    });
+  } catch (err: any) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error('Error in /api/auth/verify-profile:', err);
+    return res.status(500).json({ error: 'خطا در ثبت اطلاعات تدقیق‌شده در پایگاه داده.' });
+  } finally {
+    client.release();
+  }
+});
+
 // Profile Update Endpoint (Admin & All Users)
 app.all(['/api/auth/profile', '/api/user/profile', '/auth/profile', '/user/profile'], async (req, res) => {
   if (req.method !== 'PUT' && req.method !== 'POST') {
@@ -852,19 +1155,27 @@ app.all(['/api/auth/profile', '/api/user/profile', '/auth/profile', '/user/profi
   }
 
   await ensureUsersTable();
-  const authHeader = req.headers.authorization;
-  let decodedUser: any = null;
+  const decodedUser = extractTokenPayload(req);
 
-  if (authHeader && authHeader.startsWith('Bearer ')) {
-    try {
-      const token = authHeader.split(' ')[1];
-      decodedUser = jwt.verify(token, JWT_SECRET);
-    } catch {
-      // ignore
-    }
-  }
-
-  const { fullName, displayName, phone, specialty, aiLevel, initialAiLevel, bio, avatarUrl, classCode, email, userId } = req.body;
+  const {
+    fullName,
+    displayName,
+    phone,
+    specialty,
+    organization,
+    organizationUnit,
+    cohortId,
+    aiLevel,
+    initialAiLevel,
+    bio,
+    avatarUrl,
+    classCode,
+    trackId,
+    disciplineId,
+    roleId,
+    email,
+    userId
+  } = req.body;
   const targetId = decodedUser?.id || userId;
   const targetEmail = decodedUser?.email || email;
 
@@ -874,6 +1185,18 @@ app.all(['/api/auth/profile', '/api/user/profile', '/auth/profile', '/user/profi
 
   const nameToSave = (fullName || displayName || '').trim() || null;
   const levelToSave = (initialAiLevel || aiLevel || '').trim().toUpperCase() || null;
+  const hasOrgUpdate = organization !== undefined || cohortId !== undefined;
+  let profileCohortCatalog: any[] = SEED_WEEKDAY_COHORTS;
+  if (hasOrgUpdate) {
+    try {
+      await ensureCohortScheduleTables();
+      const csRes = await pool.query('SELECT id, code, title, organization, weekday_fa, aliases FROM cohort_schedules;');
+      if (csRes.rows.length > 0) profileCohortCatalog = csRes.rows;
+    } catch {}
+  }
+  const resolvedOrg = hasOrgUpdate
+    ? resolveServerOrganizationAndCohort(organization, cohortId, organizationUnit, profileCohortCatalog)
+    : { cohortId: null, organization: null };
 
   const client = await pool.connect();
   try {
@@ -881,27 +1204,33 @@ app.all(['/api/auth/profile', '/api/user/profile', '/auth/profile', '/user/profi
 
     // 1. Fetch target user
     let userRes = await client.query(
-      'SELECT * FROM users WHERE id = $1 OR email = $2 LIMIT 1;',
+      'SELECT * FROM users WHERE id = $1 OR LOWER(email) = LOWER($2) LIMIT 1;',
       [targetId || 'dummy_id', targetEmail || 'dummy_email']
     );
 
     if (userRes.rows.length === 0) {
       // If user record doesn't exist yet, insert it
       const insertRes = await client.query(
-        `INSERT INTO users (id, email, display_name, phone, specialty, initial_ai_level, ai_level, bio, avatar_url, role, is_onboarded)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, true)
+        `INSERT INTO users (id, email, display_name, phone, specialty, organization, organization_unit, organization_confirmed, profile_verified_at, weekday_cohort_id, weekday_cohort_manual, initial_ai_level, ai_level, bio, avatar_url, role, is_onboarded)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, true)
          RETURNING *;`,
         [
           targetId || `usr_${Date.now()}`,
-          targetEmail || `${Date.now()}@placeholder.local`,
+          (targetEmail || `${Date.now()}@placeholder.local`).toLowerCase().trim(),
           nameToSave || 'کاربر گرامی',
           phone ? phone.trim() : null,
           specialty ? specialty.trim() : null,
+          resolvedOrg.organization,
+          organizationUnit ? String(organizationUnit).trim() : null,
+          Boolean(resolvedOrg.organization),
+          resolvedOrg.organization ? new Date() : null,
+          resolvedOrg.cohortId,
+          Boolean(resolvedOrg.organization),
           levelToSave || 'BEGINNER',
           levelToSave ? levelToSave.toLowerCase() : 'beginner',
           bio ? bio.trim() : null,
           avatarUrl ? avatarUrl.trim() : null,
-          (targetEmail === 'nafa.1395@gmail.com' || decodedUser?.role === 'admin') ? 'admin' : 'user'
+          (isAuthorizedAdmin(targetEmail) || decodedUser?.role === 'admin') ? 'admin' : 'user'
         ]
       );
       userRes = insertRes;
@@ -923,6 +1252,7 @@ app.all(['/api/auth/profile', '/api/user/profile', '/auth/profile', '/user/profi
     }
 
     // 3. Update user profile
+    const shouldConfirmOrg = Boolean(hasOrgUpdate && resolvedOrg.organization);
     const updateRes = await client.query(
       `UPDATE users SET
         display_name = COALESCE($1, display_name),
@@ -933,9 +1263,18 @@ app.all(['/api/auth/profile', '/api/user/profile', '/auth/profile', '/user/profi
         bio = COALESCE($6, bio),
         avatar_url = COALESCE($7, avatar_url),
         class_id = COALESCE($8, class_id),
+        organization = CASE WHEN $9 THEN $10 ELSE organization END,
+        organization_unit = CASE WHEN $11 THEN $12 ELSE organization_unit END,
+        organization_confirmed = CASE WHEN $9 THEN true ELSE organization_confirmed END,
+        profile_verified_at = CASE WHEN $9 THEN NOW() ELSE profile_verified_at END,
+        weekday_cohort_id = CASE WHEN $9 THEN $13 ELSE weekday_cohort_id END,
+        weekday_cohort_manual = CASE WHEN $9 THEN true ELSE weekday_cohort_manual END,
+        track_id = COALESCE($14, track_id),
+        discipline_id = COALESCE($15, discipline_id),
+        role_id = COALESCE($16, role_id),
         updated_at = NOW()
-       WHERE id = $9
-       RETURNING id, google_id, email, username, display_name, avatar_url, bio, role, phone, specialty, ai_level, initial_ai_level, class_id, is_onboarded, created_at;`,
+       WHERE id = $17
+       RETURNING ${USER_PROFILE_COLUMNS};`,
       [
         nameToSave,
         phone !== undefined ? (phone ? phone.trim() : null) : null,
@@ -945,47 +1284,37 @@ app.all(['/api/auth/profile', '/api/user/profile', '/auth/profile', '/user/profi
         bio !== undefined ? (bio ? bio.trim() : '') : null,
         avatarUrl !== undefined ? (avatarUrl ? avatarUrl.trim() : '') : null,
         targetClassId,
+        shouldConfirmOrg,
+        resolvedOrg.organization,
+        organizationUnit !== undefined,
+        organizationUnit ? String(organizationUnit).trim() : null,
+        resolvedOrg.cohortId,
+        trackId ? String(trackId).trim().slice(0, 64) : null,
+        disciplineId ? String(disciplineId).trim().slice(0, 100) : null,
+        roleId ? String(roleId).trim().slice(0, 64) : null,
         existingUser.id
       ]
     );
 
     await client.query('COMMIT');
 
-    const updated = updateRes.rows[0];
+    const userObj = mapUserRowToProfile(updateRes.rows[0], { classCode: targetClassCode });
     const newToken = jwt.sign(
       {
-        id: updated.id,
-        email: updated.email,
-        displayName: updated.display_name,
-        role: updated.role,
-        classId: updated.class_id,
+        id: userObj.id,
+        email: userObj.email,
+        displayName: userObj.displayName,
+        role: userObj.role,
+        classId: userObj.classId,
         classCode: targetClassCode,
-        isOnboarded: !!updated.is_onboarded,
-        aiLevel: updated.ai_level,
-        initialAiLevel: updated.initial_ai_level
+        isOnboarded: userObj.isOnboarded,
+        organizationConfirmed: userObj.organizationConfirmed,
+        aiLevel: userObj.aiLevel,
+        initialAiLevel: userObj.initialAiLevel
       },
       JWT_SECRET,
       { expiresIn: '30d' }
     );
-
-    const userObj = {
-      id: updated.id,
-      googleId: updated.google_id,
-      email: updated.email,
-      username: updated.username,
-      displayName: updated.display_name,
-      avatarUrl: updated.avatar_url,
-      bio: updated.bio,
-      role: updated.role,
-      phone: updated.phone,
-      specialty: updated.specialty,
-      aiLevel: updated.ai_level,
-      initialAiLevel: updated.initial_ai_level,
-      classId: updated.class_id,
-      classCode: targetClassCode,
-      isOnboarded: !!updated.is_onboarded,
-      createdAt: updated.created_at
-    };
 
     return res.json({
       success: true,
@@ -1263,6 +1592,7 @@ app.get(['/api/curriculum/locks', '/curriculum/locks'], async (req, res) => {
 // Admin Overview: Classes, User Registry, 2D Placement Matrix, Session Locks
 app.get(['/api/admin/overview', '/admin/overview'], async (req, res) => {
   await ensureUsersTable().catch(() => {});
+  await ensureCohortScheduleTables().catch(() => {});
   if (!verifyAdmin(req)) {
     return res.status(403).json({ error: 'دسترسی غیرمجاز: این بخش مختص مدیریت ارشد سامانه است.' });
   }
@@ -1283,14 +1613,18 @@ app.get(['/api/admin/overview', '/admin/overview'], async (req, res) => {
       classes = [defaultCls];
     }
 
-    // 2. Fetch User Registry with assessment results
+    // 2. Fetch User Registry with assessment results & organization verification status
     const usersRes = await pool.query(`
       SELECT 
         u.id, u.email, u.display_name as full_name, u.phone, u.specialty, u.role,
         u.class_id, c.code as class_code, u.initial_ai_level, u.is_onboarded, u.created_at,
+        u.organization, u.organization_unit, u.organization_confirmed, u.profile_verified_at,
+        u.weekday_cohort_id, u.weekday_cohort_manual, u.track_id, u.discipline_id, u.role_id,
+        cs.title as weekday_cohort_title,
         a.tested_tier, a.raw_score, a.percentage, a.alignment_index, a.completed_at as assessment_completed_at
       FROM users u
       LEFT JOIN classes c ON u.class_id = c.id
+      LEFT JOIN cohort_schedules cs ON u.weekday_cohort_id = cs.id
       LEFT JOIN assessment_results a ON a.user_id = u.id
       ORDER BY u.created_at DESC;
     `);
@@ -1306,6 +1640,16 @@ app.get(['/api/admin/overview', '/admin/overview'], async (req, res) => {
       classCode: r.class_code,
       initialAiLevel: r.initial_ai_level || 'BEGINNER',
       isOnboarded: !!r.is_onboarded,
+      organization: r.organization || undefined,
+      organizationUnit: r.organization_unit || undefined,
+      organizationConfirmed: !!r.organization_confirmed,
+      profileVerifiedAt: r.profile_verified_at || undefined,
+      weekdayCohortId: r.weekday_cohort_id || null,
+      weekdayCohortManual: !!r.weekday_cohort_manual,
+      weekdayCohortTitle: r.weekday_cohort_title || undefined,
+      trackId: r.track_id || undefined,
+      disciplineId: r.discipline_id || undefined,
+      roleId: r.role_id || undefined,
       createdAt: r.created_at,
       assessmentResult: r.percentage !== null && r.percentage !== undefined ? {
         testedTier: r.tested_tier,
@@ -1729,24 +2073,28 @@ const SEED_WEEKDAY_COHORTS = [
   },
   {
     id: 'cohort_thu_paya_damavand',
-    code: 'COHORT-THU-PAYA-DAMAVAND',
-    title: 'هلدینگ پایا سامان (موسسه دماوند)',
-    organization: 'هلدینگ پایا سامان — موسسه دماوند',
+    code: 'COHORT-THU-PAYA-DANESHMAND',
+    title: 'هلدینگ پایا صنعت (موسسه دانشمند)',
+    organization: 'هلدینگ پایا صنعت — موسسه دانشمند',
     weekdayIndex: 4,
     weekdayFa: 'پنج‌شنبه‌ها',
     aliases: [
       'پایا',
-      'پایا سامان',
-      'هلدینگ پایا سامان',
+      'پایا صنعت',
+      'هلدینگ پایا صنعت',
       'هلدینگ پایا',
-      'موسسه دماوند',
-      'مؤسسه دماوند',
-      'دماوند',
+      'سامان',
+      'پایا سامان',
+      'موسسه دانشمند',
+      'مؤسسه دانشمند',
+      'دانشمند',
       'پنج شنبه',
       'پنج‌شنبه',
       'پنجشنبه',
       'paya',
-      'paya saman'
+      'paya sanat',
+      'paya saman',
+      'daneshmand'
     ]
   },
   {
@@ -1910,7 +2258,45 @@ async function ensureCohortScheduleTables(): Promise<void> {
         );
       }
 
-      // Auto-classify any unclassified users by their first entry weekday in Asia/Tehran
+      // Migrate legacy Thursday cohort naming -> هلدینگ پایا صنعت (موسسه دانشمند)
+      const thuSeed = SEED_WEEKDAY_COHORTS.find((c) => c.id === 'cohort_thu_paya_damavand');
+      if (thuSeed) {
+        await pool.query(
+          `UPDATE cohort_schedules
+           SET code = $2,
+               title = $3,
+               organization = $4,
+               aliases = $5::jsonb,
+               updated_at = NOW()
+           WHERE id = $1
+             AND (
+               title LIKE '%پایا سامان%'
+               OR title LIKE '%دماوند%'
+               OR organization LIKE '%پایا سامان%'
+               OR organization LIKE '%دماوند%'
+             );`,
+          [
+            thuSeed.id,
+            thuSeed.code,
+            thuSeed.title,
+            thuSeed.organization,
+            JSON.stringify(thuSeed.aliases)
+          ]
+        );
+
+        await pool
+          .query(
+            `UPDATE cohort_schedules
+             SET aliases = aliases || '["سامان", "پایا سامان", "paya saman"]'::jsonb,
+                 updated_at = NOW()
+             WHERE id = $1
+               AND NOT (aliases @> '["سامان"]'::jsonb);`,
+            [thuSeed.id]
+          )
+          .catch(() => {});
+      }
+
+      // Auto-classify any unclassified & unconfirmed users by their first entry weekday in Asia/Tehran
       await pool.query(`
         UPDATE users
         SET weekday_cohort_id = CASE EXTRACT(DOW FROM created_at AT TIME ZONE 'Asia/Tehran')::int
@@ -1921,7 +2307,8 @@ async function ensureCohortScheduleTables(): Promise<void> {
           ELSE NULL
         END
         WHERE weekday_cohort_id IS NULL
-          AND COALESCE(weekday_cohort_manual, false) = false;
+          AND COALESCE(weekday_cohort_manual, false) = false
+          AND COALESCE(organization_confirmed, false) = false;
       `);
 
       isCohortTableReady = true;
@@ -1957,6 +2344,257 @@ const SERVER_WEEKDAY_ONLY_TOKENS = new Set([
   'جمعه',
   'جمعه ها'
 ]);
+
+const SERVER_GENERIC_ORG_STOPWORDS = new Set([
+  'شرکت',
+  'شركت',
+  'هلدینگ',
+  'هولدینگ',
+  'موسسه',
+  'مؤسسه',
+  'گروه',
+  'سازمان',
+  'مجموعه',
+  'طرح',
+  'پروژه',
+  'تیم',
+  'دفتر',
+  'مرکزی',
+  'واحد',
+  'بخش',
+  'معاونت',
+  'مدیریت',
+  'اداره',
+  'کارخانه',
+  'صنعت',
+  'صنایع',
+  'توسعه',
+  'مهندسی',
+  'فنی',
+  'عمران',
+  'پارس',
+  'ایران',
+  'ایرانیان',
+  'تهران',
+  'آزاد',
+  'سایر',
+  'متفرقه',
+  'نامشخص',
+  'ثبت',
+  'سامانه',
+  'holding',
+  'company',
+  'corp',
+  'group',
+  'institute',
+  'organization',
+  'org',
+  'project',
+  'team',
+  'co',
+  'tehran',
+  'iran'
+]);
+
+function splitServerNormalizedTokens(norm: string): string[] {
+  return norm
+    .split(' ')
+    .map((t) => t.trim())
+    .filter((t) => t.length > 0 && !SERVER_WEEKDAY_ONLY_TOKENS.has(t));
+}
+
+function getServerDistinctiveQueryTokens(norm: string): string[] {
+  return splitServerNormalizedTokens(norm).filter(
+    (t) => t.length >= 3 && !SERVER_GENERIC_ORG_STOPWORDS.has(t)
+  );
+}
+
+function getServerEffectiveQueryTokens(norm: string): string[] {
+  return splitServerNormalizedTokens(norm).filter(
+    (t) =>
+      t.length >= 2 &&
+      (!SERVER_GENERIC_ORG_STOPWORDS.has(t) || t === 'تهران' || t === 'tehran')
+  );
+}
+
+function scoreServerCohortBidirectionalMatch(
+  cohortRow: any,
+  normQuery: string,
+  distinctiveQueryTokens: string[],
+  effectiveQueryTokens: string[],
+  allowPrefixMatch: boolean
+): number {
+  if (!normQuery || distinctiveQueryTokens.length === 0) return 0;
+
+  const aliases = Array.isArray(cohortRow.aliases) ? cohortRow.aliases : [];
+  const rawPhrases = [cohortRow.title, cohortRow.organization, ...aliases]
+    .map(normalizeServerPersianQuery)
+    .filter((h) => Boolean(h) && !SERVER_WEEKDAY_ONLY_TOKENS.has(h) && !SERVER_GENERIC_ORG_STOPWORDS.has(h));
+
+  const phraseTokensList = rawPhrases.map((p) => splitServerNormalizedTokens(p));
+  const cohortDistinctiveTokens = Array.from(
+    new Set(
+      phraseTokensList
+        .flat()
+        .filter((t) => t.length >= 3 && !SERVER_GENERIC_ORG_STOPWORDS.has(t))
+    )
+  );
+  const allCohortTokens = Array.from(new Set(phraseTokensList.flat()));
+
+  let score = 0;
+
+  if (rawPhrases.some((p) => p === normQuery)) {
+    score = Math.max(score, 200);
+  }
+
+  if (effectiveQueryTokens.length > 0) {
+    const allInCohort = effectiveQueryTokens.every((qt) =>
+      allCohortTokens.some((ct) =>
+        allowPrefixMatch
+          ? ct === qt || (qt.length >= 3 && ct.startsWith(qt))
+          : ct === qt
+      )
+    );
+    if (allInCohort) {
+      score = Math.max(score, 100 + effectiveQueryTokens.length * 10);
+    }
+  }
+
+  const queryNoSpace = normQuery.replace(/\s+/g, '');
+  let matchedAnchorsCount = 0;
+  let longestAnchorLen = 0;
+
+  for (const anchor of cohortDistinctiveTokens) {
+    const exactTokMatch = effectiveQueryTokens.includes(anchor);
+    const compoundMatch = anchor.length >= 6 && queryNoSpace.includes(anchor);
+    const partialTypingMatch =
+      allowPrefixMatch &&
+      normQuery.length >= 3 &&
+      distinctiveQueryTokens.some((qt) => anchor.startsWith(qt));
+
+    if (exactTokMatch || compoundMatch) {
+      matchedAnchorsCount += 1;
+      longestAnchorLen = Math.max(longestAnchorLen, anchor.length);
+    } else if (partialTypingMatch) {
+      matchedAnchorsCount += 0.5;
+      longestAnchorLen = Math.max(longestAnchorLen, anchor.length);
+    }
+  }
+
+  let qualifierBoost = 0;
+  if (matchedAnchorsCount >= 1) {
+    const hasTehranInQuery = effectiveQueryTokens.includes('تهران') || effectiveQueryTokens.includes('tehran');
+    const hasAsaluyehInQuery = effectiveQueryTokens.includes('عسلویه') || effectiveQueryTokens.includes('asaluyeh');
+    const cohortHasTehran = allCohortTokens.includes('تهران') || allCohortTokens.includes('tehran');
+    const cohortHasAsaluyeh = allCohortTokens.includes('عسلویه') || allCohortTokens.includes('asaluyeh');
+
+    if (hasTehranInQuery && cohortHasTehran) qualifierBoost += 30;
+    if (hasAsaluyehInQuery && cohortHasAsaluyeh) qualifierBoost += 30;
+    if (hasTehranInQuery && cohortHasAsaluyeh) qualifierBoost -= 25;
+    if (hasAsaluyehInQuery && cohortHasTehran) qualifierBoost -= 25;
+  }
+
+  if (matchedAnchorsCount > 0) {
+    const reverseScore = 60 + matchedAnchorsCount * 20 + longestAnchorLen + qualifierBoost;
+    score = Math.max(score, reverseScore);
+  }
+
+  return score > 0 ? score : 0;
+}
+
+function inferServerCohortIdBidirectional(
+  rawOrg?: string | null,
+  rawUnit?: string | null,
+  cohortRows: any[] = SEED_WEEKDAY_COHORTS
+): string | null {
+  const combined = [rawOrg, rawUnit].filter(Boolean).join(' ').trim();
+  const norm = normalizeServerPersianQuery(combined);
+  if (!norm || norm.length < 3) return null;
+
+  const distinctiveTokens = getServerDistinctiveQueryTokens(norm);
+  if (distinctiveTokens.length === 0) return null;
+
+  const effectiveTokens = getServerEffectiveQueryTokens(norm);
+  const scored: Array<{ id: string; score: number }> = [];
+
+  for (const row of cohortRows) {
+    const s = scoreServerCohortBidirectionalMatch(row, norm, distinctiveTokens, effectiveTokens, false);
+    if (s > 0) {
+      scored.push({ id: row.id, score: s });
+    }
+  }
+
+  if (scored.length === 0) return null;
+  scored.sort((a, b) => b.score - a.score);
+  if (scored.length > 1 && scored[0].score === scored[1].score) {
+    return null;
+  }
+  return scored[0].id;
+}
+
+function matchServerCohortOrganizationsForInput(cohortRows: any[], rawQuery: string) {
+  const normQuery = normalizeServerPersianQuery(rawQuery);
+  if (!normQuery) return { status: 'idle', matches: [] };
+  if (normQuery.length < 3) return { status: 'too_short', matches: [] };
+  if (SERVER_WEEKDAY_ONLY_TOKENS.has(normQuery)) return { status: 'generic', matches: [] };
+
+  const distinctiveTokens = getServerDistinctiveQueryTokens(normQuery);
+  if (distinctiveTokens.length === 0) {
+    return { status: 'generic', matches: [] };
+  }
+
+  const effectiveTokens = getServerEffectiveQueryTokens(normQuery);
+  const scored: Array<{ row: any; score: number }> = [];
+
+  for (const row of cohortRows) {
+    const s = scoreServerCohortBidirectionalMatch(row, normQuery, distinctiveTokens, effectiveTokens, true);
+    if (s > 0) scored.push({ row, score: s });
+  }
+
+  if (scored.length === 0) return { status: 'not_found', matches: [] };
+
+  scored.sort((a, b) => b.score - a.score);
+  const topScore = scored[0].score;
+  const narrowed = scored.filter((item) => item.score >= topScore - 15);
+
+  return {
+    status: 'matched',
+    matches: narrowed.map(({ row }) => ({
+      id: row.id,
+      code: row.code,
+      title: row.title,
+      organization: row.organization,
+      weekdayFa: row.weekday_fa || row.weekdayFa || ''
+    }))
+  };
+}
+
+// Privacy-Preserving Organization Keyword Match Endpoint (for onboarding / profile verification)
+// Never lists all organizations or leaks unrelated clients when generic stopwords are typed.
+app.get(['/api/cohorts/org-match', '/cohorts/org-match'], async (req, res) => {
+  await ensureCohortScheduleTables().catch(() => {});
+
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ error: 'برای دسترسی به سامانه لطفاً ابتدا وارد حساب کاربری شوید.' });
+  }
+  try {
+    jwt.verify(authHeader.split(' ')[1], JWT_SECRET);
+  } catch {
+    return res.status(401).json({ error: 'نشست کاربری نامعتبر یا منقضی است.' });
+  }
+
+  const rawQuery = typeof req.query.q === 'string' ? req.query.q.slice(0, 120) : '';
+  try {
+    const result = await pool.query(`
+      SELECT id, code, title, organization, weekday_fa, aliases
+      FROM cohort_schedules;
+    `);
+    return res.json(matchServerCohortOrganizationsForInput(result.rows, rawQuery));
+  } catch (err: any) {
+    return res.json(matchServerCohortOrganizationsForInput(SEED_WEEKDAY_COHORTS, rawQuery));
+  }
+});
 
 function mapStudentSafeCohortRow(row: any) {
   return {
@@ -2201,6 +2839,8 @@ app.get(['/api/admin/cohorts/schedule', '/admin/cohorts/schedule'], async (req, 
 
     const usersRes = await pool.query(`
       SELECT id, email, display_name, phone, specialty, role, created_at,
+             organization, organization_unit, organization_confirmed, profile_verified_at,
+             track_id, discipline_id, role_id,
              weekday_cohort_id, weekday_cohort_manual
       FROM users
       ORDER BY created_at ASC;
@@ -2222,6 +2862,13 @@ app.get(['/api/admin/cohorts/schedule', '/admin/cohorts/schedule'], async (req, 
         specialty: u.specialty || null,
         role: u.role || 'user',
         createdAt: u.created_at,
+        organization: u.organization || null,
+        organizationUnit: u.organization_unit || null,
+        organizationConfirmed: !!u.organization_confirmed,
+        profileVerifiedAt: u.profile_verified_at || null,
+        trackId: u.track_id || null,
+        disciplineId: u.discipline_id || null,
+        roleId: u.role_id || null,
         weekdayCohortId: u.weekday_cohort_id || null,
         weekdayCohortManual: !!u.weekday_cohort_manual,
         resolvedCohortId: u.weekday_cohort_id && usersByCohort[u.weekday_cohort_id] ? u.weekday_cohort_id : null,
@@ -2286,7 +2933,8 @@ app.post(['/api/admin/cohorts/sync-by-weekday', '/admin/cohorts/sync-by-weekday'
               ELSE NULL
             END,
             updated_at = NOW()
-        WHERE COALESCE(weekday_cohort_manual, false) = false;
+        WHERE COALESCE(weekday_cohort_manual, false) = false
+          AND COALESCE(organization_confirmed, false) = false;
       `;
 
     const updateRes = await pool.query(sql);
