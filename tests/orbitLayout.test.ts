@@ -7,9 +7,10 @@ import {
   normalizeOrbitDeg
 } from '../src/utils/orbitLayout';
 
-test('computeOrbitStepDeg adapts dynamically for 5 and 6 orbit nodes', () => {
+test('computeOrbitStepDeg adapts dynamically for 5, 6, and 7 orbit nodes', () => {
   assert.equal(computeOrbitStepDeg(5), 72);
   assert.equal(computeOrbitStepDeg(6), 60);
+  assert.ok(Math.abs(computeOrbitStepDeg(7) - 360 / 7) < 1e-9);
   assert.equal(computeOrbitStepDeg(0), 72);
 });
 
@@ -31,12 +32,18 @@ test('computeOrbitNodePosition places 6 nodes symmetrically around hub at radius
   assert.ok(upperRight.x > cx && upperLeft.x < cx);
 });
 
-test('getTopOrbitIndex resolves the snapped session index at 12 oclock for 6 sections', () => {
+test('getTopOrbitIndex resolves the snapped session index at 12 oclock for 6 and 7 sections', () => {
   assert.equal(getTopOrbitIndex(0, 6), 0);
   assert.equal(getTopOrbitIndex(-60, 6), 1);
   assert.equal(getTopOrbitIndex(-120, 6), 2);
   assert.equal(getTopOrbitIndex(-180, 6), 3);
   assert.equal(getTopOrbitIndex(60, 6), 5);
+
+  const step7 = computeOrbitStepDeg(7);
+  assert.equal(getTopOrbitIndex(0, 7), 0);
+  assert.equal(getTopOrbitIndex(-5 * step7, 7), 5);
+  assert.equal(getTopOrbitIndex(-6 * step7, 7), 6);
+  assert.equal(getTopOrbitIndex(step7, 7), 6);
 });
 
 test('normalizeOrbitDeg keeps shortest angular delta within [-180, 180)', () => {

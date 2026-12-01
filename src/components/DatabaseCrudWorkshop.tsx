@@ -621,7 +621,7 @@ export const DatabaseCrudWorkshop: React.FC<DatabaseCrudWorkshopProps> = ({
     <div data-testid="database-crud-workshop" className="text-right" dir="rtl">
       <FocusedLessonLayout
         lang="fa"
-        moduleCode="ماژول ۵-۳"
+        moduleCode="کارگاه دیتابیس · DB"
         moduleTitle="ساختارسازی داده، انتخاب پایگاه داده و عملیات دائمی (CRUD)"
         moduleSubtitle={`استاندارد PMI-CPMAI: فاز سوم — آماده‌سازی داده · جدول ${CANONICAL_TABLE_NAME}`}
         steps={stageSteps}

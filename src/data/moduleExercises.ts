@@ -1231,7 +1231,7 @@ description: ممیزی گزارش پیشرفت ماهانه و کشف مغای�
   },
 
   s5_database_crud: {
-    moduleNum: '۵-۳',
+    moduleNum: 'DB',
     moduleTitleFa: 'ساختارسازی داده، انتخاب پایگاه داده و عملیات دائمی (CRUD)',
     workshopGoalFa:
       'طراحی اسکیما تمیز بدون PII مطابق فاز سوم PMI-CPMAI، اجرای مینی‌اپ CRUD با حذف نرم و تحویل فایل‌های schema.sql و 05_data_selection_and_schema.md در گیت‌هاب',
@@ -1296,7 +1296,7 @@ description: ممیزی گزارش پیشرفت ماهانه و کشف مغای�
   },
 
   s5_vibecoding: {
-    moduleNum: '۵-۴',
+    moduleNum: '۵-۳',
     moduleTitleFa: 'پل ورود به Vibe Coding؛ فردا چه می‌کنیم؟',
     workshopGoalFa: 'تدوین سند مشخصات مهندسی محصول (SPEC.md) برای ورود آماده به Vibe Coding و فاز اول CPMAI',
     exercises: [

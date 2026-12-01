@@ -422,7 +422,7 @@ const renderOtherLlmLogo = (id: OtherLlmPlatform['id']) => {
   }
 };
 
-type OrbitSessionId = 's1' | 's2' | 's_nlm' | 's3' | 's4' | 's5';
+type OrbitSessionId = 's1' | 's2' | 's_nlm' | 's3' | 's4' | 's_db' | 's5';
 
 interface OrbitSessionNode {
   id: OrbitSessionId;
@@ -450,14 +450,14 @@ interface OrbitRoadmapHubProps {
   onOpenModule?: (moduleId: string) => void;
 }
 
-const ORBIT_W = 800;
-const ORBIT_H = 660;
-const ORBIT_R = 246;
+const ORBIT_W = 840;
+const ORBIT_H = 690;
+const ORBIT_R = 260;
 const ORBIT_RING_R = 94;
 const ORBIT_RING_C = 2 * Math.PI * ORBIT_RING_R;
 
 /**
- * Rotatable radial/orbital roadmap around the OWJ hub (6 nodes × 60°).
+ * Rotatable radial/orbital roadmap around the OWJ hub (dynamically distributed nodes).
  * Works like a dial — the section at 12 o'clock is the active one. Users can drag
  * the orbit, use the rotate buttons, or click a card to open that section's content.
  */
@@ -481,8 +481,8 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
   const stepDeg = computeOrbitStepDeg(count);
   const baseAngles = sessions.map((_, i) => i * stepDeg);
   const stageW = ORBIT_W;
-  const stageH = compactSplit ? ORBIT_H : 610;
-  const stageR = compactSplit ? ORBIT_R : 224;
+  const stageH = compactSplit ? ORBIT_H : 650;
+  const stageR = compactSplit ? ORBIT_R : 248;
   const CX = stageW / 2;
   const CY = stageH / 2;
 
@@ -842,7 +842,9 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
                 <span style={{ unicodeBidi: 'isolate' }}>{sess.modules.length.toLocaleString('fa-IR')} ماژول</span>
               </>
             ) : (
-              <span>4h · {sess.modules.length} mod</span>
+              <span>
+                {sess.id === 's_nlm' || sess.id === 's_db' ? 'Workshop' : '4h'} · {sess.modules.length} mod
+              </span>
             )}
           </span>
           {isAdmin ? (
@@ -1108,7 +1110,7 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
                 style={{
                   left: `${(x / stageW) * 100}%`,
                   top: `${(y / stageH) * 100}%`,
-                  width: compactSplit ? '28.5%' : '25.5%',
+                  width: compactSplit ? '25.5%' : '22.8%',
                   transform: 'translate(-50%, -50%)'
                 }}
               >
@@ -1438,6 +1440,8 @@ const FloatingOrbitWidget: React.FC<FloatingOrbitWidgetProps> = ({
             const nodeGlyph =
               sess.id === 's_nlm'
                 ? 'N'
+                : sess.id === 's_db'
+                ? 'D'
                 : (() => {
                     const num = Number(sess.id.replace('s', ''));
                     return Number.isFinite(num) && num > 0 ? digit(num - 1) : digit(i);
@@ -1494,9 +1498,13 @@ const FloatingOrbitWidget: React.FC<FloatingOrbitWidgetProps> = ({
             {lang === 'fa'
               ? activeSess?.id === 's_nlm'
                 ? 'ماژول‌های NotebookLM'
+                : activeSess?.id === 's_db'
+                ? 'کارگاه دیتابیس'
                 : `ماژول‌های ${activeSess?.numFa || digit(activeIdx)}`
               : activeSess?.id === 's_nlm'
               ? 'NotebookLM'
+              : activeSess?.id === 's_db'
+              ? 'Database Lab'
               : `Session ${activeSess?.id.replace('s', '') || activeIdx + 1}`}
           </span>
         </button>
@@ -2151,6 +2159,26 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
       ]
     },
     {
+      id: 's_db' as const,
+      numFa: 'بخش دیتابیس',
+      hoursFa: 'کارگاه مجزا',
+      titleFa: 'کارگاه تخصصی پایگاه داده، CPMAI و CRUD',
+      titleEn: 'Dedicated Database, Schema & CRUD Workshop',
+      metaphorFa:
+        'ساختارسازی داده بدون PII بر اساس فاز سوم CPMAI، شناخت ۸ خانواده دیتابیس، حذف نرم و مینی‌اپ زنده CRUD',
+      modules: [
+        {
+          id: 's5_database_crud' as const,
+          sessionId: 's_db' as const,
+          num: 'DB',
+          titleFa: 'ساختارسازی داده، انتخاب پایگاه داده و عملیات دائمی (CRUD)',
+          subFa: '۸ خانواده دیتابیس، قوانین CPMAI، حذف نرم و مینی‌اپ زنده CRUD',
+          titleEn: 'Data Structuring, Database Selection & Persistent CRUD',
+          subEn: 'PMI-CPMAI Phase III · 8 DB Families, Soft Delete & Live CRUD Lab'
+        }
+      ]
+    },
+    {
       id: 's5' as const,
       numFa: 'جلسه ۵',
       hoursFa: '۴ ساعت',
@@ -2177,18 +2205,9 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
           subEn: 'Deep Technical Reasoning Workflows'
         },
         {
-          id: 's5_database_crud' as const,
-          sessionId: 's5' as const,
-          num: '۵-۳',
-          titleFa: 'ساختارسازی داده، انتخاب پایگاه داده و عملیات دائمی (CRUD)',
-          subFa: '۸ خانواده دیتابیس، قوانین CPMAI، حذف نرم و مینی‌اپ زنده CRUD',
-          titleEn: 'Data Structuring, Database Selection & Persistent CRUD',
-          subEn: 'PMI-CPMAI Phase III · 8 DB Families, Soft Delete & Live CRUD Lab'
-        },
-        {
           id: 's5_vibecoding' as const,
           sessionId: 's5' as const,
-          num: '۵-۴',
+          num: '۵-۳',
           titleFa: 'پل ورود به Vibe Coding؛ فردا چه می‌کنیم؟',
           subFa: 'انتقال مغز AI، اسکیل‌ها و MCP به محیط IDE حرفه‌ای',
           titleEn: 'Bridge to Vibe Coding',
@@ -3417,7 +3436,7 @@ Tasks:
           </div>
           {!isSplitCockpit && (
             <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0" dir="ltr">
-              Drive → GitHub → LLMs → Skills &amp; MCP → Vibe Coding
+              Drive → GitHub → LLMs → Skills &amp; MCP → Database → Vibe Coding
             </span>
           )}
         </div>
@@ -3549,8 +3568,8 @@ Tasks:
                 <Compass className="w-4 h-4 text-[#1f5163] dark:text-[#6fb3c6] shrink-0" />
                 <span>
                   {lang === 'fa'
-                    ? 'نقشه راه دایره‌ای دوره و کارگاه NotebookLM'
-                    : 'Circular Course Roadmap & NotebookLM Hub'}
+                    ? 'نقشه راه دایره‌ای دوره، کارگاه NotebookLM و پایگاه داده'
+                    : 'Circular Course Roadmap, NotebookLM & Database Hub'}
                 </span>
               </h2>
               <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -4471,6 +4490,18 @@ Tasks:
       )}
 
       {/* ===================================================================== */}
+      {/* DEDICATED BRANCH BEFORE SESSION 5: DATABASE, SCHEMA & CRUD WORKSHOP   */}
+      {/* ===================================================================== */}
+      {(activeTab === 'all' || activeTab === 's5_database_crud') && (
+        <DatabaseCrudWorkshop
+          industryTrack={industryTrack}
+          onLoadToSandbox={loadPromptToSandbox}
+          copyToClipboard={copyToClipboard}
+          copiedId={copiedId}
+        />
+      )}
+
+      {/* ===================================================================== */}
       {/* SESSION 5 MODULES: FULL ORCHESTRATION, MASTERCLASS & VIBE CODING      */}
       {/* ===================================================================== */}
       {(activeTab === 'all' || activeTab === 's5_orchestration') && (
@@ -4494,17 +4525,7 @@ Tasks:
         />
       )}
 
-      {/* SESSION 5 - MODULE 5-3: DATA STRUCTURING, DATABASE SELECTION & CRUD */}
-      {(activeTab === 'all' || activeTab === 's5_database_crud') && (
-        <DatabaseCrudWorkshop
-          industryTrack={industryTrack}
-          onLoadToSandbox={loadPromptToSandbox}
-          copyToClipboard={copyToClipboard}
-          copiedId={copiedId}
-        />
-      )}
-
-      {/* SESSION 5 - MODULE 5-4: BRIDGE TO VIBE CODING */}
+      {/* SESSION 5 - MODULE 5-3: BRIDGE TO VIBE CODING */}
       {(activeTab === 'all' || activeTab === 's5_vibecoding') && (
         <Session5VibeCodingModule lang={lang} />
       )}

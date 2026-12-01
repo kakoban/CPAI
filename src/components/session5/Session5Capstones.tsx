@@ -311,7 +311,7 @@ export const Session5VibeCodingModule: React.FC<Session5VibeCodingModuleProps> =
     <FocusedModuleDeck
       lang={lang}
       testId="session5-vibecoding-module"
-      moduleCode={isFa ? 'ماژول ۵-۴' : 'Module 5-4'}
+      moduleCode={isFa ? 'ماژول ۵-۳' : 'Module 5-3'}
       moduleTitle={
         isFa
           ? 'پل ورود به Vibe Coding؛ فردا قرار است چه کار کنیم؟'

@@ -187,6 +187,16 @@ test('computeOrbitCohortHighlights identifies class day in Asia/Tehran and highl
   assert.equal(onOtherDay.primaryCurrentSessionId, 's_nlm');
   assert.ok(onOtherDay.bannerTitleFa.includes('چهارشنبه‌ها'));
 
+  // Standalone Database & CRUD branch sits cleanly before Session 5
+  const dbAssigned = computeOrbitCohortHighlights(
+    { ...wedCohort, reviewedModules: [], nextModules: ['s5_database_crud'] },
+    '2026-11-25T10:00:00Z'
+  )!;
+  assert.equal(dbAssigned.primaryCurrentSessionId, 's_db');
+  assert.deepEqual(dbAssigned.currentSessionIds, ['s_db']);
+  assert.equal(dbAssigned.bySession.s_db.isCurrentClassSession, true);
+  assert.equal(dbAssigned.bySession.s5.isCurrentClassSession, false);
+
   // Fallback when admin marked reviewed modules only (no nextModules yet)
   const reviewedOnly = computeOrbitCohortHighlights(
     { ...wedCohort, reviewedModules: ['s1_demo', 's1_drive', 's1_markdown', 's1_github'], nextModules: [] },

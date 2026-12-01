@@ -1,4 +1,4 @@
-export type OrbitSessionId = 's1' | 's2' | 's_nlm' | 's3' | 's4' | 's5';
+export type OrbitSessionId = 's1' | 's2' | 's_nlm' | 's3' | 's4' | 's_db' | 's5';
 
 export interface OrbitModuleCatalogItem {
   id: string;
@@ -301,6 +301,24 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
     ]
   },
 
+  // Dedicated Database & CRUD Workshop (Standalone Orbit Branch before Orchestration)
+  {
+    id: 's5_database_crud',
+    sessionId: 's_db',
+    sessionNumFa: 'بخش دیتابیس',
+    sessionTitleFa: 'کارگاه تخصصی پایگاه داده، ساختارسازی CPMAI و عملیات CRUD',
+    num: 'DB',
+    titleFa: 'ساختارسازی داده، انتخاب پایگاه داده و عملیات دائمی (CRUD)',
+    titleEn: 'Data Structuring, Database Selection & Persistent CRUD',
+    subFa: '۸ خانواده دیتابیس، قوانین CPMAI، حذف نرم و مینی‌اپ زنده CRUD',
+    deliverableFa: 'تولید سند گزینش داده CPMAI و اسکیمای جدول استاندارد (SQLite/PostgreSQL) با حذف نرم',
+    expectedOutcomesFa: [
+      'شناخت ۸ خانواده پایگاه داده و انتخاب درست SQLite یا PostgreSQL برای شروع پروژه',
+      'اجرای قوانین فاز ۳ استاندارد CPMAI (حذف PII، تفکیک داده مفید و مزاحم، حذف نرم)',
+      'ساخت و آزمون سیستم ثبت دائمی CRUD و درک ارتباط فرم کاربری با جدول دیتابیس'
+    ]
+  },
+
   // Session 5
   {
     id: 's5_orchestration',
@@ -333,27 +351,11 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
     ]
   },
   {
-    id: 's5_database_crud',
-    sessionId: 's5',
-    sessionNumFa: 'جلسه ۵',
-    sessionTitleFa: 'ارکستراسیون کامل و پل ورود به Vibe Coding',
-    num: '۵-۳',
-    titleFa: 'ساختارسازی داده، انتخاب پایگاه داده و عملیات دائمی (CRUD)',
-    titleEn: 'Data Structuring, Database Selection & Persistent CRUD',
-    subFa: '۸ خانواده دیتابیس، قوانین CPMAI، حذف نرم و مینی‌اپ زنده CRUD',
-    deliverableFa: 'تولید سند گزینش داده CPMAI و اسکیمای جدول استاندارد (SQLite/PostgreSQL) با حذف نرم',
-    expectedOutcomesFa: [
-      'شناخت ۸ خانواده پایگاه داده و انتخاب درست SQLite یا PostgreSQL برای شروع پروژه',
-      'اجرای قوانین فاز ۳ استاندارد CPMAI (حذف PII، تفکیک داده مفید و مزاحم، حذف نرم)',
-      'ساخت و آزمون سیستم ثبت دائمی CRUD و درک ارتباط فرم کاربری با جدول دیتابیس'
-    ]
-  },
-  {
     id: 's5_vibecoding',
     sessionId: 's5',
     sessionNumFa: 'جلسه ۵',
     sessionTitleFa: 'ارکستراسیون کامل و پل ورود به Vibe Coding',
-    num: '۵-۴',
+    num: '۵-۳',
     titleFa: 'پل ورود به Vibe Coding؛ فردا چه می‌کنیم؟',
     titleEn: 'Bridge to Vibe Coding',
     subFa: 'انتقال مغز AI، اسکیل‌ها و MCP به محیط IDE حرفه‌ای',
@@ -374,7 +376,7 @@ export const VALID_ORBIT_MODULE_IDS = new Set<string>(
 );
 
 export const ORBIT_SESSIONS_CATALOG: OrbitSessionCatalogGroup[] = (
-  ['s1', 's2', 's_nlm', 's3', 's4', 's5'] as OrbitSessionId[]
+  ['s1', 's2', 's_nlm', 's3', 's4', 's_db', 's5'] as OrbitSessionId[]
 ).map((sessionId) => {
   const modules = ORBIT_MODULES_CATALOG.filter((m) => m.sessionId === sessionId);
   return {
