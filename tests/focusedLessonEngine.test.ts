@@ -8,9 +8,11 @@ import {
   resolveFocusedStepKeyAction,
   computeVisitedProgress,
   parseLessonBlocks,
+  findTopLevelColonIndex,
   formatStepNumber,
   computeSidebarScrollTop
 } from '../src/utils/focusedLessonEngine.ts';
+import { splitPointTitleAndBody } from '../src/utils/lessonText.ts';
 
 test('clampStepIndex handles empty, negative, out-of-range, and valid step counts', () => {
   assert.equal(clampStepIndex(0, 0), 0);
@@ -180,5 +182,19 @@ test('computeSidebarScrollTop keeps active item inside sidebar without unnecessa
     computeSidebarScrollTop({ itemTop: 40, itemHeight: 50, scrollTop: 200, containerHeight: 300, padding: 10 }),
     30
   );
+});
+
+test('findTopLevelColonIndex and splitPointTitleAndBody never split inside URLs or backticks', () => {
+  const mcpPoint = '۱. **Apify (`https://mcp.apify.com`):** برای تحقیق بازار و رصد رقبا.';
+  const colonIdx = findTopLevelColonIndex(mcpPoint);
+  assert.ok(colonIdx > 25);
+
+  const split = splitPointTitleAndBody(mcpPoint);
+  assert.equal(split.heading, '۱. **Apify (`https://mcp.apify.com`):**');
+  assert.equal(split.body, 'برای تحقیق بازار و رصد رقبا.');
+
+  const outerBoldSplit = splitPointTitleAndBody('**سرور ابری (`https://mcp.canva.com/mcp`):** اتصال فوری به کانوا');
+  assert.equal(outerBoldSplit.heading, 'سرور ابری (`https://mcp.canva.com/mcp`):');
+  assert.equal(outerBoldSplit.body, 'اتصال فوری به کانوا');
 });
 

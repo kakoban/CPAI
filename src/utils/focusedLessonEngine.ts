@@ -25,7 +25,7 @@ export interface ParsedBulletItem {
 }
 
 export type ParsedLessonBlock =
-  | { type: 'paragraph'; text: string }
+  | { type: 'paragraph'; text: string; headingLevel?: 1 | 2 | 3 | 4 }
   | { type: 'bullet_list'; items: ParsedBulletItem[] };
 
 /**
@@ -164,8 +164,33 @@ export function computeVisitedProgress(
 }
 
 /**
- * Parses real lesson prose into semantic paragraphs and clean bullet lists
- * without fabricating text or breaking mixed Persian/English sentences.
+ * Finds the first semantic colon separator in prose while skipping colons inside
+ * backtick code spans (`...`), URL protocols (http://, https://), and numeric times (12:30).
+ */
+export function findTopLevelColonIndex(text: string, maxIndex = 85): number {
+  let inBacktick = false;
+  const limit = Math.min(text.length, maxIndex);
+  for (let i = 0; i < limit; i++) {
+    const ch = text[i];
+    if (ch === '`') {
+      inBacktick = !inBacktick;
+      continue;
+    }
+    if (ch !== ':' || inBacktick || i === 0) continue;
+
+    if (text.slice(i + 1, i + 3) === '//') continue;
+    const prevChar = text[i - 1] || '';
+    const nextChar = text[i + 1] || '';
+    if (/\d/.test(prevChar) && /\d/.test(nextChar)) continue;
+
+    return i;
+  }
+  return -1;
+}
+
+/**
+ * Parses real lesson prose into semantic headings, paragraphs, and clean bullet lists
+ * without fabricating text or breaking mixed Persian/English sentences or URLs.
  */
 export function parseLessonBlocks(rawText: string): ParsedLessonBlock[] {
   if (!rawText || !rawText.trim()) return [];
@@ -186,14 +211,36 @@ export function parseLessonBlocks(rawText: string): ParsedLessonBlock[] {
   };
 
   for (const line of lines) {
+    if (/^-{3,}$/.test(line)) {
+      flushBullets();
+      continue;
+    }
+
+    const headingMatch = line.match(/^(#{1,4})\s+(.+)$/);
+    if (headingMatch) {
+      flushBullets();
+      blocks.push({
+        type: 'paragraph',
+        text: headingMatch[2].trim(),
+        headingLevel: headingMatch[1].length as 1 | 2 | 3 | 4
+      });
+      continue;
+    }
+
     const bulletMatch = line.match(/^(?:[•\-*]|\d+[.)]|[۰-۹]+[.)])\s+(.+)$/);
     if (bulletMatch) {
       const content = bulletMatch[1].trim();
-      const colonIdx = content.indexOf(':');
-      if (colonIdx > 0 && colonIdx <= 60) {
+      const colonIdx = findTopLevelColonIndex(content, 70);
+      if (colonIdx > 0) {
+        let splitEnd = colonIdx + 1;
+        if (content.slice(splitEnd, splitEnd + 2) === '**') {
+          splitEnd += 2;
+        }
+        const rawLabel = content.slice(0, colonIdx).trim();
+        const label = rawLabel.replace(/^\*\*+/, '').replace(/\*\*+$/, '').trim();
         currentBullets.push({
-          label: content.slice(0, colonIdx).trim(),
-          text: content.slice(colonIdx + 1).trim()
+          label,
+          text: content.slice(splitEnd).trim()
         });
       } else {
         currentBullets.push({ text: content });

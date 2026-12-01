@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Language } from '../../types/cpmai';
 import { FocusedModuleDeck, FocusedModuleDeckStep } from '../learning/FocusedModuleDeck';
+import { CopyableCodeBox, CopyableCodeChip } from '../learning/RichTextAndCode';
 import {
   DiagramWrapper,
   GitHubAnnotatedUiMockup,
@@ -234,15 +235,16 @@ export const Session1DriveModule: React.FC<Session1DriveModuleProps> = ({
                 <ExternalLink className="w-3.5 h-3.5" />
               </a>
             </div>
-            <pre
-              dir="ltr"
-              className="p-3.5 rounded-lg bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] font-mono text-xs space-y-1 overflow-x-auto"
-            >
-{`📁 AI_Project_Workspace/
+            <CopyableCodeBox
+              code={`📁 AI_Project_Workspace/
  ├── 📁 01_Master_Specs/ (Contracts, MDR, WBS)
  ├── 📁 02_Live_Sheets/ (Clean Tabular Sheets)
  └── 📁 03_AI_Outputs/ (Audits & Reports)`}
-            </pre>
+              title="ساختار ۳ پوشه گوگل درایو"
+              badge="DRIVE TREE"
+              dir="ltr"
+              lang={lang}
+            />
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--cpai-border)] text-xs">
               <span className="text-[var(--cpai-muted)]">نمونه فایل CSV استاندارد آماده تست:</span>
               <button
@@ -325,14 +327,16 @@ export const Session1DriveModule: React.FC<Session1DriveModuleProps> = ({
                 <li>• ستون پیشرفت: نوشته شده «حدود ۷۵ درصد (منتظر تایید ناظر)» (ترکیب متن و عدد در یک سلول).</li>
               </ul>
             </div>
-            <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-success-bg)] border border-[var(--cpai-success-border)] space-y-2">
+            <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-success-bg)] border border-[var(--cpai-success-border)] space-y-2.5">
               <div className="font-bold text-[var(--cpai-success-text)]">✅ جدول تمیز و استاندارد (Machine-Readable)</div>
-              <pre
+              <CopyableCodeBox
+                code={cleanCsvContent}
+                title="clean_engineering_log.csv"
+                badge="CSV"
                 dir="ltr"
-                className="p-3 rounded-lg bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] font-mono text-[11px] overflow-x-auto"
-              >
-                {cleanCsvContent}
-              </pre>
+                lang={lang}
+                copyLabel="کپی CSV"
+              />
             </div>
           </div>
         </div>
@@ -428,12 +432,10 @@ export const Session1MarkdownModule: React.FC<Session1MarkdownModuleProps> = ({
         <div className="space-y-4 text-[16px] sm:text-[17px] leading-[1.85] text-[var(--cpai-text)]">
           <p>
             <strong className="font-semibold">مارک‌داون (Markdown)</strong> با پسوند{' '}
-            <code dir="ltr" className="px-1.5 py-0.5 rounded bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] font-mono text-sm">
-              .md
-            </code>{' '}
+            <CopyableCodeChip value=".md" />{' '}
             ساده‌ترین استاندارد جهانی برای نوشتن متن ساختاریافته با کیبورد است. در نرم‌افزار Word، وقتی متنی را تیتر یا جدول می‌کنید، هزاران خط کد مخفی استایل و فونت پشت صحنه ذخیره می‌شود که برای هوش مصنوعی حکم «نویز و زباله» را دارد. اما در Markdown، شما با گذاشتن یک علامت مربع (
-            <code dir="ltr" className="px-1 py-0.5 rounded bg-[var(--cpai-surface-subtle)] font-mono text-sm">#</code>) قبل از جمله به هوش مصنوعی می‌گویید «این تیتر اصلی است» و با گذاشتن دو ستاره (
-            <code dir="ltr" className="px-1 py-0.5 rounded bg-[var(--cpai-surface-subtle)] font-mono text-sm">**مهم**</code>) می‌گویید «روی این کلمه تمرکز کن».
+            <CopyableCodeChip value="#" />) قبل از جمله به هوش مصنوعی می‌گویید «این تیتر اصلی است» و با گذاشتن دو ستاره (
+            <CopyableCodeChip value="**مهم**" />) می‌گویید «روی این کلمه تمرکز کن».
           </p>
           <p className="text-[var(--cpai-muted)]">
             تمام فایل‌های <strong className="text-[var(--cpai-text)]">GitHub (README.md)</strong>، تمام{' '}
@@ -475,35 +477,29 @@ export const Session1MarkdownModule: React.FC<Session1MarkdownModuleProps> = ({
           <p className="text-sm sm:text-[15px] text-[var(--cpai-muted)] leading-relaxed">
             این فایل استاندارد را دانلود یا کپی کنید تا در ماژول بعدی (۱-۴ گیت‌هاب) مستقیماً در اولین Repository خود قرار دهید:
           </p>
-          <div className="rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] overflow-hidden">
-            <div className="px-4 py-2.5 bg-[var(--cpai-surface-subtle)] border-b border-[var(--cpai-border)] flex flex-wrap items-center justify-between gap-2">
-              <span dir="ltr" className="font-mono text-xs font-semibold text-[var(--cpai-text)]">README.md</span>
-              <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => downloadTextFile('README.md', readmeMd, 'text/markdown;charset=utf-8;')}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-xs font-medium text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] cursor-pointer"
-                >
-                  <Download className="w-3.5 h-3.5 text-[var(--cpai-primary)]" />
-                  <span>دانلود فایل README.md</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(readmeMd, 'sample_readme_md')}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1 rounded-lg bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-xs font-semibold cursor-pointer"
-                >
-                  {copiedId === 'sample_readme_md' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedId === 'sample_readme_md' ? 'کپی شد!' : 'کپی متن Markdown'}</span>
-                </button>
-              </div>
-            </div>
-            <pre
-              dir="rtl"
-              className="p-4 bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] font-mono text-xs max-h-72 overflow-y-auto whitespace-pre-wrap text-right leading-relaxed"
-            >
-              {readmeMd}
-            </pre>
-          </div>
+          <CopyableCodeBox
+            code={readmeMd}
+            title="README.md"
+            badge="MARKDOWN"
+            variant="prompt"
+            dir="rtl"
+            lang={lang}
+            maxHeightClass="max-h-72"
+            copied={copiedId === 'sample_readme_md'}
+            onCopy={() => copyToClipboard(readmeMd, 'sample_readme_md')}
+            copyLabel="کپی متن Markdown"
+            copiedLabel="کپی شد!"
+            extraActions={
+              <button
+                type="button"
+                onClick={() => downloadTextFile('README.md', readmeMd, 'text/markdown;charset=utf-8;')}
+                className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-xs font-medium text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5 text-[var(--cpai-primary)]" />
+                <span>دانلود فایل</span>
+              </button>
+            }
+          />
         </div>
       ),
       takeaway:
@@ -688,25 +684,25 @@ export const Session1GithubModule: React.FC<Session1GithubModuleProps> = ({
           <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
             <div className="font-bold text-[var(--cpai-primary-strong)]">گام ۱: ساخت اکانت و کلیک روی New Repository</div>
             <p className="text-[var(--cpai-muted)] leading-relaxed">
-              وارد <code dir="ltr" className="font-mono text-xs">github.com</code> شوید، ثبت‌نام کنید و از گوشه بالا سمت راست روی علامت <code dir="ltr" className="font-mono">+</code> و گزینه <strong className="text-[var(--cpai-text)]">New repository</strong> کلیک کنید.
+              وارد <CopyableCodeChip value="github.com" /> شوید، ثبت‌نام کنید و از گوشه بالا سمت راست روی علامت <CopyableCodeChip value="+" /> و گزینه <strong className="text-[var(--cpai-text)]">New repository</strong> کلیک کنید.
             </p>
           </div>
           <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
             <div className="font-bold text-[var(--cpai-primary-strong)]">گام ۲: نام‌گذاری مخزن و تیک Add a README file</div>
             <p className="text-[var(--cpai-muted)] leading-relaxed">
-              در کادر Repository name عبارت <code dir="ltr" className="font-mono text-xs">ai-engineering-hub</code> را بنویسید، حالت را روی <strong className="text-[var(--cpai-text)]">Private</strong> (یا Public) بگذارید، حتماً تیک <strong className="text-[var(--cpai-text)]">Add a README file</strong> را بزنید و دکمه <strong className="text-[var(--cpai-text)]">Create repository</strong> را بفشارید.
+              در کادر Repository name عبارت <CopyableCodeChip value="ai-engineering-hub" /> را بنویسید، حالت را روی <strong className="text-[var(--cpai-text)]">Private</strong> (یا Public) بگذارید، حتماً تیک <strong className="text-[var(--cpai-text)]">Add a README file</strong> را بزنید و دکمه <strong className="text-[var(--cpai-text)]">Create repository</strong> را بفشارید.
             </p>
           </div>
           <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
             <div className="font-bold text-[var(--cpai-primary-strong)]">گام ۳: ویرایش گرافیکی با آیکون مداد</div>
             <p className="text-[var(--cpai-muted)] leading-relaxed">
-              در صفحه مخزن جدیدتان، روی آیکون مداد (Edit file) در گوشه بالای فایل <code dir="ltr" className="font-mono text-xs">README.md</code> کلیک کنید و متن قالب Markdown ماژول ۱-۳ را داخل آن Paste نمایید.
+              در صفحه مخزن جدیدتان، روی آیکون مداد (Edit file) در گوشه بالای فایل <CopyableCodeChip value="README.md" /> کلیک کنید و متن قالب Markdown ماژول ۱-۳ را داخل آن Paste نمایید.
             </p>
           </div>
           <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
             <div className="font-bold text-[var(--cpai-primary-strong)]">گام ۴: ثبت اولین ریویژن رسمی (Commit Changes)</div>
             <p className="text-[var(--cpai-muted)] leading-relaxed">
-              روی دکمه سبز <strong className="text-[var(--cpai-text)]">Commit changes...</strong> کلیک کنید، در کادر توضیح بنویسید <code dir="ltr" className="font-mono text-xs">docs: init engineering AI constitution rev.01</code> و تایید کنید.
+              روی دکمه سبز <strong className="text-[var(--cpai-text)]">Commit changes...</strong> کلیک کنید، در کادر توضیح بنویسید <CopyableCodeChip value="docs: init engineering AI constitution rev.01" /> و تایید کنید.
             </p>
           </div>
         </div>
@@ -775,12 +771,13 @@ export const Session1GithubModule: React.FC<Session1GithubModuleProps> = ({
             ))}
           </div>
 
-          <div
+          <CopyableCodeBox
+            code="https://<username>.github.io/<repository-name>/"
+            title="الگوی لینک زنده GitHub Pages"
+            badge="URL"
             dir="ltr"
-            className="p-3 rounded-[var(--cpai-radius)] bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] font-mono text-xs text-left"
-          >
-            https://&lt;username&gt;.github.io/&lt;repository-name&gt;/
-          </div>
+            lang={lang}
+          />
         </div>
       ),
       takeaway:
@@ -799,9 +796,7 @@ export const Session1GithubModule: React.FC<Session1GithubModuleProps> = ({
             </div>
             <p className="text-[var(--cpai-text)] leading-relaxed text-xs sm:text-sm">
               گیت‌هاب برای بارگذاری خودکار صفحه در آدرس اصلی ریپازیتوری، منحصراً به فایلی با نام دقیق{' '}
-              <code dir="ltr" className="px-1.5 py-0.5 rounded bg-[var(--cpai-surface)] font-mono font-bold">
-                index.html
-              </code>{' '}
+              <CopyableCodeChip value="index.html" />{' '}
               (با تمام حروف کوچک انگلیسی) نیاز دارد. اگر فایل با نام‌های دیگر یا فارسی ذخیره شده باشد، گیت‌هاب قادر به شناسایی آن به‌عنوان فایل ریشه نیست.
             </p>
           </div>
@@ -816,15 +811,15 @@ export const Session1GithubModule: React.FC<Session1GithubModuleProps> = ({
                 <div className="font-bold text-[var(--cpai-text)]">۱. بررسی شاخه (Branch) و مسیر انتخابی</div>
                 <ol className="list-decimal list-inside space-y-1 text-[var(--cpai-muted)] leading-relaxed">
                   <li>به <strong className="text-[var(--cpai-text)]">Settings → Pages</strong> بروید.</li>
-                  <li>اگر از <code dir="ltr" className="font-mono">npm run deploy</code> استفاده کرده‌اید، Branch را روی <code dir="ltr" className="font-mono font-bold">gh-pages</code> و پوشه را روی <code dir="ltr" className="font-mono">/(root)</code> بگذارید.</li>
-                  <li>اگر پروژه فایل‌های خام HTML/CSS است، Branch را روی <code dir="ltr" className="font-mono font-bold">main</code> و مسیر را <code dir="ltr" className="font-mono">/(root)</code> بگذارید و Save کنید.</li>
+                  <li>اگر از <CopyableCodeChip value="npm run deploy" /> استفاده کرده‌اید، Branch را روی <CopyableCodeChip value="gh-pages" /> و پوشه را روی <CopyableCodeChip value="/(root)" /> بگذارید.</li>
+                  <li>اگر پروژه فایل‌های خام HTML/CSS است، Branch را روی <CopyableCodeChip value="main" /> و مسیر را <CopyableCodeChip value="/(root)" /> بگذارید و Save کنید.</li>
                 </ol>
               </div>
               <div className="p-3.5 rounded-lg bg-[var(--cpai-surface)] border border-[var(--cpai-border)] space-y-1.5">
                 <div className="font-bold text-[var(--cpai-text)]">۲. بررسی محل و حروف کوچک/بزرگ index.html</div>
                 <ul className="list-disc list-inside space-y-1 text-[var(--cpai-muted)] leading-relaxed">
-                  <li>نام فایل باید دقیقاً با حروف کوچک <code dir="ltr" className="font-mono font-bold">index.html</code> باشد (نه <code dir="ltr" className="font-mono line-through">Index.html</code> یا <code dir="ltr" className="font-mono line-through">main.html</code>).</li>
-                  <li>فایل <code dir="ltr" className="font-mono font-bold">index.html</code> باید مستقیماً در ریشه (Root) همان شاخه انتخابی باشد، نه داخل یک پوشه فرعی.</li>
+                  <li>نام فایل باید دقیقاً با حروف کوچک <CopyableCodeChip value="index.html" /> باشد (نه <code dir="ltr" className="font-mono line-through">Index.html</code> یا <code dir="ltr" className="font-mono line-through">main.html</code>).</li>
+                  <li>فایل <CopyableCodeChip value="index.html" /> باید مستقیماً در ریشه (Root) همان شاخه انتخابی باشد، نه داخل یک پوشه فرعی.</li>
                 </ul>
               </div>
             </div>

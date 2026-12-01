@@ -1,6 +1,7 @@
 import React from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { Language } from '../../types/cpmai';
+import { RichInlineText } from './RichTextAndCode';
 
 interface LessonTakeawayCalloutProps {
   lang: Language;
@@ -36,7 +37,7 @@ export const LessonTakeawayCallout: React.FC<LessonTakeawayCalloutProps> = ({
             {lang === 'fa' ? labelFa : labelEn}
           </div>
           <p className="text-[16px] sm:text-[17px] font-normal leading-[1.75] text-[var(--cpai-text)]">
-            {text}
+            {typeof text === 'string' ? <RichInlineText text={text} /> : text}
           </p>
         </div>
       </div>

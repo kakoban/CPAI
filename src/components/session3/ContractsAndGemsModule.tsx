@@ -15,6 +15,7 @@ import { Language } from '../../types/cpmai';
 import { IndustryTrackId } from '../../types/industryTrack';
 import { ContractSpecimen } from '../../data/engineering_sample_contracts';
 import { FocusedModuleDeck, FocusedModuleDeckStep } from '../learning/FocusedModuleDeck';
+import { CopyableCodeBox, RichLessonBlocks } from '../learning/RichTextAndCode';
 import { ContractAuditArchitectureDiagram, DiagramWrapper } from '../visuals/EngineeringVisualDiagrams';
 
 interface ContractsAndGemsModuleProps {
@@ -170,8 +171,8 @@ export const ContractsAndGemsModule: React.FC<ContractsAndGemsModuleProps> = ({
                 </button>
               </div>
             </div>
-            <div className="p-4 bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] max-h-80 overflow-y-auto font-mono text-xs leading-relaxed whitespace-pre-wrap">
-              {currentContract.markdownContent}
+            <div className="p-5 bg-[var(--cpai-surface)] text-[var(--cpai-text)] max-h-80 overflow-y-auto text-xs sm:text-sm leading-relaxed allow-copy select-text">
+              <RichLessonBlocks text={currentContract.markdownContent} className="space-y-3" />
             </div>
           </div>
         </div>
@@ -205,35 +206,25 @@ export const ContractsAndGemsModule: React.FC<ContractsAndGemsModuleProps> = ({
                     ? 'این متن را در بخش Instructions جمینای Gem کپی کرده و فایل قرارداد MD را در بخش دانش (Knowledge) بارگذاری کنید.'
                     : 'Paste this prompt in Gemini Gem Instructions and upload the MD contract file as Knowledge.'}
                 </p>
-                <div className="p-3 rounded-lg bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] max-h-48 overflow-y-auto font-mono text-[11px] leading-relaxed">
-                  <pre className="whitespace-pre-wrap">{geminiInst}</pre>
-                </div>
-              </div>
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--cpai-border)]">
-                <button
-                  type="button"
-                  onClick={() => {
+                <CopyableCodeBox
+                  code={geminiInst}
+                  title={isFa ? 'دستورالعمل سیستمی Gem' : 'Gemini Gem Instruction'}
+                  badge="SYSTEM PROMPT"
+                  variant="prompt"
+                  dir={isFa ? 'rtl' : 'ltr'}
+                  lang={lang}
+                  maxHeightClass="max-h-48"
+                  copied={instructionCopiedId === 'gem_' + currentContract.id}
+                  onCopy={() => {
                     copyToClipboard(geminiInst, 'gem_inst_' + currentContract.id);
                     setInstructionCopiedId('gem_' + currentContract.id);
                     setTimeout(() => setInstructionCopiedId(null), 2500);
                   }}
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-xs font-semibold cursor-pointer"
-                >
-                  {instructionCopiedId === 'gem_' + currentContract.id ? (
-                    <Check className="w-3.5 h-3.5" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )}
-                  <span>
-                    {instructionCopiedId === 'gem_' + currentContract.id
-                      ? isFa
-                        ? 'دستورالعمل کپی شد!'
-                        : 'Copied!'
-                      : isFa
-                      ? 'کپی دستورالعمل Gem'
-                      : 'Copy Gem Instruction'}
-                  </span>
-                </button>
+                  copyLabel={isFa ? 'کپی دستورالعمل Gem' : 'Copy Gem Instruction'}
+                  copiedLabel={isFa ? 'دستورالعمل کپی شد!' : 'Copied!'}
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--cpai-border)]">
                 <button
                   type="button"
                   onClick={() => openCompanionWindow('https://gemini.google.com', 'gemini_companion')}
@@ -261,35 +252,25 @@ export const ContractsAndGemsModule: React.FC<ContractsAndGemsModuleProps> = ({
                     ? 'این متن را در بخش Custom Instructions پروژه کلود کپی کرده و فایل قرارداد MD را در Project Knowledge بارگذاری کنید.'
                     : 'Paste this in Claude Project Instructions and upload the MD contract file into Project Knowledge.'}
                 </p>
-                <div className="p-3 rounded-lg bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] max-h-48 overflow-y-auto font-mono text-[11px] leading-relaxed">
-                  <pre className="whitespace-pre-wrap">{claudeInst}</pre>
-                </div>
-              </div>
-              <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--cpai-border)]">
-                <button
-                  type="button"
-                  onClick={() => {
+                <CopyableCodeBox
+                  code={claudeInst}
+                  title={isFa ? 'دستورالعمل سیستمی Claude Project' : 'Claude Project Instruction'}
+                  badge="SYSTEM PROMPT"
+                  variant="prompt"
+                  dir={isFa ? 'rtl' : 'ltr'}
+                  lang={lang}
+                  maxHeightClass="max-h-48"
+                  copied={instructionCopiedId === 'claude_' + currentContract.id}
+                  onCopy={() => {
                     copyToClipboard(claudeInst, 'claude_inst_' + currentContract.id);
                     setInstructionCopiedId('claude_' + currentContract.id);
                     setTimeout(() => setInstructionCopiedId(null), 2500);
                   }}
-                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-xs font-semibold cursor-pointer"
-                >
-                  {instructionCopiedId === 'claude_' + currentContract.id ? (
-                    <Check className="w-3.5 h-3.5" />
-                  ) : (
-                    <Copy className="w-3.5 h-3.5" />
-                  )}
-                  <span>
-                    {instructionCopiedId === 'claude_' + currentContract.id
-                      ? isFa
-                        ? 'دستورالعمل کپی شد!'
-                        : 'Copied!'
-                      : isFa
-                      ? 'کپی دستورالعمل Project'
-                      : 'Copy Project Instruction'}
-                  </span>
-                </button>
+                  copyLabel={isFa ? 'کپی دستورالعمل Project' : 'Copy Project Instruction'}
+                  copiedLabel={isFa ? 'دستورالعمل کپی شد!' : 'Copied!'}
+                />
+              </div>
+              <div className="flex items-center justify-end gap-2 pt-2 border-t border-[var(--cpai-border)]">
                 <button
                   type="button"
                   onClick={() => openCompanionWindow('https://claude.ai', 'claude_companion')}

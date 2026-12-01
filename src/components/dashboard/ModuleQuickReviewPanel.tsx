@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Language } from '../../types/cpmai';
 import { DashboardModuleReviewPayload } from '../../utils/dashboardReviewEngine';
+import { CopyableCodeBox, RichInlineText } from '../learning/RichTextAndCode';
 
 type ReviewPaneTab = 'summary' | 'exercises';
 
@@ -333,13 +334,13 @@ export const ModuleQuickReviewPanel: React.FC<ModuleQuickReviewPanelProps> = ({
                           </span>
                         </div>
                         <h4 className="text-sm font-bold text-[var(--cpai-text)] leading-snug">
-                          {ex.titleFa}
+                          <RichInlineText text={ex.titleFa} />
                         </h4>
                       </div>
                     </div>
 
                     <p className="text-xs text-[var(--cpai-muted)] leading-relaxed">
-                      {ex.scenarioFa}
+                      <RichInlineText text={ex.scenarioFa} />
                     </p>
 
                     {/* Numbered Steps */}
@@ -357,7 +358,9 @@ export const ModuleQuickReviewPanel: React.FC<ModuleQuickReviewPanelProps> = ({
                               <span className="w-5 h-5 rounded-md bg-[var(--cpai-surface)] border border-[var(--cpai-border)] text-[10px] font-bold text-[var(--cpai-primary-strong)] flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
                                 {(sIdx + 1).toLocaleString('fa-IR')}
                               </span>
-                              <span>{step}</span>
+                              <span>
+                                <RichInlineText text={step} />
+                              </span>
                             </li>
                           ))}
                         </ol>
@@ -366,34 +369,17 @@ export const ModuleQuickReviewPanel: React.FC<ModuleQuickReviewPanelProps> = ({
 
                     {/* Ready Prompt Starter with 1-Click Copy */}
                     {ex.promptStarterFa && (
-                      <div className="space-y-1.5">
-                        <div className="flex items-center justify-between gap-2">
-                          <span className="text-[11px] font-bold text-[var(--cpai-text)]">
-                            {isFa ? 'پرامپت آماده مرور و اجرا' : 'Ready Prompt Starter'}
-                          </span>
-                          <button
-                            type="button"
-                            data-testid={`review-copy-prompt-${ex.id}`}
-                            onClick={() => handleCopyPrompt(ex.id, ex.promptStarterFa)}
-                            className="inline-flex items-center gap-1 px-2 py-1 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[11px] font-semibold text-[var(--cpai-primary-strong)] transition-colors cursor-pointer"
-                          >
-                            {isCopied ? (
-                              <>
-                                <Check className="w-3 h-3 text-[var(--cpai-success-text)]" />
-                                <span>{isFa ? 'کپی شد' : 'Copied'}</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3 h-3" />
-                                <span>{isFa ? 'کپی پرامپت' : 'Copy'}</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                        <pre className="allow-copy p-3 rounded-lg bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] text-[11px] leading-relaxed whitespace-pre-wrap font-mono overflow-x-auto border border-[var(--cpai-border)]">
-                          {ex.promptStarterFa}
-                        </pre>
-                      </div>
+                      <CopyableCodeBox
+                        code={ex.promptStarterFa}
+                        title={isFa ? 'پرامپت آماده مرور و اجرا' : 'Ready Prompt Starter'}
+                        badge="PROMPT"
+                        variant="prompt"
+                        dir={isFa ? 'rtl' : 'ltr'}
+                        lang={lang}
+                        copied={isCopied}
+                        onCopy={() => handleCopyPrompt(ex.id, ex.promptStarterFa)}
+                        copyLabel={isFa ? 'کپی پرامپت' : 'Copy'}
+                      />
                     )}
 
                     {/* Self-Check Criteria */}
@@ -409,7 +395,9 @@ export const ModuleQuickReviewPanel: React.FC<ModuleQuickReviewPanelProps> = ({
                               className="flex items-start gap-1.5 text-[11px] text-[var(--cpai-muted)] leading-relaxed"
                             >
                               <CheckCircle2 className="w-3.5 h-3.5 text-[var(--cpai-success-text)] shrink-0 mt-0.5" />
-                              <span>{crit}</span>
+                              <span>
+                                <RichInlineText text={crit} />
+                              </span>
                             </li>
                           ))}
                         </ul>

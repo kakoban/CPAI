@@ -13,6 +13,7 @@ import {
   SampleDepartmentDocument,
   SampleSubDocument
 } from '../../data/notebooklm_sample_documents';
+import { RichLessonBlocks } from '../learning/RichTextAndCode';
 
 interface SpecimenDocumentCardProps {
   lang: Language;
@@ -144,14 +145,9 @@ export const SpecimenDocumentCard: React.FC<SpecimenDocumentCardProps> = ({
               {doc.markdownContent.length.toLocaleString()} chars
             </span>
           </div>
-          <pre
-            dir={isFa ? 'rtl' : 'ltr'}
-            className={`text-xs font-mono text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed select-text ${
-              isFa ? 'text-right' : 'text-left'
-            }`}
-          >
-            {doc.markdownContent}
-          </pre>
+          <div className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed allow-copy select-text">
+            <RichLessonBlocks text={doc.markdownContent} className="space-y-2.5" />
+          </div>
         </div>
       )}
 
@@ -228,15 +224,8 @@ export const SpecimenDocumentCard: React.FC<SpecimenDocumentCardProps> = ({
                     </button>
                   </div>
                   {isSubPreview && (
-                    <div className="p-2.5 rounded-md bg-slate-50 dark:bg-[#0d131a] border border-slate-200 dark:border-slate-800 max-h-56 overflow-y-auto">
-                      <pre
-                        dir={isFa ? 'rtl' : 'ltr'}
-                        className={`text-[11px] font-mono text-slate-800 dark:text-slate-200 whitespace-pre-wrap leading-relaxed select-text ${
-                          isFa ? 'text-right' : 'text-left'
-                        }`}
-                      >
-                        {sub.markdownContent}
-                      </pre>
+                    <div className="p-3 rounded-md bg-slate-50 dark:bg-[#0d131a] border border-slate-200 dark:border-slate-800 max-h-56 overflow-y-auto text-[11px] sm:text-xs text-slate-800 dark:text-slate-200 leading-relaxed allow-copy select-text">
+                      <RichLessonBlocks text={sub.markdownContent} className="space-y-2" />
                     </div>
                   )}
                 </div>

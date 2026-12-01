@@ -53,6 +53,7 @@ import {
 import { SpecimenDocumentCard } from './notebooklm/SpecimenDocumentCard';
 import { FocusedLessonLayout, FocusedStepItem, FocusedViewTab } from './learning/FocusedLessonLayout';
 import { FocusedLessonFooter } from './learning/FocusedLessonFooter';
+import { CopyableCodeBox, RichInlineText } from './learning/RichTextAndCode';
 import { clampStepIndex, getStepBoundaryState, markStepVisited } from '../utils/focusedLessonEngine';
 
 type NotebookLmStage = 'basics' | 'studio' | 'usecases' | 'labs';
@@ -529,11 +530,11 @@ export const NotebookLmWorkshop: React.FC<NotebookLmWorkshopProps> = ({
                         <div className="space-y-1 min-w-0">
                           {heading && (
                             <div className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
-                              {heading}
+                              <RichInlineText text={heading} />
                             </div>
                           )}
                           <p className="text-xs sm:text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
-                            {body}
+                            <RichInlineText text={body} />
                           </p>
                         </div>
                       </div>
@@ -548,52 +549,41 @@ export const NotebookLmWorkshop: React.FC<NotebookLmWorkshopProps> = ({
                     <strong className="font-extrabold text-emerald-800 dark:text-emerald-300">
                       {isFa ? 'نکته کلیدی: ' : 'Pro Tip: '}
                     </strong>
-                    {activeMasteryMod.proTipFa}
+                    <RichInlineText text={activeMasteryMod.proTipFa} />
                   </p>
                 </div>
 
                 {/* Copyable Prompt (if lesson has one) */}
                 {activeMasteryMod.copyablePromptFa && (
-                  <div className="rounded-xl bg-slate-900 dark:bg-[#0c1218] border border-slate-700/80 text-slate-100 overflow-hidden">
-                    <div className="px-3.5 py-2 bg-slate-800/80 dark:bg-[#131b24] border-b border-slate-700/70 flex items-center justify-between gap-2 flex-wrap">
-                      <span className="text-xs font-bold text-slate-200">
-                        {activeMasteryMod.copyablePromptTitleFa || (isFa ? 'پرامپت آماده اجرا:' : 'Ready Prompt:')}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => onLoadToSandbox(activeMasteryMod.copyablePromptFa!)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-100 text-[11px] font-bold cursor-pointer transition-colors"
-                        >
-                          <Play className="w-3 h-3" />
-                          <span>{isFa ? 'سندباکس' : 'Sandbox'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => copyToClipboard(activeMasteryMod.copyablePromptFa!, `mastery_prompt_${activeMasteryMod.id}`)}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md bg-[#1f5163] hover:bg-[#2a6a80] text-white text-[11px] font-bold cursor-pointer transition-colors"
-                        >
-                          {copiedId === `mastery_prompt_${activeMasteryMod.id}` ? (
-                            <>
-                              <Check className="w-3 h-3 text-emerald-300" />
-                              <span>{isFa ? 'کپی شد' : 'Copied'}</span>
-                            </>
-                          ) : (
-                            <>
-                              <Copy className="w-3 h-3" />
-                              <span>{isFa ? 'کپی پرامپت' : 'Copy'}</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                    <pre
-                      dir="rtl"
-                      className="p-3.5 text-xs leading-relaxed whitespace-pre-wrap font-sans text-slate-100 text-right select-text"
-                    >
-                      {activeMasteryMod.copyablePromptFa}
-                    </pre>
-                  </div>
+                  <CopyableCodeBox
+                    code={activeMasteryMod.copyablePromptFa}
+                    title={
+                      activeMasteryMod.copyablePromptTitleFa ||
+                      (isFa ? 'پرامپت آماده اجرا:' : 'Ready Prompt:')
+                    }
+                    badge="PROMPT"
+                    variant="prompt"
+                    dir="rtl"
+                    lang={lang}
+                    copied={copiedId === `mastery_prompt_${activeMasteryMod.id}`}
+                    onCopy={() =>
+                      copyToClipboard(
+                        activeMasteryMod.copyablePromptFa!,
+                        `mastery_prompt_${activeMasteryMod.id}`
+                      )
+                    }
+                    copyLabel={isFa ? 'کپی پرامپت' : 'Copy'}
+                    extraActions={
+                      <button
+                        type="button"
+                        onClick={() => onLoadToSandbox(activeMasteryMod.copyablePromptFa!)}
+                        className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[var(--cpai-primary-strong)] text-xs font-medium cursor-pointer transition-colors"
+                      >
+                        <Play className="w-3 h-3" />
+                        <span>{isFa ? 'سندباکس' : 'Sandbox'}</span>
+                      </button>
+                    }
+                  />
                 )}
               </div>
 

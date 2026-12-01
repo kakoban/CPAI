@@ -82,6 +82,7 @@ import { IndustryTrackId } from '../types/industryTrack';
 import { playTactileSound } from '../utils/uiSoundEffects';
 import { FocusedLessonLayout, FocusedStepItem } from './learning/FocusedLessonLayout';
 import { FocusedLessonFooter } from './learning/FocusedLessonFooter';
+import { CopyableCodeBox, CopyableCodeChip } from './learning/RichTextAndCode';
 import { clampStepIndex, getStepBoundaryState, markStepVisited } from '../utils/focusedLessonEngine';
 
 interface DatabaseCrudWorkshopProps {
@@ -870,17 +871,17 @@ export const DatabaseCrudWorkshop: React.FC<DatabaseCrudWorkshopProps> = ({
                   </div>
 
                   {/* Live Data / Query Shape Preview */}
-                  <div className="space-y-1.5">
-                    <div className="text-[11px] font-bold text-[#64748b] dark:text-[#ad99ab]">
-                      {selectedFamily.sampleSnippetLabel}
-                    </div>
-                    <pre
-                      dir="ltr"
-                      className="p-3 rounded-xl bg-[#0f172a] text-[#e2e8f0] font-mono text-[11px] leading-relaxed overflow-x-auto text-left"
-                    >
-                      {selectedFamily.sampleSnippet}
-                    </pre>
-                  </div>
+                  <CopyableCodeBox
+                    code={selectedFamily.sampleSnippet}
+                    title={selectedFamily.sampleSnippetLabel}
+                    badge="SAMPLE"
+                    dir="ltr"
+                    copied={copiedId === `db_sample_${selectedFamily.id}`}
+                    onCopy={() =>
+                      copyToClipboard(selectedFamily.sampleSnippet, `db_sample_${selectedFamily.id}`)
+                    }
+                    copyLabel="کپی نمونه"
+                  />
                 </div>
 
                 {selectedFamily.postgresAlternativeNoteFa && (
@@ -964,7 +965,7 @@ export const DatabaseCrudWorkshop: React.FC<DatabaseCrudWorkshopProps> = ({
                 </div>
                 <p className="text-xs text-[#334155] dark:text-[#e2e8f0] leading-relaxed">
                   بزرگ‌ترین اشتباه مبتدی‌ها این است که روز اول پروژه سراغ نصب هم‌زمان PostgreSQL، MongoDB، Redis و Elasticsearch بروند.{' '}
-                  <strong>قانون طلایی شروع:</strong> تقریباً همیشه فقط با <strong>PostgreSQL</strong> (یا نسخه آفلاین و سبک <strong>SQLite</strong>) شروع کنید. خود PostgreSQL به‌تنهایی جدول رابطه‌ای، اسناد JSON (با <code className="font-mono">JSONB</code>)، جستجوی متنی، سری زمانی (<code className="font-mono">TimescaleDB</code>) و حتی جستجوی برداری AI (<code className="font-mono">pgvector</code>) را پوشش می‌دهد.
+                  <strong>قانون طلایی شروع:</strong> تقریباً همیشه فقط با <strong>PostgreSQL</strong> (یا نسخه آفلاین و سبک <strong>SQLite</strong>) شروع کنید. خود PostgreSQL به‌تنهایی جدول رابطه‌ای، اسناد JSON (با <CopyableCodeChip value="JSONB" />)، جستجوی متنی، سری زمانی (<CopyableCodeChip value="TimescaleDB" />) و حتی جستجوی برداری AI (<CopyableCodeChip value="pgvector" />) را پوشش می‌دهد.
                 </p>
               </div>
 
@@ -1386,7 +1387,7 @@ export const DatabaseCrudWorkshop: React.FC<DatabaseCrudWorkshopProps> = ({
                   <span>حذف سخت (Hard Delete) — روش غیراستاندارد برای پروژه‌های AI</span>
                 </div>
                 <p className="text-xs text-[#334155] dark:text-[#cbd5e1] leading-relaxed">
-                  با اجرای <code className="font-mono">DELETE FROM technical_reports WHERE id = 103</code>، سطر برای همیشه محو می‌شود. یک ماه بعد هیچ‌کس نمی‌تواند پاسخ دهد چرا این داده از تحلیل کنار رفته یا آیا اشتباهی رخ داده است.
+                  با اجرای <CopyableCodeChip value="DELETE FROM technical_reports WHERE id = 103" />، سطر برای همیشه محو می‌شود. یک ماه بعد هیچ‌کس نمی‌تواند پاسخ دهد چرا این داده از تحلیل کنار رفته یا آیا اشتباهی رخ داده است.
                 </p>
               </div>
               <div className="p-4 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/20 border border-emerald-200 dark:border-emerald-900 space-y-2">
@@ -1395,7 +1396,7 @@ export const DatabaseCrudWorkshop: React.FC<DatabaseCrudWorkshopProps> = ({
                   <span>حذف نرم (Soft Delete) — ترفند مهندسی استاندارد CPMAI</span>
                 </div>
                 <p className="text-xs text-[#334155] dark:text-[#cbd5e1] leading-relaxed">
-                  به‌جای پاک کردن سطر، دو ستون <code className="font-mono">is_deleted</code> (پیش‌فرض <code className="font-mono">FALSE</code>) و <code className="font-mono">exclusion_reason</code> اضافه می‌کنیم. در کوئری‌های تحلیلی فقط <code className="font-mono">WHERE is_deleted = FALSE</code> می‌خوانیم و ردپای ممیزی کامل می‌ماند.
+                  به‌جای پاک کردن سطر، دو ستون <CopyableCodeChip value="is_deleted" /> (پیش‌فرض <CopyableCodeChip value="FALSE" />) و <CopyableCodeChip value="exclusion_reason" /> اضافه می‌کنیم. در کوئری‌های تحلیلی فقط <CopyableCodeChip value="WHERE is_deleted = FALSE" /> می‌خوانیم و ردپای ممیزی کامل می‌ماند.
                 </p>
               </div>
             </div>
@@ -2191,44 +2192,35 @@ export const DatabaseCrudWorkshop: React.FC<DatabaseCrudWorkshopProps> = ({
                     key={promptItem.id}
                     className="p-4 rounded-xl bg-[#fdf8f5] dark:bg-[#16101c] border border-[#ecdcd8] dark:border-[#382645] flex flex-col justify-between space-y-3"
                   >
-                    <div className="space-y-2">
-                      <div>
-                        <h4 className="text-sm font-black text-[#261a1d] dark:text-[#faedf3]">
-                          {promptItem.titleFa}
-                        </h4>
-                        <p className="text-[11px] text-[#64748b] dark:text-[#ad99ab]">
-                          {promptItem.subtitleFa}
-                        </p>
-                      </div>
-                      <pre
-                        dir="rtl"
-                        className="p-3 rounded-lg bg-[#0f172a] text-[#e2e8f0] font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-right max-h-60 overflow-y-auto"
-                      >
-                        {promptItem.text}
-                      </pre>
+                    <div className="space-y-1">
+                      <h4 className="text-sm font-black text-[#261a1d] dark:text-[#faedf3]">
+                        {promptItem.titleFa}
+                      </h4>
+                      <p className="text-[11px] text-[#64748b] dark:text-[#ad99ab]">
+                        {promptItem.subtitleFa}
+                      </p>
                     </div>
-                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-                      <button
-                        type="button"
-                        onClick={() => onLoadToSandbox(promptItem.text)}
-                        className="px-3 py-1.5 rounded-lg border border-[#1f5163]/40 bg-white dark:bg-[#201729] text-xs font-bold text-[#1f5163] dark:text-[#7ec6da] hover:bg-[#f4f9fb] flex items-center gap-1.5 cursor-pointer"
-                      >
-                        <Send className="w-3.5 h-3.5" />
-                        <span>ارسال به سندباکس</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => copyToClipboard(promptItem.text, promptItem.id)}
-                        className="px-3 py-1.5 rounded-lg bg-[#1f5163] hover:bg-[#173f4e] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                      >
-                        {copiedId === promptItem.id ? (
-                          <Check className="w-3.5 h-3.5" />
-                        ) : (
-                          <Copy className="w-3.5 h-3.5" />
-                        )}
-                        <span>{copiedId === promptItem.id ? 'کپی شد!' : 'کپی پرامپت'}</span>
-                      </button>
-                    </div>
+                    <CopyableCodeBox
+                      code={promptItem.text}
+                      badge="PROMPT"
+                      variant="prompt"
+                      dir="rtl"
+                      maxHeightClass="max-h-60"
+                      copied={copiedId === promptItem.id}
+                      onCopy={() => copyToClipboard(promptItem.text, promptItem.id)}
+                      copyLabel="کپی پرامپت"
+                      copiedLabel="کپی شد!"
+                      extraActions={
+                        <button
+                          type="button"
+                          onClick={() => onLoadToSandbox(promptItem.text)}
+                          className="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-lg border border-[#1f5163]/40 bg-white dark:bg-[#201729] text-xs font-bold text-[#1f5163] dark:text-[#7ec6da] hover:bg-[#f4f9fb] cursor-pointer"
+                        >
+                          <Send className="w-3.5 h-3.5" />
+                          <span>سندباکس</span>
+                        </button>
+                      }
+                    />
                   </div>
                 )
               )}

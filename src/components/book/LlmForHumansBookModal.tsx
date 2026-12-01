@@ -30,6 +30,11 @@ import { IndustryTrackId } from '../../types/industryTrack';
 import ajaLogoImg from '../../assets/aja_logo_transparent.png';
 import { PetroClaudeArtifactSimulator } from '../PetroClaudeArtifactSimulator';
 import { PayaHoldingArtifactSimulator } from '../PayaHoldingArtifactSimulator';
+import {
+  CopyableCodeBox,
+  RichInlineText,
+  RichLessonBlocks
+} from '../learning/RichTextAndCode';
 
 interface LlmForHumansBookModalProps {
   isOpen: boolean;
@@ -514,7 +519,9 @@ export const LlmForHumansBookModal: React.FC<LlmForHumansBookModalProps> = ({
                   {currentChapter.keyTakeaways.map((item, idx) => (
                     <li key={idx} className="flex items-start gap-2.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-amber-500 shrink-0 mt-2" />
-                      <span className="leading-relaxed">{item}</span>
+                      <span className="leading-relaxed">
+                        <RichInlineText text={item} />
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -540,8 +547,8 @@ export const LlmForHumansBookModal: React.FC<LlmForHumansBookModalProps> = ({
                     </div>
 
                     {/* Section Content */}
-                    <div className={`text-gray-700 dark:text-gray-200 whitespace-pre-line ${fontClass}`}>
-                      {sec.content}
+                    <div className={`text-gray-700 dark:text-gray-200 ${fontClass}`}>
+                      <RichLessonBlocks text={sec.content} className="space-y-4" />
                     </div>
 
                     {/* Analogy Callout (استعاره ملموس) */}
@@ -552,46 +559,32 @@ export const LlmForHumansBookModal: React.FC<LlmForHumansBookModalProps> = ({
                           <span>{sec.analogy.title}</span>
                         </div>
                         <p className="text-xs sm:text-sm text-gray-700 dark:text-gray-300 leading-relaxed font-light">
-                          {sec.analogy.description}
+                          <RichInlineText text={sec.analogy.description} />
                         </p>
                       </div>
                     )}
 
                     {/* Code or Prompt Box */}
                     {sec.codeOrPrompt && (
-                      <div className="rounded-2xl border border-black/[0.1] dark:border-white/[0.15] bg-[#0c1319] text-gray-100 overflow-hidden shadow-md" dir="ltr">
-                        <div className="px-4 py-2.5 bg-black/40 border-b border-white/10 flex items-center justify-between text-xs">
-                          <span className="font-mono text-cyan-400 font-semibold">
-                            {sec.codeOrPrompt.title}
-                          </span>
-                          <button
-                            onClick={() =>
-                              copyToClipboard(sec.codeOrPrompt!.text, `sec_${sIdx}`)
-                            }
-                            className="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-[11px] transition-all cursor-pointer"
-                          >
-                            {copiedPromptId === `sec_${sIdx}` ? (
-                              <>
-                                <Check className="w-3.5 h-3.5 text-emerald-400" />
-                                <span className="text-emerald-300">کپی شد!</span>
-                              </>
-                            ) : (
-                              <>
-                                <Copy className="w-3.5 h-3.5" />
-                                <span>کپی پرامپت</span>
-                              </>
-                            )}
-                          </button>
-                        </div>
-                        <pre className="p-4 text-xs font-mono whitespace-pre-wrap text-emerald-300/90 leading-relaxed overflow-x-auto text-right" dir="rtl">
-                          {sec.codeOrPrompt.text}
-                        </pre>
-                        {sec.codeOrPrompt.explanation && (
-                          <div className="p-3 bg-black/60 border-t border-white/5 text-[11px] text-gray-400 font-light text-right" dir="rtl">
-                            💡 <strong>چرا این کارآمد است؟</strong> {sec.codeOrPrompt.explanation}
-                          </div>
-                        )}
-                      </div>
+                      <CopyableCodeBox
+                        code={sec.codeOrPrompt.text}
+                        title={sec.codeOrPrompt.title}
+                        badge="PROMPT"
+                        variant="prompt"
+                        dir="rtl"
+                        copied={copiedPromptId === `sec_${sIdx}`}
+                        onCopy={() => copyToClipboard(sec.codeOrPrompt!.text, `sec_${sIdx}`)}
+                        copyLabel="کپی پرامپت"
+                        copiedLabel="کپی شد!"
+                        footerNote={
+                          sec.codeOrPrompt.explanation ? (
+                            <span>
+                              💡 <strong>چرا این کارآمد است؟</strong>{' '}
+                              <RichInlineText text={sec.codeOrPrompt.explanation} />
+                            </span>
+                          ) : undefined
+                        }
+                      />
                     )}
 
                     {/* Pro Tip */}
@@ -604,7 +597,7 @@ export const LlmForHumansBookModal: React.FC<LlmForHumansBookModalProps> = ({
                           <strong className="text-emerald-600 dark:text-emerald-400 font-bold ml-1">
                             نکته کاربردی مدیران:
                           </strong>
-                          {sec.proTip}
+                          <RichInlineText text={sec.proTip} />
                         </div>
                       </div>
                     )}

@@ -14,28 +14,14 @@ import { ModuleExerciseDeck } from '../data/moduleExercises';
 import { FocusedLessonLayout, FocusedStepItem } from './learning/FocusedLessonLayout';
 import { FocusedLessonFooter } from './learning/FocusedLessonFooter';
 import { LessonTakeawayCallout } from './learning/LessonTakeawayCallout';
+import { CopyableCodeBox, RichInlineText } from './learning/RichTextAndCode';
 import { formatStepNumber, getStepBoundaryState } from '../utils/focusedLessonEngine';
 import {
   computeExerciseDeckSummary,
   computeExerciseSelfCheckProgress,
-  parseInlineCodeSegments,
-  resolveInitialExerciseIndex
+  resolveInitialExerciseIndex,
+  stripInlineMarkdownForPlainText
 } from '../utils/exerciseDeckEngine';
-
-const renderInlineCode = (raw: string): React.ReactNode =>
-  parseInlineCodeSegments(raw).map((seg, idx) =>
-    seg.type === 'code' ? (
-      <code
-        key={idx}
-        dir="ltr"
-        className="inline-block px-1.5 py-0.5 mx-0.5 rounded bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] font-mono text-[0.86em] text-[var(--cpai-primary-strong)] align-baseline"
-      >
-        {seg.value}
-      </code>
-    ) : (
-      <React.Fragment key={idx}>{seg.value}</React.Fragment>
-    )
-  );
 
 interface ModuleExercisesViewProps {
   lang: Language;
@@ -96,7 +82,7 @@ export const ModuleExercisesView: React.FC<ModuleExercisesViewProps> = ({
     () =>
       deck.exercises.map((ex) => ({
         id: ex.id,
-        title: ex.titleFa.replace(/`/g, ''),
+        title: stripInlineMarkdownForPlainText(ex.titleFa),
         category: isFa
           ? `سطح: ${ex.difficultyFa} · ${formatStepNumber(ex.estimatedMinutes, 'fa')} دقیقه`
           : `${ex.difficultyFa} · ${ex.estimatedMinutes} min`
@@ -192,7 +178,7 @@ export const ModuleExercisesView: React.FC<ModuleExercisesViewProps> = ({
               </div>
 
               <h3 className="text-xl sm:text-2xl font-bold text-[var(--cpai-text)] leading-snug">
-                {renderInlineCode(activeExercise.titleFa)}
+                <RichInlineText text={activeExercise.titleFa} />
               </h3>
 
               <p
@@ -237,7 +223,7 @@ export const ModuleExercisesView: React.FC<ModuleExercisesViewProps> = ({
               {isFa ? 'سناریو و مسئله عملی شما' : 'Practical Scenario'}
             </h4>
             <p className="text-[16px] sm:text-[17px] leading-[1.85] text-[var(--cpai-text)]">
-              {renderInlineCode(activeExercise.scenarioFa)}
+              <RichInlineText text={activeExercise.scenarioFa} />
             </p>
           </section>
 
@@ -246,7 +232,7 @@ export const ModuleExercisesView: React.FC<ModuleExercisesViewProps> = ({
             lang={lang}
             labelFa="خروجی قابل تحویل (Deliverable)"
             labelEn="Expected Deliverable"
-            text={renderInlineCode(activeExercise.deliverableFa)}
+            text={activeExercise.deliverableFa}
           />
 
           {/* Execution Steps */}
@@ -263,64 +249,38 @@ export const ModuleExercisesView: React.FC<ModuleExercisesViewProps> = ({
                   <span className="w-6 h-6 mt-1 rounded-md bg-[var(--cpai-primary-soft)] text-[var(--cpai-primary-strong)] text-xs font-semibold tabular-nums flex items-center justify-center shrink-0">
                     {formatStepNumber(sIdx + 1, lang)}
                   </span>
-                  <span className="min-w-0 flex-1">{renderInlineCode(step)}</span>
+                  <span className="min-w-0 flex-1">
+                    <RichInlineText text={step} />
+                  </span>
                 </li>
               ))}
             </ol>
           </section>
 
           {/* Dedicated Starter Prompt Block + Direct Sandbox & Copy Actions */}
-          <section className="rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] overflow-hidden">
-            <div className="px-4 py-3 border-b border-white/10 flex flex-wrap items-center justify-between gap-2.5">
-              <span className="text-xs font-semibold text-[var(--cpai-code-text)] inline-flex items-center gap-2">
-                <Terminal aria-hidden="true" className="w-4 h-4 text-[#63D0D4] shrink-0" />
-                <span>
-                  {isFa
-                    ? 'پرامپت آماده اختصاصی این تمرین'
-                    : 'Dedicated Exercise Starter Prompt'}
-                </span>
-              </span>
-
-              <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => onLoadToSandbox(activeExercise.promptStarterFa)}
-                  data-testid={`load-ex-sandbox-${activeExercise.id}`}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-xs font-semibold transition-colors"
-                >
-                  <Terminal aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
-                  <span>{isFa ? 'بارگذاری در سندباکس' : 'Load in Sandbox'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(activeExercise.promptStarterFa, copyKey)}
-                  data-testid={`copy-ex-prompt-${activeExercise.id}`}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/15 text-[var(--cpai-code-text)] text-xs font-medium transition-colors"
-                >
-                  {copiedId === copyKey ? (
-                    <>
-                      <Check aria-hidden="true" className="w-3.5 h-3.5 text-[#A7E3BD] shrink-0" />
-                      <span>{isFa ? 'کپی شد' : 'Copied'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
-                      <span>{isFa ? 'کپی پرامپت' : 'Copy'}</span>
-                    </>
-                  )}
-                </button>
-              </div>
-            </div>
-
-            <pre
-              dir={isFa ? 'rtl' : 'ltr'}
-              className={`p-4 sm:p-5 text-[13.5px] sm:text-[14px] leading-[1.85] whitespace-pre-wrap font-sans text-[var(--cpai-code-text)] overflow-x-auto ${
-                isFa ? 'text-right' : 'text-left'
-              }`}
-            >
-              {activeExercise.promptStarterFa}
-            </pre>
-          </section>
+          <CopyableCodeBox
+            code={activeExercise.promptStarterFa}
+            title={isFa ? 'پرامپت آماده اختصاصی این تمرین' : 'Dedicated Exercise Starter Prompt'}
+            badge="PROMPT"
+            variant="prompt"
+            dir={isFa ? 'rtl' : 'ltr'}
+            lang={lang}
+            copied={copiedId === copyKey}
+            onCopy={() => copyToClipboard(activeExercise.promptStarterFa, copyKey)}
+            copyLabel={isFa ? 'کپی پرامپت' : 'Copy'}
+            copiedLabel={isFa ? 'کپی شد' : 'Copied'}
+            extraActions={
+              <button
+                type="button"
+                onClick={() => onLoadToSandbox(activeExercise.promptStarterFa)}
+                data-testid={`load-ex-sandbox-${activeExercise.id}`}
+                className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-xs font-semibold transition-colors cursor-pointer"
+              >
+                <Terminal aria-hidden="true" className="w-3.5 h-3.5 shrink-0" />
+                <span>{isFa ? 'بارگذاری در سندباکس' : 'Load in Sandbox'}</span>
+              </button>
+            }
+          />
 
           {/* Self-Check Rubric & Auto-Saved Learner Worklog */}
           <section className="pt-2 grid grid-cols-1 lg:grid-cols-2 gap-5">
@@ -364,7 +324,9 @@ export const ModuleExercisesView: React.FC<ModuleExercisesViewProps> = ({
                           className="w-4 h-4 text-[var(--cpai-muted)] shrink-0 mt-1"
                         />
                       )}
-                      <span>{renderInlineCode(criterion)}</span>
+                      <span>
+                        <RichInlineText text={criterion} interactiveCode={false} />
+                      </span>
                     </button>
                   );
                 })}

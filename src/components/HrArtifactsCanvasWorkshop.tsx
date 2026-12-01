@@ -19,6 +19,7 @@ import {
 import { FocusedLessonLayout, FocusedStepItem, FocusedViewTab } from './learning/FocusedLessonLayout';
 import { FocusedLessonFooter } from './learning/FocusedLessonFooter';
 import { LessonTakeawayCallout } from './learning/LessonTakeawayCallout';
+import { CopyableCodeBox, RichInlineText } from './learning/RichTextAndCode';
 import { clampStepIndex, formatStepNumber, getStepBoundaryState, markStepVisited } from '../utils/focusedLessonEngine';
 
 interface HrArtifactsCanvasWorkshopProps {
@@ -137,52 +138,33 @@ export const HrArtifactsCanvasWorkshop: React.FC<HrArtifactsCanvasWorkshopProps>
             </div>
 
             {/* Ready-to-Copy Prompt */}
-            <div className="rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] overflow-hidden">
-              <div className="px-4 py-3 bg-[var(--cpai-surface-subtle)] border-b border-[var(--cpai-border)] flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                <div className="flex items-center gap-2 text-xs sm:text-sm font-semibold text-[var(--cpai-text)]">
-                  <Sparkles className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
-                  <span>
-                    {isFa
-                      ? 'پرامپت آماده برای Claude Artifacts یا Gemini Canvas'
-                      : 'Ready-to-Use Prompt for Claude Artifacts or Gemini Canvas'}
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 flex-wrap">
-                  <button
-                    type="button"
-                    onClick={() => onLoadToSandbox(activePrompt)}
-                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-lg text-xs font-medium border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-[var(--cpai-primary-strong)] hover:border-[var(--cpai-primary)] transition-colors cursor-pointer"
-                  >
-                    <Play className="w-3.5 h-3.5" />
-                    <span>{isFa ? 'ارسال به سندباکس' : 'Load to Sandbox'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => copyToClipboard(activePrompt, copyKey)}
-                    className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-lg text-xs font-semibold bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] transition-colors cursor-pointer"
-                  >
-                    {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    <span>
-                      {isCopied
-                        ? isFa
-                          ? 'پرامپت کپی شد!'
-                          : 'Copied!'
-                        : isFa
-                        ? 'کپی پرامپت ساخت ابزار'
-                        : 'Copy Artifact Prompt'}
-                    </span>
-                  </button>
-                </div>
-              </div>
-              <div className="p-4 bg-[var(--cpai-code-bg)] max-h-80 overflow-y-auto">
-                <pre
-                  dir={isFa ? 'rtl' : 'ltr'}
-                  className="text-xs font-mono text-[var(--cpai-code-text)] whitespace-pre-wrap leading-relaxed select-text text-right"
+            <CopyableCodeBox
+              code={activePrompt}
+              title={
+                isFa
+                  ? 'پرامپت آماده برای Claude Artifacts یا Gemini Canvas'
+                  : 'Ready-to-Use Prompt for Claude Artifacts or Gemini Canvas'
+              }
+              badge="PROMPT"
+              variant="prompt"
+              dir={isFa ? 'rtl' : 'ltr'}
+              lang={lang}
+              maxHeightClass="max-h-80"
+              copied={isCopied}
+              onCopy={() => copyToClipboard(activePrompt, copyKey)}
+              copyLabel={isFa ? 'کپی پرامپت ساخت ابزار' : 'Copy Artifact Prompt'}
+              copiedLabel={isFa ? 'پرامپت کپی شد!' : 'Copied!'}
+              extraActions={
+                <button
+                  type="button"
+                  onClick={() => onLoadToSandbox(activePrompt)}
+                  className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg text-xs font-medium border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-[var(--cpai-primary-strong)] hover:border-[var(--cpai-primary)] transition-colors cursor-pointer"
                 >
-                  {activePrompt}
-                </pre>
-              </div>
-            </div>
+                  <Play className="w-3.5 h-3.5" />
+                  <span>{isFa ? 'ارسال به سندباکس' : 'Load to Sandbox'}</span>
+                </button>
+              }
+            />
 
             {/* Expected Output & Highlights */}
             <div className="rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] p-5 space-y-3">
@@ -195,7 +177,7 @@ export const HrArtifactsCanvasWorkshop: React.FC<HrArtifactsCanvasWorkshopProps>
                 </span>
               </div>
               <p className="text-sm sm:text-[15px] text-[var(--cpai-text)] leading-[1.8]">
-                {isFa ? activeEx.expectedOutputFa : activeEx.expectedOutputEn}
+                <RichInlineText text={isFa ? activeEx.expectedOutputFa : activeEx.expectedOutputEn} />
               </p>
               <div className="pt-3 border-t border-[var(--cpai-border)] space-y-2">
                 <div className="text-xs font-semibold text-[var(--cpai-muted)]">
@@ -205,7 +187,9 @@ export const HrArtifactsCanvasWorkshop: React.FC<HrArtifactsCanvasWorkshopProps>
                   {(isFa ? activeEx.keyHighlightsFa : activeEx.keyHighlightsEn).map((hl, idx) => (
                     <li key={idx} className="flex items-start gap-2 leading-relaxed">
                       <span className="w-1.5 h-1.5 rounded-full bg-[var(--cpai-primary)] mt-2 shrink-0" />
-                      <span>{hl}</span>
+                      <span>
+                        <RichInlineText text={hl} />
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -476,45 +460,22 @@ export const HrArtifactsCanvasWorkshop: React.FC<HrArtifactsCanvasWorkshopProps>
                         ))}
                       </div>
 
-                      <div className="rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] overflow-hidden">
-                        <div className="px-4 py-2.5 bg-[var(--cpai-surface-subtle)] border-b border-[var(--cpai-border)] flex items-center justify-between gap-2 flex-wrap">
-                          <span className="text-xs font-semibold text-[var(--cpai-text)] flex items-center gap-1.5">
-                            <Code className="w-3.5 h-3.5 text-[var(--cpai-primary)]" />
-                            <span>
-                              {isFa
-                                ? 'پرامپت آماده استخراج قواعد در NotebookLM (گام ۱)'
-                                : 'Ready-to-Use NotebookLM Extraction Prompt (Step 1)'}
-                            </span>
-                          </span>
-                          <button
-                            type="button"
-                            data-testid="hr-nlm-copy-prompt-btn"
-                            onClick={() => copyToClipboard(notebookPromptText, 'hr_nlm_extraction_prompt')}
-                            className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-xs font-semibold cursor-pointer"
-                          >
-                            {copiedId === 'hr_nlm_extraction_prompt' ? (
-                              <Check className="w-3 h-3" />
-                            ) : (
-                              <Copy className="w-3 h-3" />
-                            )}
-                            <span>
-                              {copiedId === 'hr_nlm_extraction_prompt'
-                                ? isFa
-                                  ? 'کپی شد'
-                                  : 'Copied'
-                                : isFa
-                                ? 'کپی پرامپت گام ۱'
-                                : 'Copy Step-1 Prompt'}
-                            </span>
-                          </button>
-                        </div>
-                        <pre
-                          dir={isFa ? 'rtl' : 'ltr'}
-                          className="p-4 bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] text-xs leading-relaxed whitespace-pre-wrap font-mono"
-                        >
-                          {notebookPromptText}
-                        </pre>
-                      </div>
+                      <CopyableCodeBox
+                        code={notebookPromptText}
+                        title={
+                          isFa
+                            ? 'پرامپت آماده استخراج قواعد در NotebookLM (گام ۱)'
+                            : 'Ready-to-Use NotebookLM Extraction Prompt (Step 1)'
+                        }
+                        badge="PROMPT"
+                        variant="prompt"
+                        dir={isFa ? 'rtl' : 'ltr'}
+                        lang={lang}
+                        copied={copiedId === 'hr_nlm_extraction_prompt'}
+                        onCopy={() => copyToClipboard(notebookPromptText, 'hr_nlm_extraction_prompt')}
+                        copyLabel={isFa ? 'کپی پرامپت گام ۱' : 'Copy Step-1 Prompt'}
+                        copyButtonTestId="hr-nlm-copy-prompt-btn"
+                      />
                     </div>
                   )}
                 </div>

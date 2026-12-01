@@ -36,6 +36,7 @@ import {
 } from '../data/engineering_advanced_masterclass';
 import { FocusedLessonLayout, FocusedStepItem } from './learning/FocusedLessonLayout';
 import { FocusedLessonFooter } from './learning/FocusedLessonFooter';
+import { CopyableCodeBox } from './learning/RichTextAndCode';
 import { clampStepIndex, getStepBoundaryState, markStepVisited } from '../utils/focusedLessonEngine';
 
 interface Page0EngineeringMasterclassProps {
@@ -251,48 +252,39 @@ export const Page0EngineeringMasterclass: React.FC<Page0EngineeringMasterclassPr
             </div>
 
             {/* Prompt Box */}
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-[#1c2830] dark:text-[#e8ebe9]">
-                  {lang === 'fa' ? 'متن پرامپت تصویری (Prompt to accompany image):' : 'Vision Prompt Text:'}
-                </span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => onLoadToSandbox(lang === 'fa' ? activeVisionCase.promptFa : activeVisionCase.promptEn)}
-                    className="flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#1f5163]/10 hover:bg-[#1f5163]/20 text-[#1f5163] dark:text-[#6fb3c6] transition-colors"
-                  >
-                    <Play className="w-3 h-3" />
-                    <span>{lang === 'fa' ? 'تست در سندباکس' : 'Load Sandbox'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => copyToClipboard(lang === 'fa' ? activeVisionCase.promptFa : activeVisionCase.promptEn, activeVisionCase.id)}
-                    className={`flex items-center gap-1 px-3 py-1 rounded-md text-[11px] font-semibold transition-all ${
-                      copiedId === activeVisionCase.id
-                        ? 'bg-[#2f7d5b] text-white'
-                        : 'bg-[#6d28d9] hover:bg-[#5b21b6] text-white'
-                    }`}
-                  >
-                    {copiedId === activeVisionCase.id ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" />
-                        <span>{lang === 'fa' ? 'کپی شد' : 'Copied'}</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        <span>{lang === 'fa' ? 'کپی پرامپت' : 'Copy'}</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              <pre className="p-3.5 rounded-xl bg-[#f8f9fa] dark:bg-[#12171b] border border-[#d9dad5] dark:border-[#2d3942] text-xs font-mono whitespace-pre-wrap leading-relaxed text-[#1c2830] dark:text-[#e8ebe9] max-h-60 overflow-y-auto">
-                {lang === 'fa' ? activeVisionCase.promptFa : activeVisionCase.promptEn}
-              </pre>
-            </div>
+            <CopyableCodeBox
+              code={lang === 'fa' ? activeVisionCase.promptFa : activeVisionCase.promptEn}
+              title={
+                lang === 'fa'
+                  ? 'متن پرامپت تصویری (Prompt to accompany image)'
+                  : 'Vision Prompt Text'
+              }
+              badge="VISION PROMPT"
+              variant="prompt"
+              dir={lang === 'fa' ? 'rtl' : 'ltr'}
+              lang={lang}
+              maxHeightClass="max-h-60"
+              copied={copiedId === activeVisionCase.id}
+              onCopy={() =>
+                copyToClipboard(
+                  lang === 'fa' ? activeVisionCase.promptFa : activeVisionCase.promptEn,
+                  activeVisionCase.id
+                )
+              }
+              copyLabel={lang === 'fa' ? 'کپی پرامپت' : 'Copy'}
+              extraActions={
+                <button
+                  type="button"
+                  onClick={() =>
+                    onLoadToSandbox(lang === 'fa' ? activeVisionCase.promptFa : activeVisionCase.promptEn)
+                  }
+                  className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-xs font-medium text-[#1f5163] dark:text-[#6fb3c6] hover:border-[var(--cpai-primary)] transition-colors cursor-pointer"
+                >
+                  <Play className="w-3 h-3" />
+                  <span>{lang === 'fa' ? 'تست در سندباکس' : 'Load Sandbox'}</span>
+                </button>
+              }
+            />
 
             {/* Expected Highlights */}
             <div className="space-y-1.5 pt-1">
@@ -519,14 +511,21 @@ export const Page0EngineeringMasterclass: React.FC<Page0EngineeringMasterclassPr
             </div>
 
             {/* Mermaid Syntax Code Block */}
-            <div className="space-y-1">
-              <span className="text-[11px] font-mono text-[#5d6b73] dark:text-[#9aa8b0]">
-                {lang === 'fa' ? 'کد Mermaid تولیدشده (قابل رندر در Claude Artifacts یا Notion/GitHub):' : 'Mermaid Syntax:'}
-              </span>
-              <pre className="p-3.5 rounded-xl bg-[#1e293b] text-[#38bdf8] border border-[#334155] text-xs font-mono whitespace-pre-wrap leading-relaxed max-h-64 overflow-y-auto dir-ltr">
-                {activeMermaid.mermaidCode}
-              </pre>
-            </div>
+            <CopyableCodeBox
+              code={activeMermaid.mermaidCode}
+              title={
+                lang === 'fa'
+                  ? 'کد Mermaid تولیدشده (قابل رندر در Claude Artifacts یا Notion/GitHub)'
+                  : 'Mermaid Syntax'
+              }
+              badge="MERMAID"
+              dir="ltr"
+              lang={lang}
+              maxHeightClass="max-h-64"
+              copied={copiedId === `mermaid_code_${activeMermaid.id}`}
+              onCopy={() => copyToClipboard(activeMermaid.mermaidCode, `mermaid_code_${activeMermaid.id}`)}
+              copyLabel={lang === 'fa' ? 'کپی کد Mermaid' : 'Copy Mermaid'}
+            />
           </div>
         </div>
       )}

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { Language } from '../../types/cpmai';
 import { OBSIDIAN_DAILY_WORKFLOWS } from '../../data/obsidian_second_brain_curriculum';
+import { CopyableCodeBox, CopyableCodeChip } from '../learning/RichTextAndCode';
 
 interface ObsidianComparisonProps {
   lang: Language;
@@ -174,19 +175,23 @@ export const ObsidianComparisonVaultPanel: React.FC<ObsidianComparisonProps> = (
           </h4>
           <p className="text-sm text-[var(--cpai-muted)] leading-relaxed">
             برای اینکه Claude و Hermes بلافاصله ساختار مغز دوم شما را بفهمند، از ساختن ده‌ها پوشه تودرتو خودداری کنید و فقط این ۵ پوشه شماره‌گذاری‌شده + فایل راهنمای{' '}
-            <code dir="ltr" className="font-mono text-[var(--cpai-primary-strong)]">CLAUDE.md</code> را در ریشه والت بسازید:
+            <CopyableCodeChip value="CLAUDE.md" /> را در ریشه والت بسازید:
           </p>
         </div>
 
-        <pre dir="ltr" className="cpai-code-block p-4 overflow-x-auto text-left select-text">
-{`D:/MIND/                   # پوشه اصلی Vault (نام انگلیسی و بدون فاصله)
+        <CopyableCodeBox
+          title="ساختار پوشه Vault استاندارد"
+          badge="VAULT TREE"
+          lang={lang}
+          dir="ltr"
+          code={`D:/MIND/                   # پوشه اصلی Vault (نام انگلیسی و بدون فاصله)
 ├── 00_Inbox/              # یادداشت‌های خام و عجله‌ای روزانه
 ├── 01_Projects/           # پروژه‌های فعال در حال اجرا
 ├── 02_Areas/              # حوزه‌های دائمی کار و زندگی
 ├── 03_Resources/          # بانک مقالات، آموزش‌ها و پرامپت‌ها
 ├── 04_Archive/            # پروژه‌های تکمیل‌شده
 └── CLAUDE.md              # شناسنامه و قوانین والت برای هوش مصنوعی`}
-        </pre>
+        />
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div className="p-4 rounded-xl bg-[var(--cpai-bg)] border border-[var(--cpai-border)] space-y-1.5">
@@ -194,14 +199,14 @@ export const ObsidianComparisonVaultPanel: React.FC<ObsidianComparisonProps> = (
               ۱. ویژگی‌های بالای یادداشت (<bdi dir="ltr">Properties / YAML Frontmatter</bdi>)
             </h5>
             <p className="text-sm text-[var(--cpai-muted)] leading-relaxed">
-              در خط اول هر یادداشت سه خط تیره (<code dir="ltr" className="font-mono">---</code>) بزنید تا بخش Properties باز شود و حداقل{' '}
-              <code dir="ltr" className="font-mono">date</code>، <code dir="ltr" className="font-mono">tags</code> و{' '}
-              <code dir="ltr" className="font-mono">status</code> را ثبت کنید.
+              در خط اول هر یادداشت سه خط تیره (<CopyableCodeChip value="---" />) بزنید تا بخش Properties باز شود و حداقل{' '}
+              <CopyableCodeChip value="date" />، <CopyableCodeChip value="tags" /> و{' '}
+              <CopyableCodeChip value="status" /> را ثبت کنید.
             </p>
           </div>
           <div className="p-4 rounded-xl bg-[var(--cpai-bg)] border border-[var(--cpai-border)] space-y-1.5">
             <h5 className="text-sm font-semibold text-[var(--cpai-text)]">
-              ۲. لینک‌های داخلی دوطرفه با دو کروشه <code dir="ltr" className="font-mono text-[var(--cpai-primary-strong)]">[[نام یادداشت]]</code>
+              ۲. لینک‌های داخلی دوطرفه با دو کروشه <CopyableCodeChip value="[[نام یادداشت]]" />
             </h5>
             <p className="text-sm text-[var(--cpai-muted)] leading-relaxed">
               برای اتصال یادداشت‌ها در Graph View و درک ارتباط موضوعات توسط هوش مصنوعی، نام موضوعات مرتبط را داخل دو کروشه بگذارید.
@@ -275,47 +280,37 @@ export const ObsidianConnectWorkflowsPanel: React.FC<ObsidianConnectProps> = ({
 
       {/* 1. CLAUDE.md Constitution Template */}
       <section className="p-5 rounded-xl bg-[var(--cpai-bg)] border border-[var(--cpai-border)] space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div className="space-y-1">
-            <h4 className="text-base font-semibold text-[var(--cpai-text)]">
-              فایل کلیدی <bdi dir="ltr">CLAUDE.md</bdi> (شناسنامه شما برای Claude و Hermes)
-            </h4>
-            <p className="text-sm text-[var(--cpai-muted)]">
-              ذخیره در ریشه <code dir="ltr" className="font-mono text-[var(--cpai-primary-strong)]">D:/MIND/CLAUDE.md</code>
-            </p>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap shrink-0">
+        <div className="space-y-1">
+          <h4 className="text-base font-semibold text-[var(--cpai-text)]">
+            فایل کلیدی <bdi dir="ltr">CLAUDE.md</bdi> (شناسنامه شما برای Claude و Hermes)
+          </h4>
+          <p className="text-sm text-[var(--cpai-muted)]">
+            ذخیره در ریشه <CopyableCodeChip value="D:/MIND/CLAUDE.md" />
+          </p>
+        </div>
+
+        <CopyableCodeBox
+          code={claudeMdTemplate}
+          title="CLAUDE.md"
+          badge="MARKDOWN"
+          variant="prompt"
+          dir="rtl"
+          lang={lang}
+          maxHeightClass="max-h-60"
+          copied={copiedId === 'claude_md_tpl'}
+          onCopy={() => copyToClipboard(claudeMdTemplate, 'claude_md_tpl')}
+          copyLabel="کپی متن"
+          extraActions={
             <button
               type="button"
               onClick={() => onDownloadFile('CLAUDE.md', claudeMdTemplate)}
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-[var(--cpai-radius)] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-sm font-semibold transition-colors whitespace-nowrap"
+              className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-xs font-semibold transition-colors cursor-pointer"
             >
-              <Download aria-hidden="true" className="w-4 h-4" />
-              <span>دانلود <bdi dir="ltr">CLAUDE.md</bdi></span>
+              <Download aria-hidden="true" className="w-3.5 h-3.5" />
+              <span>دانلود</span>
             </button>
-            <button
-              type="button"
-              onClick={() => copyToClipboard(claudeMdTemplate, 'claude_md_tpl')}
-              className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-sm font-medium text-[var(--cpai-text)] transition-colors whitespace-nowrap"
-            >
-              {copiedId === 'claude_md_tpl' ? (
-                <>
-                  <Check aria-hidden="true" className="w-4 h-4 text-[var(--cpai-success-text)]" />
-                  <span>کپی شد</span>
-                </>
-              ) : (
-                <>
-                  <Copy aria-hidden="true" className="w-4 h-4" />
-                  <span>کپی متن</span>
-                </>
-              )}
-            </button>
-          </div>
-        </div>
-
-        <pre dir="rtl" className="cpai-code-block p-4 max-h-60 overflow-y-auto whitespace-pre-wrap text-right select-text">
-          {claudeMdTemplate}
-        </pre>
+          }
+        />
       </section>
 
       {/* 2. Connection Guides: Claude Desktop + Hermes Agent + Windows/WSL Fix */}
@@ -327,12 +322,19 @@ export const ObsidianConnectWorkflowsPanel: React.FC<ObsidianConnectProps> = ({
               دسترسی مستقیم برنامه دسکتاپ کلاد به پوشه <bdi dir="ltr">D:/MIND</bdi>
             </h4>
             <p className="text-sm text-[var(--cpai-muted)] leading-relaxed">
-              در برنامه Claude Desktop وارد <code dir="ltr" className="font-mono">Settings &gt; Developer &gt; Edit Config</code> شوید و آدرس پوشه Vault خود را در{' '}
-              <code dir="ltr" className="font-mono">claude_desktop_config.json</code> قرار دهید:
+              در برنامه Claude Desktop وارد <CopyableCodeChip value="Settings > Developer > Edit Config" /> شوید و آدرس پوشه Vault خود را در{' '}
+              <CopyableCodeChip value="claude_desktop_config.json" /> قرار دهید:
             </p>
-            <pre dir="ltr" className="cpai-code-block p-3.5 overflow-x-auto text-left select-text">
-              <code>{claudeMcpConfigCode}</code>
-            </pre>
+            <CopyableCodeBox
+              code={claudeMcpConfigCode}
+              title="claude_desktop_config.json"
+              badge="JSON"
+              lang={lang}
+              dir="ltr"
+              copied={copiedId === 'mcp_cfg_code'}
+              onCopy={() => copyToClipboard(claudeMcpConfigCode, 'mcp_cfg_code')}
+              copyLabel="کپی کانفیگ"
+            />
           </div>
           <button
             type="button"
@@ -357,15 +359,22 @@ export const ObsidianConnectWorkflowsPanel: React.FC<ObsidianConnectProps> = ({
             <div className="text-sm text-[var(--cpai-muted)] space-y-2.5 leading-relaxed">
               <p>
                 <strong className="font-semibold text-[var(--cpai-text)]">روش اول (دائمی):</strong> اسکیل{' '}
-                <code dir="ltr" className="font-mono">skills/note-taking/obsidian</code> را روشن کنید و در{' '}
-                <code dir="ltr" className="font-mono">~/.hermes/.env</code> بنویسید:
+                <CopyableCodeChip value="skills/note-taking/obsidian" /> را روشن کنید و در{' '}
+                <CopyableCodeChip value="~/.hermes/.env" /> بنویسید:
               </p>
-              <pre dir="ltr" className="cpai-code-block p-3 text-left select-text">
-                <code>OBSIDIAN_VAULT_PATH=&quot;D:/MIND&quot;</code>
-              </pre>
+              <CopyableCodeBox
+                code='OBSIDIAN_VAULT_PATH="D:/MIND"'
+                title="~/.hermes/.env"
+                badge="ENV"
+                lang={lang}
+                dir="ltr"
+                copied={copiedId === 'hermes_env_code'}
+                onCopy={() => copyToClipboard('OBSIDIAN_VAULT_PATH="D:/MIND"', 'hermes_env_code')}
+                copyLabel="کپی مسیر"
+              />
               <p>
                 <strong className="font-semibold text-[var(--cpai-text)]">روش دوم (مستقیم در چت):</strong> در اولین پیام به Hermes بگویید: «والت آبسیدین من در مسیر{' '}
-                <code dir="ltr" className="font-mono">D:/MIND</code> (یا <code dir="ltr" className="font-mono">/mnt/d/MIND</code>) است؛ با اسکیل Obsidian وارد آن شو.»
+                <CopyableCodeChip value="D:/MIND" /> (یا <CopyableCodeChip value="/mnt/d/MIND" />) است؛ با اسکیل Obsidian وارد آن شو.»
               </p>
             </div>
           </div>
@@ -393,15 +402,15 @@ export const ObsidianConnectWorkflowsPanel: React.FC<ObsidianConnectProps> = ({
         <ul className="space-y-1.5 text-sm text-[var(--cpai-text)] leading-relaxed ps-4 list-disc">
           <li>
             <strong className="font-semibold">خطای بک‌اسلش ویندوز:</strong> هرگز آدرس را به صورت{' '}
-            <code dir="ltr" className="font-mono">D:\MIND</code> ننویسید؛ حتماً از اسلش معمولی{' '}
-            <code dir="ltr" className="font-mono">D:/MIND</code> یا دو بک‌اسلش <code dir="ltr" className="font-mono">D:\\MIND</code> استفاده کنید.
+            <CopyableCodeChip value="D:\MIND" /> ننویسید؛ حتماً از اسلش معمولی{' '}
+            <CopyableCodeChip value="D:/MIND" /> یا دو بک‌اسلش <CopyableCodeChip value="D:\\MIND" /> استفاده کنید.
           </li>
           <li>
             <strong className="font-semibold">مسیر درایوها در WSL:</strong> اگر Hermes را در WSL اجرا می‌کنید، درایو D به صورت{' '}
-            <code dir="ltr" className="font-mono">/mnt/d/MIND</code> نوشته می‌شود.
+            <CopyableCodeChip value="/mnt/d/MIND" /> نوشته می‌شود.
           </li>
           <li>
-            <strong className="font-semibold">نام پوشه ریشه:</strong> بدون فاصله و انگلیسی باشد (مثلاً <code dir="ltr" className="font-mono">D:/MIND</code>).
+            <strong className="font-semibold">نام پوشه ریشه:</strong> بدون فاصله و انگلیسی باشد (مثلاً <CopyableCodeChip value="D:/MIND" />).
           </li>
         </ul>
       </section>
@@ -418,41 +427,33 @@ export const ObsidianConnectWorkflowsPanel: React.FC<ObsidianConnectProps> = ({
               data-testid={`obsidian-workflow-${wf.id}`}
               className="p-4 sm:p-5 rounded-xl bg-[var(--cpai-bg)] border border-[var(--cpai-border)] flex flex-col justify-between space-y-3"
             >
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 <div className="text-xs font-semibold text-[var(--cpai-primary-strong)]">{wf.badgeFa}</div>
                 <h5 className="text-sm font-semibold text-[var(--cpai-text)]">{wf.titleFa}</h5>
                 <p className="text-xs sm:text-sm text-[var(--cpai-muted)] leading-relaxed">{wf.descriptionFa}</p>
-                <pre
+                <CopyableCodeBox
+                  code={wf.promptFa}
+                  badge="PROMPT"
+                  variant="prompt"
                   dir="rtl"
-                  className="p-3 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] font-mono text-xs text-[var(--cpai-text)] whitespace-pre-wrap leading-relaxed max-h-40 overflow-y-auto select-text text-right"
-                >
-                  {wf.promptFa}
-                </pre>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--cpai-border)]">
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(wf.promptFa, `obs_wf_${wf.id}`)}
-                  className="flex-1 min-h-[42px] px-3.5 py-2 rounded-[var(--cpai-radius)] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-xs sm:text-sm font-semibold flex items-center justify-center gap-1.5 transition-colors"
-                >
-                  {copiedId === `obs_wf_${wf.id}` ? (
-                    <Check aria-hidden="true" className="w-4 h-4" />
-                  ) : (
-                    <Copy aria-hidden="true" className="w-4 h-4" />
-                  )}
-                  <span>{copiedId === `obs_wf_${wf.id}` ? 'کپی شد' : 'کپی پرامپت'}</span>
-                </button>
-                {onLoadToSandbox && (
-                  <button
-                    type="button"
-                    onClick={() => onLoadToSandbox(wf.promptFa)}
-                    className="min-h-[42px] px-3.5 py-2 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[var(--cpai-primary-strong)] text-xs sm:text-sm font-medium flex items-center justify-center gap-1.5 transition-colors"
-                  >
-                    <Play aria-hidden="true" className="w-3.5 h-3.5" />
-                    <span>تست در سندباکس</span>
-                  </button>
-                )}
+                  lang={lang}
+                  maxHeightClass="max-h-44"
+                  copied={copiedId === `obs_wf_${wf.id}`}
+                  onCopy={() => copyToClipboard(wf.promptFa, `obs_wf_${wf.id}`)}
+                  copyLabel="کپی پرامپت"
+                  extraActions={
+                    onLoadToSandbox && (
+                      <button
+                        type="button"
+                        onClick={() => onLoadToSandbox(wf.promptFa)}
+                        className="inline-flex items-center gap-1 min-h-[34px] px-2.5 py-1 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[var(--cpai-primary-strong)] text-xs font-medium cursor-pointer transition-colors"
+                      >
+                        <Play aria-hidden="true" className="w-3 h-3" />
+                        <span>سندباکس</span>
+                      </button>
+                    )
+                  }
+                />
               </div>
             </div>
           ))}

@@ -246,13 +246,13 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
     sessionNumFa: 'جلسه ۴',
     sessionTitleFa: 'انقلاب MCP، امنیت و مغز دوم Obsidian',
     num: '۴-۱',
-    titleFa: 'پروتکل MCP؛ پایپ‌لاین اتصال داده به هارد و گیت‌هاب',
-    titleEn: 'MCP Protocol & Servers',
-    subFa: 'Filesystem · GitHub MCP · پیش‌نیازهای نصب',
-    deliverableFa: 'پیکربندی مفهومی و عملی اتصال دستیار AI به پوشه محلی یا مخزن GitHub از طریق MCP',
+    titleFa: 'پروتکل MCP و سرورهای ابری آماده (Remote MCP)',
+    titleEn: 'Cloud Remote MCP Servers',
+    subFa: 'اتصال با لینک · بدون کامند پرومپت · ۱۱ سرور ابری کلود',
+    deliverableFa: 'اتصال مستقیم کلود به سرویس‌های ابری (DeepWiki، Canva، Notion و دیتابیس) از طریق Remote URL',
     expectedOutcomesFa: [
-      'درک معماری استاندارد MCP و پایان نیاز به کپی-پیست دستی فایل‌ها در پنجره چت',
-      'شناخت سرورهای کلیدی MCP مانند Filesystem، GitHub و پایگاه داده'
+      'درک معماری Remote MCP و اتصال به ابزارهای ابری تنها از طریق لینک در بخش Connectors کلود (بدون ترمینال)',
+      'تسلط بر استفاده عملی از ۱۱ سرور ابری باز مانند DeepWiki، Context7، Canva، Supabase و Notion'
     ]
   },
   {

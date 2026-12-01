@@ -9,6 +9,7 @@ import {
   Play
 } from 'lucide-react';
 import { Language } from '../../types/cpmai';
+import { CopyableCodeBox, CopyableCodeChip } from '../learning/RichTextAndCode';
 
 export interface ReadySkillPackageItem {
   id: string;
@@ -242,17 +243,29 @@ export const AiSkillsLabPanel: React.FC<AiSkillsLabPanelProps> = ({
             </div>
 
             {/* Code Preview */}
-            <div className="space-y-1.5">
-              <div className="text-xs font-medium text-[var(--cpai-muted)]">
-                محتوای کامل فایل استاندارد <bdi dir="ltr">SKILL.md</bdi>
-              </div>
-              <pre
-                dir="ltr"
-                className="cpai-code-block p-4 overflow-x-auto max-h-72 whitespace-pre-wrap text-left select-text"
-              >
-                {activeReadySkill.skillMdContent}
-              </pre>
-            </div>
+            <CopyableCodeBox
+              code={activeReadySkill.skillMdContent}
+              title="محتوای کامل فایل استاندارد SKILL.md"
+              badge="SKILL.MD"
+              lang={lang}
+              dir="ltr"
+              maxHeightClass="max-h-72"
+              copied={copiedId === `ready_skill_${activeReadySkill.id}`}
+              onCopy={() =>
+                copyToClipboard(activeReadySkill.skillMdContent, `ready_skill_${activeReadySkill.id}`)
+              }
+              copyLabel="کپی کل فایل"
+              extraActions={
+                <button
+                  type="button"
+                  onClick={() => onDownloadSkillFile('SKILL.md', activeReadySkill.skillMdContent)}
+                  className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  <Download aria-hidden="true" className="w-3.5 h-3.5" />
+                  <span>دانلود</span>
+                </button>
+              }
+            />
 
             {/* Test 1 (Normal) vs Test 2 (Unverified Numbers Trap) */}
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 pt-2">
@@ -451,60 +464,39 @@ export const AiSkillsLabPanel: React.FC<AiSkillsLabPanelProps> = ({
             </div>
 
             <div className="lg:col-span-6 flex flex-col justify-between space-y-4">
-              <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2 text-xs text-[var(--cpai-muted)]">
-                  <span className="font-medium text-[var(--cpai-text)]">پیش‌نمایش زنده فایل تولیدشده</span>
-                  <span dir="ltr" className="font-mono text-[var(--cpai-primary-strong)] truncate">
-                    {customName.trim() || 'custom-skill'}/SKILL.md
-                  </span>
-                </div>
-                <pre
-                  dir="ltr"
-                  className="cpai-code-block p-4 overflow-y-auto h-[340px] whitespace-pre-wrap text-left select-text"
-                >
-                  {generatedCustomSkillMd}
-                </pre>
-              </div>
-
-              <div className="flex flex-wrap items-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => onDownloadSkillFile('SKILL.md', generatedCustomSkillMd)}
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-[var(--cpai-radius)] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-sm font-semibold transition-colors flex-1 whitespace-nowrap"
-                >
-                  <Download aria-hidden="true" className="w-4 h-4" />
-                  <span>دانلود مستقیم <bdi dir="ltr">SKILL.md</bdi></span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(generatedCustomSkillMd, 'custom_generated_skill_md')}
-                  className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[var(--cpai-text)] text-sm font-medium transition-colors flex-1 whitespace-nowrap"
-                >
-                  {copiedId === 'custom_generated_skill_md' ? (
-                    <>
-                      <Check aria-hidden="true" className="w-4 h-4 text-[var(--cpai-success-text)]" />
-                      <span>کپی شد</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy aria-hidden="true" className="w-4 h-4" />
-                      <span>کپی کد</span>
-                    </>
-                  )}
-                </button>
-
-                {onLoadToSandbox && (
-                  <button
-                    type="button"
-                    onClick={() => onLoadToSandbox(generatedCustomSkillMd)}
-                    className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-bg)] hover:border-[var(--cpai-primary)] text-[var(--cpai-primary-strong)] text-sm font-medium transition-colors w-full sm:w-auto whitespace-nowrap"
-                  >
-                    <Play aria-hidden="true" className="w-4 h-4" />
-                    <span>ارسال به سندباکس</span>
-                  </button>
-                )}
-              </div>
+              <CopyableCodeBox
+                code={generatedCustomSkillMd}
+                title={`پیش‌نمایش زنده: ${customName.trim() || 'custom-skill'}/SKILL.md`}
+                badge="SKILL.MD"
+                lang={lang}
+                dir="ltr"
+                maxHeightClass="h-[340px]"
+                copied={copiedId === 'custom_generated_skill_md'}
+                onCopy={() => copyToClipboard(generatedCustomSkillMd, 'custom_generated_skill_md')}
+                copyLabel="کپی کد"
+                extraActions={
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => onDownloadSkillFile('SKILL.md', generatedCustomSkillMd)}
+                      className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-xs font-semibold transition-colors cursor-pointer"
+                    >
+                      <Download aria-hidden="true" className="w-3.5 h-3.5" />
+                      <span>دانلود</span>
+                    </button>
+                    {onLoadToSandbox && (
+                      <button
+                        type="button"
+                        onClick={() => onLoadToSandbox(generatedCustomSkillMd)}
+                        className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[var(--cpai-primary-strong)] text-xs font-medium transition-colors cursor-pointer"
+                      >
+                        <Play aria-hidden="true" className="w-3 h-3" />
+                        <span>سندباکس</span>
+                      </button>
+                    )}
+                  </>
+                }
+              />
             </div>
           </div>
         </div>
@@ -519,15 +511,15 @@ export const AiSkillsLabPanel: React.FC<AiSkillsLabPanelProps> = ({
             </h4>
             <p className="text-sm text-[var(--cpai-muted)] leading-relaxed">
               هر اسکیل یک پوشه ساده است که قلب تپنده آن فایلی دقیقاً با نام{' '}
-              <code dir="ltr" className="font-mono text-[var(--cpai-primary-strong)]">SKILL.md</code> است:
+              <CopyableCodeChip value="SKILL.md" /> است:
             </p>
             <ol className="space-y-3 text-sm leading-[1.75] text-[var(--cpai-text)]">
               <li className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-primary-soft)] border border-[var(--cpai-primary)]/40">
                 <strong className="font-semibold block mb-0.5">
                   ۱. شناسنامه و شرط فعال‌سازی (<bdi dir="ltr">YAML Frontmatter</bdi>)
                 </strong>
-                شامل <code dir="ltr" className="font-mono">name</code> و{' '}
-                <code dir="ltr" className="font-mono">description</code>. مدل در شروع چت فقط این دو خط را می‌بیند تا هوشمندانه تصمیم به فراخوانی بگیرد.
+                شامل <CopyableCodeChip value="name" /> و{' '}
+                <CopyableCodeChip value="description" />. مدل در شروع چت فقط این دو خط را می‌بیند تا هوشمندانه تصمیم به فراخوانی بگیرد.
               </li>
               <li className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-bg)] border border-[var(--cpai-border)]">
                 <strong className="font-semibold block mb-0.5">
@@ -568,58 +560,43 @@ export const AiSkillsLabPanel: React.FC<AiSkillsLabPanelProps> = ({
               </div>
               <p className="text-sm text-[var(--cpai-muted)] leading-relaxed">
                 پرامپت زیر را کپی کنید، شرح کار تکراری‌تان را جایگزین کنید و به مدل بدهید تا فایل کامل{' '}
-                <code dir="ltr" className="font-mono">SKILL.md</code> را برایتان بسازد:
+                <CopyableCodeChip value="SKILL.md" /> را برایتان بسازد:
               </p>
-              <pre
+              <CopyableCodeBox
+                code={metaSkillBuilderPrompt}
+                title="پرامپت سازنده خودکار اسکیل (Meta-Skill)"
+                badge="PROMPT"
+                variant="prompt"
                 dir="rtl"
-                className="cpai-code-block p-4 max-h-60 overflow-y-auto whitespace-pre-wrap text-right select-text"
-              >
-                {metaSkillBuilderPrompt}
-              </pre>
+                lang={lang}
+                maxHeightClass="max-h-60"
+                copied={copiedId === 'meta_skill_builder_prompt'}
+                onCopy={() => copyToClipboard(metaSkillBuilderPrompt, 'meta_skill_builder_prompt')}
+                copyLabel="کپی پرامپت متا"
+                extraActions={
+                  onLoadToSandbox && (
+                    <button
+                      type="button"
+                      onClick={() => onLoadToSandbox(metaSkillBuilderPrompt)}
+                      className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[var(--cpai-primary-strong)] text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      <Play aria-hidden="true" className="w-3 h-3" />
+                      <span>سندباکس</span>
+                    </button>
+                  )
+                }
+              />
             </div>
 
-            <div className="space-y-3 pt-2 border-t border-[var(--cpai-border)]">
-              <div className="flex items-center gap-2.5 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(metaSkillBuilderPrompt, 'meta_skill_builder_prompt')}
-                  className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-[var(--cpai-radius)] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-sm font-semibold transition-colors whitespace-nowrap"
-                >
-                  {copiedId === 'meta_skill_builder_prompt' ? (
-                    <>
-                      <Check aria-hidden="true" className="w-4 h-4" />
-                      <span>کپی شد</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy aria-hidden="true" className="w-4 h-4" />
-                      <span>کپی پرامپت متا</span>
-                    </>
-                  )}
-                </button>
-
-                {onLoadToSandbox && (
-                  <button
-                    type="button"
-                    onClick={() => onLoadToSandbox(metaSkillBuilderPrompt)}
-                    className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[var(--cpai-primary-strong)] text-sm font-medium transition-colors whitespace-nowrap"
-                  >
-                    <Play aria-hidden="true" className="w-4 h-4" />
-                    <span>ارسال به سندباکس</span>
-                  </button>
-                )}
+            <div className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-bg)] border border-[var(--cpai-border)] text-xs sm:text-sm text-[var(--cpai-text)] space-y-1.5 leading-relaxed">
+              <div className="font-semibold text-[var(--cpai-primary-strong)]">مسیر نصب در ابزارها:</div>
+              <div>
+                • <bdi dir="ltr">Claude:</bdi> <CopyableCodeChip value="Settings > Capabilities > Skills" /> یا پوشه{' '}
+                <CopyableCodeChip value=".claude/skills/" />
               </div>
-
-              <div className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-bg)] border border-[var(--cpai-border)] text-xs sm:text-sm text-[var(--cpai-text)] space-y-1 leading-relaxed">
-                <div className="font-semibold text-[var(--cpai-primary-strong)]">مسیر نصب در ابزارها:</div>
-                <div>
-                  • <bdi dir="ltr">Claude:</bdi> <bdi dir="ltr">Settings &gt; Capabilities &gt; Skills</bdi> یا پوشه{' '}
-                  <code dir="ltr" className="font-mono">.claude/skills/</code>
-                </div>
-                <div>
-                  • <bdi dir="ltr">ChatGPT / Gemini:</bdi> آپلود در <bdi dir="ltr">Project Files</bdi> یا{' '}
-                  <bdi dir="ltr">Gem Knowledge</bdi>
-                </div>
+              <div>
+                • <bdi dir="ltr">ChatGPT / Gemini:</bdi> آپلود در <CopyableCodeChip value="Project Files" /> یا{' '}
+                <CopyableCodeChip value="Gem Knowledge" />
               </div>
             </div>
           </div>

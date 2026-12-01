@@ -28,6 +28,7 @@ import { Language } from '../../types/cpmai';
 import { IndustryTrackId } from '../../types/industryTrack';
 import { EngineeringDataset } from '../../data/engineering_sample_datasets';
 import { PayaHoldingArtifactSimulator } from '../PayaHoldingArtifactSimulator';
+import { CopyableCodeBox } from '../learning/RichTextAndCode';
 import { FocusedModuleDeck, FocusedModuleDeckStep } from '../learning/FocusedModuleDeck';
 import { DiagramWrapper, RctoFrameworkDiagram } from '../visuals/EngineeringVisualDiagrams';
 
@@ -242,19 +243,27 @@ export const Session2PromptDefinitionModule: React.FC<Session2PromptDefinitionPr
               : 'Before jumping to the 4-pillar formula in 2-2, try this structured prompt directly in the sandbox:'}
           </p>
 
-          <pre className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] text-xs sm:text-sm font-sans whitespace-pre-wrap leading-relaxed border border-[var(--cpai-border)]">
-            {samplePrompt}
-          </pre>
+          <CopyableCodeBox
+            code={samplePrompt}
+            title={isFa ? 'نمونه پرامپت ساختاریافته' : 'Structured Prompt Sample'}
+            badge="PROMPT"
+            variant="prompt"
+            dir={isFa ? 'rtl' : 'ltr'}
+            lang={lang}
+            copyLabel={isFa ? 'کپی پرامپت' : 'Copy'}
+            extraActions={
+              <button
+                type="button"
+                onClick={() => loadPromptToSandbox(samplePrompt)}
+                className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:bg-[var(--cpai-surface-subtle)] text-xs font-semibold text-[var(--cpai-primary)] transition-colors cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>{isFa ? 'تست در سندباکس' : 'Sandbox'}</span>
+              </button>
+            }
+          />
 
-          <div className="flex flex-wrap items-center gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => loadPromptToSandbox(samplePrompt)}
-              className="px-4 py-2.5 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:bg-[var(--cpai-surface-subtle)] text-xs sm:text-sm font-semibold text-[var(--cpai-text)] inline-flex items-center gap-2 transition-colors cursor-pointer"
-            >
-              <Play className="w-4 h-4 text-[var(--cpai-primary)]" />
-              <span>{isFa ? 'تست نمونه پرامپت در سندباکس' : 'Try Sample in Sandbox'}</span>
-            </button>
+          <div className="flex flex-wrap items-center justify-end pt-1">
             <button
               type="button"
               onClick={onGoToRcto}
@@ -879,42 +888,29 @@ export const Session2PromptLibraryModule: React.FC<Session2PromptLibraryProps> =
             </div>
           </div>
 
-          <pre className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] text-xs sm:text-sm font-sans whitespace-pre-wrap leading-relaxed border border-[var(--cpai-border)] max-h-80 overflow-y-auto select-all">
-            {activePromptText}
-          </pre>
-
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-            <button
-              type="button"
-              onClick={() => loadPromptToSandbox(activePromptText)}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:bg-[var(--cpai-surface-subtle)] text-xs sm:text-sm font-semibold text-[var(--cpai-primary)] transition-colors cursor-pointer"
-            >
-              <Play className="w-3.5 h-3.5" />
-              <span>{isFa ? 'بارگذاری در کارگاه تست' : 'Load to Sandbox'}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => copyToClipboard(activePromptText, item.id)}
-              className={`inline-flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-colors cursor-pointer ${
-                isCopied
-                  ? 'bg-[var(--cpai-success-bg)] text-[var(--cpai-success-text)] border border-[var(--cpai-success-border)]'
-                  : 'bg-[var(--cpai-primary)] text-white dark:text-[#0F171A] hover:opacity-95'
-              }`}
-            >
-              {isCopied ? (
-                <>
-                  <Check className="w-4 h-4" />
-                  <span>{isFa ? 'کپی شد!' : 'Copied!'}</span>
-                </>
-              ) : (
-                <>
-                  <Copy className="w-4 h-4" />
-                  <span>{isFa ? 'کپی پرامپت' : 'Copy Prompt'}</span>
-                </>
-              )}
-            </button>
-          </div>
+          <CopyableCodeBox
+            code={activePromptText}
+            title={isFa ? item.titleFa : item.titleEn}
+            badge="PROMPT"
+            variant="prompt"
+            dir={isFa ? 'rtl' : 'ltr'}
+            lang={lang}
+            maxHeightClass="max-h-80"
+            copied={isCopied}
+            onCopy={() => copyToClipboard(activePromptText, item.id)}
+            copyLabel={isFa ? 'کپی پرامپت' : 'Copy Prompt'}
+            copiedLabel={isFa ? 'کپی شد!' : 'Copied!'}
+            extraActions={
+              <button
+                type="button"
+                onClick={() => loadPromptToSandbox(activePromptText)}
+                className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:bg-[var(--cpai-surface-subtle)] text-xs font-semibold text-[var(--cpai-primary)] transition-colors cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>{isFa ? 'بارگذاری در کارگاه تست' : 'Load to Sandbox'}</span>
+              </button>
+            }
+          />
         </div>
       )
     };

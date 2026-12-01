@@ -1,7 +1,8 @@
 import React from 'react';
-import { Check, Copy, Play } from 'lucide-react';
+import { Play } from 'lucide-react';
 import { Language } from '../../types/cpmai';
 import { FocusedModuleDeck, FocusedModuleDeckStep } from '../learning/FocusedModuleDeck';
+import { CopyableCodeBox, CopyableCodeChip } from '../learning/RichTextAndCode';
 
 interface Session5OrchestrationModuleProps {
   lang: Language;
@@ -92,7 +93,7 @@ export const Session5OrchestrationModule: React.FC<Session5OrchestrationModulePr
           <p>
             {isFa ? (
               <>
-                بر اساس اسکیل کنترل پروژه شما (<code dir="ltr" className="px-1.5 py-0.5 rounded bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] font-mono text-sm">SKILL.md</code>)، مدل تاخیرات، گلوگاه‌ها و اعداد مشکوک یا بدون منبع را استخراج و ممیزی می‌کند.
+                بر اساس اسکیل کنترل پروژه شما (<CopyableCodeChip value="SKILL.md" />)، مدل تاخیرات، گلوگاه‌ها و اعداد مشکوک یا بدون منبع را استخراج و ممیزی می‌کند.
               </>
             ) : (
               'Using your project controls SKILL.md, the model systematically extracts delays, bottlenecks, and unverified numbers.'
@@ -159,45 +160,28 @@ export const Session5OrchestrationModule: React.FC<Session5OrchestrationModulePr
               : 'Copy or load this master orchestration prompt into the Sandbox to execute all 5 stages seamlessly:'}
           </p>
 
-          <div className="rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] overflow-hidden">
-            <div className="px-4 py-2.5 bg-[var(--cpai-surface-subtle)] border-b border-[var(--cpai-border)] flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-[var(--cpai-text)]">
-                {isFa ? 'پرامپت جامع ارکستراسیون پایان دوره' : 'Capstone Master Orchestration Prompt'}
-              </span>
-              <div className="flex items-center gap-2 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => onLoadToSandbox(orchestrationPrompt)}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3 py-1.5 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-xs font-medium text-[var(--cpai-primary-strong)] hover:border-[var(--cpai-primary)] transition-colors cursor-pointer"
-                >
-                  <Play className="w-3.5 h-3.5" />
-                  <span>{isFa ? 'ارسال به سندباکس' : 'Load to Sandbox'}</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(orchestrationPrompt, 's5_orchestration_prompt')}
-                  className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-lg bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-xs font-semibold transition-colors cursor-pointer"
-                >
-                  {isCopied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>
-                    {isCopied
-                      ? isFa
-                        ? 'پرامپت ارکستراسیون کپی شد!'
-                        : 'Copied!'
-                      : isFa
-                      ? 'کپی پرامپت جامع ارکستراسیون'
-                      : 'Copy Master Prompt'}
-                  </span>
-                </button>
-              </div>
-            </div>
-            <pre
-              dir="rtl"
-              className="p-4 bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] font-mono text-xs leading-relaxed whitespace-pre-wrap text-right overflow-x-auto"
-            >
-              {orchestrationPrompt}
-            </pre>
-          </div>
+          <CopyableCodeBox
+            code={orchestrationPrompt}
+            title={isFa ? 'پرامپت جامع ارکستراسیون پایان دوره' : 'Capstone Master Orchestration Prompt'}
+            badge="PROMPT"
+            variant="prompt"
+            dir="rtl"
+            lang={lang}
+            copied={isCopied}
+            onCopy={() => copyToClipboard(orchestrationPrompt, 's5_orchestration_prompt')}
+            copyLabel={isFa ? 'کپی پرامپت جامع ارکستراسیون' : 'Copy Master Prompt'}
+            copiedLabel={isFa ? 'پرامپت ارکستراسیون کپی شد!' : 'Copied!'}
+            extraActions={
+              <button
+                type="button"
+                onClick={() => onLoadToSandbox(orchestrationPrompt)}
+                className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-xs font-medium text-[var(--cpai-primary-strong)] hover:border-[var(--cpai-primary)] transition-colors cursor-pointer"
+              >
+                <Play className="w-3.5 h-3.5" />
+                <span>{isFa ? 'ارسال به سندباکس' : 'Load to Sandbox'}</span>
+              </button>
+            }
+          />
         </div>
       ),
       takeaway: isFa
@@ -308,12 +292,7 @@ export const Session5VibeCodingModule: React.FC<Session5VibeCodingModuleProps> =
             {isFa ? (
               <>
                 مهارت‌های استانداردی که نوشتید، در پوشه{' '}
-                <code
-                  dir="ltr"
-                  className="px-1.5 py-0.5 rounded bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] font-mono text-sm"
-                >
-                  .claude/skills/
-                </code>{' '}
+                <CopyableCodeChip value=".claude/skills/" />{' '}
                 پروژه قرار می‌گیرند تا ایجنت کدنویس دقیقاً طبق استاندارد سازمانی، زبان طراحی و قوانین امنیتی شما کد بزند.
               </>
             ) : (

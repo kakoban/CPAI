@@ -9,7 +9,7 @@ export interface McpLessonStep {
   codeOrConfigSnippet?: {
     titleFa: string;
     code: string;
-    language: 'python' | 'bash' | 'json';
+    language: 'python' | 'bash' | 'json' | 'text' | 'url';
   };
 }
 
@@ -19,356 +19,580 @@ export interface McpTroubleshootingItem {
   solutionFa: string;
 }
 
+export type RemoteMcpCategory = 'instant' | 'design' | 'dev' | 'ops';
+
+export interface RemoteMcpUrlEntry {
+  label: string;
+  url: string;
+}
+
+export interface RemoteMcpPromptVariant {
+  id: string;
+  tabLabelFa: string;
+  promptFa: string;
+}
+
+export interface RemoteMcpServerCard {
+  id: string;
+  icon: string;
+  name: string;
+  titleFa: string;
+  subtitleFa: string;
+  categories: RemoteMcpCategory[];
+  authType: 'free_no_login' | 'oauth' | 'test_mode';
+  authBadgeFa: string;
+  whyFa: string;
+  urls: RemoteMcpUrlEntry[];
+  prompts: RemoteMcpPromptVariant[];
+  featured?: boolean;
+}
+
+export const REMOTE_MCP_SERVERS: RemoteMcpServerCard[] = [
+  {
+    id: 'deepwiki',
+    icon: '🧠',
+    name: 'DeepWiki',
+    titleFa: 'DeepWiki',
+    subtitleFa: 'تحلیل زنده معماری هر ریپازیتوری گیت‌هاب',
+    categories: ['instant', 'dev'],
+    authType: 'free_no_login',
+    authBadgeFa: 'رایگان • بدون لاگین',
+    whyFa:
+      'بدون نیاز به ساخت اکانت، کلود ساختار کامل پروژه‌های متن‌باز گیت‌هاب را مستقیم می‌خواند و معماری، پوشه‌بندی و نمودار جریان داده آن‌ها را استخراج می‌کند.',
+    urls: [{ label: 'Remote URL', url: 'https://mcp.deepwiki.com/mcp' }],
+    prompts: [
+      {
+        id: 'deepwiki-1',
+        tabLabelFa: 'پرامپت تمرینی',
+        promptFa: `با استفاده از ابزار DeepWiki، ریپازیتوری رسمی پروژه n8n (یا Three.js) را در گیت‌هاب بررسی کن.
+معماری کلی پروژه، مهم‌ترین پوشه‌ها و نحوه جریان داده در آن را به زبان ساده توضیح بده و در نهایت یک نمودار Mermaid از ساختار اصلی آن رسم کن.`
+      }
+    ]
+  },
+  {
+    id: 'context7',
+    icon: '📚',
+    name: 'Context7',
+    titleFa: 'Context7',
+    subtitleFa: 'دسترسی به مستندات زنده و به‌روز برنامه‌نویسی',
+    categories: ['instant', 'dev'],
+    authType: 'free_no_login',
+    authBadgeFa: 'رایگان • بدون لاگین',
+    whyFa:
+      'مشکل قدیمی بودن دانش مدل‌های هوش مصنوعی را حل می‌کند؛ آخرین نسخه مستندات رسمی هر کتابخانه و فریم‌ورک را در لحظه در اختیار کلود قرار می‌دهد.',
+    urls: [{ label: 'Remote URL', url: 'https://mcp.context7.com/mcp' }],
+    prompts: [
+      {
+        id: 'context7-1',
+        tabLabelFa: 'پرامپت تمرینی',
+        promptFa: `با استفاده از Context7، آخرین مستندات رسمی کتابخانه Next.js (یا Three.js) را بخوان و بر اساس جدیدترین API آن، یک کامپوننت ساده و بدون خطا بنویس و توضیح بده چه تغییری نسبت به نسخه‌های قدیمی‌تر کرده است.`
+      }
+    ]
+  },
+  {
+    id: 'canva',
+    icon: '🎨',
+    name: 'Canva',
+    titleFa: 'Canva — طراحی گرافیکی و اسلایدسازی زنده',
+    subtitleFa: 'تولید مستقیم اسلاید، پوستر، پیچ‌دک و پکیج کامل گرافیکی در اکانت شما',
+    categories: ['design'],
+    authType: 'oauth',
+    authBadgeFa: 'OAuth (اکانت Canva)',
+    whyFa:
+      'با یک دستور متنی، کلود همزمان چند خروجی گرافیکی هماهنگ (اسلاید، پوستر، بنر) داخل اکانت Canva می‌سازد و لینک مستقیم ویرایش آن‌ها را در اختیارتان می‌گذارد.',
+    featured: true,
+    urls: [{ label: 'Remote URL', url: 'https://mcp.canva.com/mcp' }],
+    prompts: [
+      {
+        id: 'canva-0',
+        tabLabelFa: '۱. پکیج کامل رویداد (۳ خروجی)',
+        promptFa: `با استفاده از ابزار Canva، یک ستاپ بصری کامل و هماهنگ برای یک رویداد تخصصی با عنوان «آینده مهندسی و مدیریت پروژه با ایجنت‌های هوش مصنوعی» طراحی کن.
+تم رنگی: سرمه‌ای تیره، فیروزه‌ای نئونی (Cyan) و نارنجی ملایم، با سبک مینیمال و مدرن (Tech & Futuristic).
+این ۳ خروجی را برایم بساز و لینک مستقیم ویرایش هرکدام در Canva را بده:
+۱. اسلاید کاور ارائه (Presentation 16:9): شامل عنوان اصلی، زیرعنوان «از چت‌بات تا سیستم‌های خودکار» و جایگاه نام مدرس.
+۲. پوستر معرفی برای لینکدین (Square Post): با ۳ بولت‌پوینت کلیدی (اتوماسیون، اتصال MCP، داشبوردهای هوشمند) و دکمه Call to Action.
+۳. بنر افقی (Banner): مناسب برای هدر کانال تلگرام یا صفحه ثبت‌نام رویداد.`
+      },
+      {
+        id: 'canva-1',
+        tabLabelFa: '۲. پیچ‌دک استارتاپ ۵ اسلایدی',
+        promptFa: `می‌خواهیم همین الان یک استارتاپ خیالی به اسم NexaBuild (دستیار هوشمند مدیریت پروژه‌های عمرانی و صنعتی) راه‌اندازی کنیم.
+مستقیم به Canva وصل شو و یک ارائه (Presentation) ۵ اسلایدی حرفه‌ای با طراحی تمیز، مدرن و داده‌محور بساز:
+- اسلاید ۱: کاور با شعار «ساخت‌وساز هوشمند، تصمیم‌گیری در لحظه»
+- اسلاید ۲: صورت مسئله (چالش‌های تاخیر و هزینه‌های پنهان در پروژه‌ها)
+- اسلاید ۳: راه‌حل ما (داشبورد زنده + ایجنت تحلیلگر)
+- اسلاید ۴: مدل درآمدی (اشتراک ماهانه B2B)
+- اسلاید ۵: دعوت به سرمایه‌گذاری و اطلاعات تماس.
+در پایان لینک مستقیم طرح ساخته‌شده در Canva را نمایش بده.`
+      },
+      {
+        id: 'canva-2',
+        tabLabelFa: '۳. ویرایش و تغییر فرمت (A4 روشن)',
+        promptFa: `عالی شد! حالا همین طرحی که در Canva ساختی را به یک نسخه چاپی (پوستر A4) با تم روشن (Light Mode) تبدیل کن و عنوانش را به «ورکشاپ عملی MCP» تغییر بده و لینک مستقیم ویرایش آن را بده.`
+      }
+    ]
+  },
+  {
+    id: 'supabase_neon',
+    icon: '🗄️',
+    name: 'Supabase و Neon',
+    titleFa: 'Supabase و Neon',
+    subtitleFa: 'ساخت و مدیریت دیتابیس PostgreSQL با زبان طبیعی',
+    categories: ['dev'],
+    authType: 'oauth',
+    authBadgeFa: 'OAuth',
+    whyFa:
+      'بدون نیاز به نوشتن دستی SQL یا اجرای ابزار محلی، کلود مستقیم به دیتابیس ابری PostgreSQL شما وصل می‌شود، جدول می‌سازد، عملیات CRUD انجام می‌دهد و گزارش می‌گیرد.',
+    urls: [
+      { label: 'Supabase URL', url: 'https://mcp.supabase.com/mcp' },
+      { label: 'Neon URL (جایگزین)', url: 'https://mcp.neon.tech/mcp' }
+    ],
+    prompts: [
+      {
+        id: 'supabase-1',
+        tabLabelFa: 'پرامپت تمرینی',
+        promptFa: `به Supabase (یا Neon) وصل شو و در پروژه من یک جدول جدید به اسم projects_tasks با ستون‌های عنوان، مسئول، درصد پیشرفت و وضعیت بساز.
+بعد ۵ ردیف داده تستی واقعی داخلش درج کن و در نهایت با یک کوئری گزارش بده چند درصد تسک‌ها تکمیل شده‌اند.`
+      }
+    ]
+  },
+  {
+    id: 'huggingface',
+    icon: '🤗',
+    name: 'Hugging Face',
+    titleFa: 'Hugging Face',
+    subtitleFa: 'دسترسی زنده به مدل‌های متن‌باز، دیتاست‌ها و Spaces',
+    categories: ['dev'],
+    authType: 'oauth',
+    authBadgeFa: 'OAuth (اکانت رایگان)',
+    whyFa:
+      'کلود مستقیم به بزرگ‌ترین مخزن مدل‌های هوش مصنوعی متن‌باز وصل می‌شود، مدل‌ها و دیتاست‌های جدید را جستجو و مقایسه می‌کند و حتی اپلیکیشن‌های Spaces را بررسی می‌کند.',
+    urls: [{ label: 'Remote URL', url: 'https://huggingface.co/mcp' }],
+    prompts: [
+      {
+        id: 'hf-1',
+        tabLabelFa: 'پرامپت تمرینی',
+        promptFa: `از طریق ابزار Hugging Face، سه تا از ترندترین مدل‌های متن‌باز (Open Source) این هفته برای کدنویسی یا کار با زبان فارسی را پیدا کن.
+تعداد دانلود، حجم پارامتر و لایسنس‌شان را در یک جدول مقایسه کن و بگو کدام‌یک برای اجرا روی لپ‌تاپ شخصی سبک‌تر است.`
+      }
+    ]
+  },
+  {
+    id: 'notion',
+    icon: '📝',
+    name: 'Notion',
+    titleFa: 'Notion',
+    subtitleFa: 'تبدیل متن‌های پراکنده به مستندات و دیتابیس ساختاریافته',
+    categories: ['ops'],
+    authType: 'oauth',
+    authBadgeFa: 'OAuth',
+    whyFa:
+      'یادداشت‌ها، صورت‌جلسه‌ها و ایده‌های خام را مستقیماً به صفحات مرتب، چک‌لیست‌ها و رکوردهای دیتابیس داخل ورک‌اسپیس Notion شما تبدیل می‌کند.',
+    urls: [{ label: 'Remote URL', url: 'https://mcp.notion.com/mcp' }],
+    prompts: [
+      {
+        id: 'notion-1',
+        tabLabelFa: 'پرامپت تمرینی',
+        promptFa: `با استفاده از ابزار Notion، یک صفحه جدید به نام «برنامه اجرایی پروژه هوش مصنوعی» بساز.
+داخلش یک چک‌لیست ۵ مرحله‌ای برای راه‌اندازی یک پروژه (از تعریف مسئله تا استقرار) با اولویت‌بندی و ددلاین پیشنهادی ایجاد کن و لینک صفحه را بده.`
+      }
+    ]
+  },
+  {
+    id: 'apify',
+    icon: '🕷️',
+    name: 'Apify',
+    titleFa: 'Apify',
+    subtitleFa: 'وب‌اسکرپینگ و استخراج دیتای زنده از اینترنت',
+    categories: ['ops'],
+    authType: 'oauth',
+    authBadgeFa: 'OAuth / API Key',
+    whyFa:
+      'امکان جمع‌آوری خودکار اطلاعات زنده از وب‌سایت‌ها، قیمت محصولات و داده‌های عمومی اینترنت را برای تحقیق بازار و تحلیل داده فراهم می‌کند.',
+    urls: [{ label: 'Remote URL', url: 'https://mcp.apify.com' }],
+    prompts: [
+      {
+        id: 'apify-1',
+        tabLabelFa: 'پرامپت تمرینی',
+        promptFa: `با استفاده از ابزار Apify، اطلاعات ۵ ابزار برتر هوش مصنوعی در حوزه مدیریت پروژه را از وب استخراج کن و خروجی را در یک جدول مقایسه‌ای شامل قیمت، قابلیت کلیدی و لینک وب‌سایت مرتب کن.`
+      }
+    ]
+  },
+  {
+    id: 'figma',
+    icon: '📐',
+    name: 'Figma',
+    titleFa: 'Figma',
+    subtitleFa: 'تبدیل مستقیم لایه‌های طراحی UI به کد دقیق',
+    categories: ['design', 'dev'],
+    authType: 'oauth',
+    authBadgeFa: 'OAuth',
+    whyFa:
+      'به‌جای استفاده از اسکرین‌شات، کلود مستقیم کد رنگ‌ها، تایپوگرافی، لایه‌ها و فاصله‌های دقیق فایل فیگما را می‌خواند و کد رابط کاربری تمیز تولید می‌کند.',
+    urls: [{ label: 'Remote URL', url: 'https://mcp.figma.com/mcp' }],
+    prompts: [
+      {
+        id: 'figma-1',
+        tabLabelFa: 'پرامپت تمرینی',
+        promptFa: `از طریق ابزار Figma این لینک فریم را بخوان: [لینک یک فریم فیگما را اینجا بگذارید].
+تمام رنگ‌ها، فونت‌ها و چیدمانش را استخراج کن و دقیقاً همین صفحه را با HTML و Tailwind CSS در یک فایل آماده اجرا بازسازی کن.`
+      }
+    ]
+  },
+  {
+    id: 'github',
+    icon: '🐙',
+    name: 'GitHub (رسمی)',
+    titleFa: 'GitHub (رسمی)',
+    subtitleFa: 'مدیریت Issueها، ریویو کد و کنترل ریپازیتوری',
+    categories: ['dev'],
+    authType: 'oauth',
+    authBadgeFa: 'OAuth',
+    whyFa:
+      'اتصال مستقیم ابری به ریپازیتوری‌های گیت‌هاب برای بررسی باگ‌ها، مدیریت Issueها، ریویو کردن Pull Requestها و تحلیل تاریخچه تغییرات کد بدون تنظیم توکن دستی.',
+    urls: [{ label: 'Remote URL', url: 'https://api.githubcopilot.com/mcp/' }],
+    prompts: [
+      {
+        id: 'github-1',
+        tabLabelFa: 'پرامپت تمرینی',
+        promptFa: `به GitHub من وصل شو، لیست آخرین ریپازیتوری‌ها و Issueهای باز را بررسی کن و برای مهم‌ترین باگ یا تسک باز، یک برنامه حل مسئله گام‌به‌گام پیشنهاد بده.`
+      }
+    ]
+  },
+  {
+    id: 'pm_tools',
+    icon: '📋',
+    name: 'Linear / Asana / Atlassian',
+    titleFa: 'Linear / Asana / Atlassian',
+    subtitleFa: 'مدیریت اسپرینت، ساخت تیکت و گزارش پیشرفت تیم',
+    categories: ['ops'],
+    authType: 'oauth',
+    authBadgeFa: 'OAuth',
+    whyFa:
+      'ساخت تیکت، اولویت‌بندی کارها، تخصیص تسک به اعضای تیم و گرفتن گزارش وضعیت اسپرینت از ابزارهای مدیریت پروژه تنها با دستور متنی.',
+    urls: [
+      { label: 'Linear', url: 'https://mcp.linear.app/mcp' },
+      { label: 'Asana', url: 'https://mcp.asana.com/sse' },
+      { label: 'Atlassian (Jira & Confluence)', url: 'https://mcp.atlassian.com/v1/sse' }
+    ],
+    prompts: [
+      {
+        id: 'pm-1',
+        tabLabelFa: 'پرامپت تمرینی',
+        promptFa: `با استفاده از ابزار مدیریت پروژه (Linear / Asana / Jira)، ۳ تسک جدید برای «راه‌اندازی داشبورد گزارش‌دهی پروژه» با اولویت بالا، متوسط و پایین بساز و خلاصه وضعیت کل تسک‌های باز تیم را گزارش بده.`
+      }
+    ]
+  },
+  {
+    id: 'stripe',
+    icon: '💳',
+    name: 'Stripe',
+    titleFa: 'Stripe',
+    subtitleFa: 'تعریف محصول، صدور فاکتور و ساخت لینک پرداخت',
+    categories: ['ops'],
+    authType: 'test_mode',
+    authBadgeFa: 'حالت تست (رایگان)',
+    whyFa:
+      'خودکارسازی فرآیندهای فروش و مالی؛ تعریف محصول، صدور فاکتور و ساخت لینک پرداخت در محیط امن Test Mode بدون نیاز به تراکنش واقعی.',
+    urls: [{ label: 'Remote URL', url: 'https://mcp.stripe.com' }],
+    prompts: [
+      {
+        id: 'stripe-1',
+        tabLabelFa: 'پرامپت تمرینی',
+        promptFa: `با استفاده از ابزار Stripe (در حالت Test Mode)، یک محصول جدید به نام «ورکشاپ عملی هوش مصنوعی» با قیمت ۴۹ دلار تعریف کن و یک لینک پرداخت (Payment Link) واقعی برایم بساز تا همین الان تستش کنم.`
+      }
+    ]
+  }
+];
+
 export const MCP_MASTERCLASS_STEPS: McpLessonStep[] = [
   {
     stepNumber: 'فصل ۰۱',
     keyHint: 'M1',
-    badgeFa: 'مفهوم پایه (USB-C هوش مصنوعی)',
-    titleFa: 'MCP دقیقاً چیست؟ (به زبان ساده: پورت USB-C دنیای هوش مصنوعی)',
-    titleEn: 'What Exactly Is MCP? The USB-C Port of the AI World',
+    badgeFa: 'مفهوم پایه (USB-C ابری)',
+    titleFa: 'Remote MCP دقیقاً چیست؟ (اتصال ابری بدون نصب و بدون کامند پرومپت)',
+    titleEn: 'What Is Remote MCP? Cloud USB-C Connections With Zero Setup',
     deepDiveFa: [
-      'کلمه MCP مخفف Model Context Protocol (پروتکل زمینه مدل) است؛ یک استاندارد متن‌باز و جهانی که توسط شرکت Anthropic معرفی شد و اکنون در Claude، Cursor، ChatGPT، VS Code و ایجنت‌های مدرن پشتیبانی می‌شود.',
-      'بهترین تشبیه برای درک MCP، کابل «USB-C» است: یادتان هست قدیم‌ها هر گوشی، دوربین و لپ‌تاپی کابل شارژ و پورت مخصوص خودش را داشت و هیچ‌کدام به هم نمی‌خوردند؟ بعد USB-C آمد و یک استاندارد واحد برای اتصال همه دستگاه‌ها شد.',
-      'در دنیای هوش مصنوعی هم دقیقاً همین اتفاق افتاده است: MCP یک «زبان مشترک و فیش استاندارد» است که به شما اجازه می‌دهد هوش مصنوعی را به هر نرم‌افزار، پوشه فایل، دیتابیس، تقویم یا ابزاری که خودتان می‌سازید وصل کنید.'
+      'کلمه MCP مخفف Model Context Protocol (پروتکل زمینه مدل) است؛ یک استاندارد متن‌باز و جهانی که توسط Anthropic معرفی شد و اکنون در Claude، Cursor، ChatGPT و ابزارهای مدرن پشتیبانی می‌شود.',
+      'تا همین چند ماه پیش، وصل کردن ابزارها نیازمند باز کردن ترمینال، نصب Python یا Node.js و ویرایش فایل‌های کانفیگ روی سیستم شخصی بود. اما با **Remote MCP Serverهای ابری**، کل ماجرا مثل وارد کردن یک آدرس اینترنتی ساده شده است!',
+      'کافی است یک لینک HTTPS استاندارد (مثل `https://mcp.canva.com/mcp` یا `https://mcp.deepwiki.com/mcp`) را در تنظیمات **Connectors** کلود بگذارید تا هوش مصنوعی از حالت چت‌بات ساده به یک **ایجنت اجرایی واقعی** تبدیل شود.'
     ],
     proTipFa:
-      'حتی اگر برنامه‌نویس حرفه‌ای نباشید، با یادگیری منطق MCP می‌توانید در کمتر از ۱۵ دقیقه اولین ابزار اختصاصی خودتان را بسازید و به Claude وصل کنید.'
+      'در این روش هیچ نیازی به کامند پرومپت، کدنویسی یا نصب برنامه روی ویندوز و مک ندارید؛ تمام ارتباط از داخل مرورگر یا برنامه Claude انجام می‌شود.'
   },
   {
     stepNumber: 'فصل ۰۲',
     keyHint: 'M2',
     badgeFa: 'مسئله و ضرورت',
-    titleFa: 'مشکلی که MCP حل می‌کند: خروج هوش مصنوعی از اتاق دربسته!',
-    titleEn: 'The Problem MCP Solves: Giving AI Hands to Act in the Real World',
+    titleFa: 'تفاوت چت‌بات معمولی، Skill و Remote MCP Serverهای ابری',
+    titleEn: 'Chatbot vs. SKILL.md vs. Cloud Remote MCP Connectors',
     deepDiveFa: [
-      'مدل‌های هوش مصنوعی به تنهایی مثل یک «دانشند نابغه داخل یک اتاق دربسته» هستند؛ آن‌ها خیلی خوب فکر می‌کنند و متن می‌نویسند، اما دست و پا ندارند! یعنی به صورت پیش‌فرض نمی‌توانند فایل‌های روی هارد شما را بخوانند، کار جدیدی در لیست تسک‌هایتان ثبت کنند یا دیتابیس شرکت را چک کنند.',
-      'قبل از MCP، هر شرکت باید برای وصل کردن هر مدل هوش مصنوعی به هر نرم‌افزار (مثلاً Google Drive، Slack، GitHub)، یک کد اختصاصی جداگانه می‌نوشت.',
-      'با آمدن MCP، هر ابزار فقط یک بار یک «MCP Server» می‌سازد و تمام مدل‌های هوش مصنوعی دنیا می‌توانند از همان یک سرور استفاده کنند.'
+      'مدل‌های هوش مصنوعی بدون ابزار، مثل یک متخصص داخل اتاق دربسته هستند: خیلی خوب تحلیل می‌کنند و متن می‌نویسند، اما دست و پا ندارند و نمی‌توانند اسلاید بسازند، جدول دیتابیس ایجاد کنند یا صفحه Notion ثبت کنند.',
+      '• **Skill (`SKILL.md`)** به هوش مصنوعی یاد می‌دهد «با چه روش و استانداردی فکر کند و بنویسد» (مغز رویه و آیین‌نامه کار).',
+      '• **Remote MCP Server** به هوش مصنوعی «دست و پای ابری» می‌دهد تا مستقیم وارد Canva، Supabase، Notion، GitHub یا Jira شود و کار را به‌صورت واقعی انجام دهد!'
     ],
     proTipFa:
-      'تفاوت طلایی: Skill (فایل SKILL.md) به هوش مصنوعی یاد می‌دهد «چگونه فکر کند و با چه قالبی بنویسد»، اما MCP به هوش مصنوعی «ابزار و دسترسی واقعی برای انجام کار بیرون از چت» می‌دهد.'
+      'فرمول طلایی اوج کارایی: Skill (چگونه انجام دهد؟) + Remote MCP ابری (روی کدام نرم‌افزار واقعی انجام دهد؟) بدون درگیری با نصب محلی.'
   },
   {
     stepNumber: 'فصل ۰۳',
     keyHint: 'M3',
-    badgeFa: 'معماری ۳ جزئی',
-    titleFa: 'سه جزء اصلی معماری MCP (Host، Client، Server) و سه قابلیت Tools، Resources و Prompts',
-    titleEn: 'Three Core Components (Host, Client, Server) & Tools, Resources, Prompts',
+    badgeFa: 'معماری ۳ جزئی ابری',
+    titleFa: 'معماری Remote MCP (Host · Client داخلی · سرور ابری) و ۲ نوع احراز هویت',
+    titleEn: 'Cloud MCP Architecture: Host, Client & Remote HTTPS/SSE Servers',
     deepDiveFa: [
-      'معماری MCP از ۳ بخش بسیار ساده تشکیل شده است:',
-      '۱) Host (میزبان): برنامه‌ای که شما مستقیم با آن چت می‌کنید (مثل Claude Desktop، ادیتور Cursor یا ایجنت Hermes).',
-      '۲) Client (مشتری / واسطه): بخش داخلی و نامرئی داخل برنامه میزبان که درخواست هوش مصنوعی را به سرور منتقل می‌کند.',
-      '۳) Server (سرور MCP): برنامه سبک و کوچکی که ما می‌سازیم (یا آماده نصب می‌کنیم) و کارهای واقعی را انجام می‌دهد.',
-      'خودِ MCP Server می‌تواند ۳ نوع قابلیت در اختیار هوش مصنوعی بگذارد: ۱) Tools (ابزارهای عملیاتی مثل افزودن تسک یا ساخت فایل)، ۲) Resources (منابع اطلاعاتی فقط‌خواندنی مثل محتوای یک فایل)، و ۳) Prompts (الگوهای دستور آماده). تمرکز اصلی و جذاب‌ترین بخش MCP، ساخت Tools است!'
+      'در معماری Remote MCP سه بخش با هم صحبت می‌کنند، اما شما فقط با بخش اول کار دارید:',
+      'Host (میزبان): همان محیط Claude (تحت وب `claude.ai` یا اپلیکیشن دسکتاپ) که پیام خود را آنجا می‌نویسید.',
+      'Client (واسطه داخلی کلاد): لایه نامرئی داخل کلاد که درخواست شما را ترجمه کرده و از طریق پروتکل امن اینترنتی (`Streamable HTTP` یا `SSE`) به سرور مقصد می‌فرستد.',
+      'Remote Server (سرور ابری آماده): سرویسی که توسط خودِ شرکت‌هایی مثل Canva، Notion، Supabase یا DeepWiki میزبانی می‌شود و ۲ مدل احراز هویت دارد: **بدون لاگین و فوری** (مثل DeepWiki و Context7) یا **ورود امن OAuth** (که با یک دکمه `Allow` یا `Authorize` مجوز دسترسی می‌دهید).'
     ],
     proTipFa:
-      'جریان کار در یک جمله: شما در Host (مثلاً کلاد) پیامی می‌نویسید -> Client آن را به MCP Server می‌دهد -> Server کار را روی سیستم انجام می‌دهد و نتیجه را به کلاد برمی‌گرداند.'
+      'برای تست سریع و بدون ساخت هیچ حساب اضافه‌ای، سرورهای رایگان بدون لاگین (Instant) بهترین نقطه شروع هستند.'
   },
   {
     stepNumber: 'فصل ۰۴',
     keyHint: 'M4',
-    badgeFa: 'پیش‌نیازها و نصب',
-    titleFa: 'آماده‌سازی محیط MCP از صفر (نصب ۵ ابزار رایگان روی کامپیوتر)',
-    titleEn: 'Preparing Your MCP Environment from Scratch (Installing the 5 Free Tools)',
+    badgeFa: 'گام عملی اتصال',
+    titleFa: 'مسیر دقیق اتصال هر سرور ابری در Claude (فقط در ۳۰ ثانیه و بدون کامند پرومپت)',
+    titleEn: 'Connecting Any Cloud MCP Server via Claude Connectors UI',
     deepDiveFa: [
-      'برای ساخت و اجرای سرورهای MCP روی کامپیوتر خود، این ۵ ابزار رایگان را نصب کنید:',
-      '۱. پایتون (Python 3.10 یا بالاتر): از سایت python.org دانلود کنید. (نکته حیاتی ویندوز: در صفحه اول نصب حتماً تیک گزینه Add Python to PATH را بزنید!).',
-      '۲. ابزار مدیریت بسته `uv`: کار ساخت پروژه و نصب کتابخانه‌های پایتون را ۱۰ برابر سریع‌تر و بی‌دردسرتر می‌کند.',
-      '۳. یک ویرایشگر کد رایگان: مثل VS Code یا Cursor.',
-      '۴. برنامه Claude Desktop: از سایت claude.ai/download دانلود کنید (با اکانت رایگان هم کاملاً کار می‌کند).',
-      '۵. برنامه Node.js (نسخه LTS): از سایت nodejs.org نصب کنید تا بتوانید هم ابزار تست تصویری (MCP Inspector) و هم سرورهای آماده (`npx`) را اجرا کنید.'
+      'برای متصل کردن هر کدام از ۱۱ سرور ابری این ماژول در وب یا دسکتاپ کلود، فقط این ۴ کلیک را انجام دهید:',
+      'مسیر `Settings > Connectors`: وارد تنظیمات حساب کاربری در کلود شوید و بخش Connectors را باز کنید.',
+      'افزودن کانکتور جدید: روی دکمه `Add custom connector` کلیک کنید.',
+      'ثبت نام و لینک سرور: یک نام دلخواه بنویسید (مثلاً `Canva` یا `DeepWiki`) و آدرس **Remote URL** سرور را دقیقاً در کادر URL جای‌گذاری کرده و ذخیره کنید.',
+      'تایید ورود OAuth یا اجرای فوری: اگر سرور نیاز به لاگین OAuth داشته باشد، یک صفحه تایید باز می‌شود که با اکانت خودتان (مثل Canva یا Notion) اجازه دسترسی می‌دهید؛ اگر رایگان و بدون لاگین باشد همان لحظه آماده اجراست!',
+      'نکته اکانت رایگان Claude: در پلن رایگان می‌توانید ۱ کانکتور فعال هم‌زمان داشته باشید (اما هر زمان خواستید به‌راحتی آن را قطع و سرور بعدی را تست کنید). در پلن Pro محدودیتی در تعداد کانکتورهای هم‌زمان ندارید.'
     ],
     proTipFa:
-      'پس از نصب، در ترمینال (یا PowerShell ویندوز) دو دستور زیر را بزنید تا مطمئن شوید پایتون و uv به درستی نصب شده‌اند:',
+      'قانون طلایی نوشتن پرامپت: همیشه در ابتدای پیام خود نام ابزار را صریح بنویسید (مثلاً «با استفاده از ابزار Canva...» یا «با کمک DeepWiki...») تا کلود دقیقاً سرور MCP را صدا بزند و با دانش حدسی جواب ندهد!',
     codeOrConfigSnippet: {
-      titleFa: 'بررسی صحت نصب Python و uv در ترمینال:',
-      language: 'bash',
-      code: `python --version
-uv --version`
+      titleFa: 'خلاصه مسیر اتصال بدون کامند پرومپت در Claude.ai / Desktop:',
+      language: 'text',
+      code: `Settings  ->  Connectors  ->  Add custom connector
+1. Name: نام ابزار (مثلاً DeepWiki یا Canva)
+2. Remote MCP server URL: آدرس HTTPS سرور را کپی و جای‌گذاری کنید
+3. Add / Connect را بزنید و در صورت نیاز OAuth را تایید کنید`
     }
   },
   {
     stepNumber: 'فصل ۰۵',
     keyHint: 'M5',
-    badgeFa: 'ساخت اولین سرور',
-    titleFa: 'ساخت اولین MCP Server در کمتر از ۱۰ خط کد با FastMCP',
-    titleEn: 'Building Your First MCP Server in Under 10 Lines with FastMCP',
+    badgeFa: 'بدون لاگین • رایگان',
+    titleFa: 'DeepWiki: تحلیل زنده معماری هر ریپازیتوری گیت‌هاب (فوری و بدون نیاز به اکانت)',
+    titleEn: 'DeepWiki MCP: Live GitHub Architecture & Mermaid Analysis (No Login)',
     deepDiveFa: [
-      'ابتدا در ترمینال یک پوشه پروژه با `uv` می‌سازیم و کتابخانه رسمی MCP را نصب می‌کنیم.',
-      '⚠️ نکته بسیار مهم درباره نسخه کتابخانه MCP: اخیراً نسخه ۲ این کتابخانه منتشر شده که ساختار آن متفاوت است و اگر نصب شود خطای `No module named mcp.server.fastmcp` می‌گیرید! поэтому حتماً با دستور زیر نسخه را روی نسخه پایدار ۱ قفل کنید.',
-      'سپس یک فایل به نام `server.py` بسازید و کد زیر را در آن قرار دهید. علامت `@mcp.tool()` به سرور می‌گوید تابع پایینی یک «ابزار» برای هوش مصنوعی است، و جمله داخل سه کوتیشن (`"""..."""`) حیاتی‌ترین بخش است چون هوش مصنوعی از روی آن می‌فهمد این ابزار چه کاری انجام می‌دهد!'
+      'اولین و راحت‌ترین سرور ابری برای تجربه قدرت MCP بدون حتی یک کلیک ثبت‌نام، **DeepWiki** است.',
+      'به محض اضافه کردن لینک زیر در بخش Connectors، کلود می‌تواند ساختار کامل پروژه‌های بزرگ گیت‌هاب (مثل `n8n`، `Three.js` یا فریم‌ورک‌های مدرن) را بخواند، پوشه‌بندی و جریان داده آن‌ها را به فارسی ساده توضیح دهد و نمودار Mermaid بسازد.',
+      'این ابزار برای مدیران فنی، مهندسان و محصول‌سازانی که می‌خواهند در چند دقیقه معماری یک سیستم متن‌باز را بفهمند فوق‌العاده است.'
     ],
     proTipFa:
-      'همیشه داخل سه کوتیشن (`"""توضیح ابزار"""`) به صورت شفاف بنویسید که تابع چه کاری انجام می‌دهد تا مدل هوش مصنوعی دقیقاً در زمان درست آن را صدا بزند.',
+      'آدرس `https://mcp.deepwiki.com/mcp` را اضافه کنید و بلافاصله پرامپت نمونه را داخل چت جدید کلود بفرستید.',
     codeOrConfigSnippet: {
-      titleFa: 'دستورات ساخت پروژه + کد کامل server.py (اولین سرور MCP):',
-      language: 'python',
-      code: `# ۱. این سه دستور را در ترمینال بزنید:
-# uv init mcp-server-demo
-# cd mcp-server-demo
-# uv add "mcp[cli]>=1.28,<2"
+      titleFa: 'آدرس اتصال DeepWiki + پرامپت تمرینی آماده اجرا:',
+      language: 'url',
+      code: `Remote URL:
+https://mcp.deepwiki.com/mcp
 
-# ۲. این کد را داخل فایل server.py ذخیره کنید:
-from mcp.server.fastmcp import FastMCP
-
-# ساختن سرور با یک نام دلخواه
-mcp = FastMCP("hozhi-first-server")
-
-# تعریف اولین ابزار ما با دکوریتور @mcp.tool
-@mcp.tool()
-def add(a: int, b: int) -> int:
-    """دو عدد صحیح را با هم جمع می‌کند و نتیجه را برمی‌گرداند"""
-    return a + b
-
-if __name__ == "__main__":
-    mcp.run()`
+پرامپت تمرینی:
+با استفاده از ابزار DeepWiki، ریپازیتوری رسمی پروژه n8n (یا Three.js) را در گیت‌هاب بررسی کن.
+معماری کلی پروژه، مهم‌ترین پوشه‌ها و نحوه جریان داده در آن را به زبان ساده توضیح بده و در نهایت یک نمودار Mermaid از ساختار اصلی آن رسم کن.`
     }
   },
   {
     stepNumber: 'فصل ۰۶',
     keyHint: 'M6',
-    badgeFa: 'تست و عیب‌یابی تصویری',
-    titleFa: 'تست سرور با ابزار تصویری MCP Inspector (قبل از اتصال به کلاد)',
-    titleEn: 'Testing Your MCP Server Visually with MCP Inspector',
+    badgeFa: 'بدون لاگین • مستندات زنده',
+    titleFa: 'Context7: پایان کدنویسی با دانش منسوخ! (دسترسی لحظه‌ای به مستندات رسمی)',
+    titleEn: 'Context7 MCP: Up-to-Date Official Documentation in Real Time',
     deepDiveFa: [
-      'قبل از اینکه سرور را به Claude Desktop وصل کنید، بهترین کار این است که با ابزار رسمی **MCP Inspector** در مرورگر خودتان تست کنید که سرور بدون خطا کار می‌کند.',
-      '۱. در ترمینال دستور `uv run mcp dev server.py` را اجرا کنید. (اگر اولین بار سوال `Ok to proceed? (y)` پرسید، حرف `y` را بزنید و Enter کنید).',
-      '۲. یک صفحه وب به صورت محلی (`localhost`) در مرورگر باز می‌شود. روی دکمه **Connect** در سمت چپ کلیک کنید.',
-      '۳. از منوی بالا وارد تب **Tools** شوید، روی `List Tools` کلیک کنید، ابزار `add` را انتخاب کرده و دو عدد (مثلاً ۵ و ۳) به آن بدهید و `Run Tool` را بزنید. وقتی عدد ۸ را برگرداند، یعنی سرور شما ۱۰۰٪ سالم است!'
+      'یکی از بزرگ‌ترین ضعف‌های مدل‌های هوش مصنوعی در کدنویسی و تنظیم ابزارها، «قدیمی شدن دانش مدل» است؛ مدل ممکن است دستورهایی را بنویسد که در نسخه جدید تغییر کرده‌اند.',
+      'سرور رایگان و بدون لاگین **Context7** مشکل را حل می‌کند: قبل از اینکه کلود پاسخی بنویسد، مستقیماً آخرین مستندات رسمی کتابخانه مورد نظر شما (مثلاً `Next.js`، `React` یا `Three.js`) را می‌خواند و بر اساس API جدید پاسخ می‌دهد.'
     ],
     proTipFa:
-      'استفاده از MCP Inspector ساعت‌ها در وقت شما صرفه‌جویی می‌کند، چون اگر خطایی در کد پایتون باشد همان‌جا قبل از درگیر شدن با تنظیمات Claude به شما نشان می‌دهد.',
+      'برای تست، لینک Context7 را در Connectors وارد کنید و از کلود بخواهید تغییرات نسخه جدید یک کتابخانه محبوب را همراه با یک نمونه عملی توضیح دهد.',
     codeOrConfigSnippet: {
-      titleFa: 'دستور اجرای محیط تست گرافیکی MCP Inspector:',
-      language: 'bash',
-      code: `uv run mcp dev server.py`
+      titleFa: 'آدرس اتصال Context7 + پرامپت تمرینی آماده اجرا:',
+      language: 'url',
+      code: `Remote URL:
+https://mcp.context7.com/mcp
+
+پرامپت تمرینی:
+با استفاده از Context7، آخرین مستندات رسمی کتابخانه Next.js (یا Three.js) را بخوان و بر اساس جدیدترین API آن، یک کامپوننت ساده و بدون خطا بنویس و توضیح بده چه تغییری نسبت به نسخه‌های قدیمی‌تر کرده است.`
     }
   },
   {
     stepNumber: 'فصل ۰۷',
     keyHint: 'M7',
-    badgeFa: 'اتصال به Claude Desktop',
-    titleFa: 'اتصال سرور MCP به Claude Desktop (روش دستی و ۱۰۰٪ تضمینی در ویندوز و مک)',
-    titleEn: 'Connecting Your MCP Server to Claude Desktop (Reliable Manual Method)',
+    badgeFa: 'طراحی و اسلایدسازی زنده',
+    titleFa: 'Canva MCP: تولید مستقیم پکیج گرافیکی، پیچ‌دک و پوستر چاپی در اکانت شما',
+    titleEn: 'Canva Remote MCP: Live Slides, Event Packages & Print Formats',
     deepDiveFa: [
-      'چرا نباید از دستور خودکار `mcp install` روی ویندوز استفاده کنیم؟ چون نسخه ویندوز Claude Desktop به صورت پکیج MSIX در یک مسیر مجازی‌سازی‌شده نصب می‌شود و دستور خودکار اغلب خطای `Claude app not found` می‌دهد یا فایل اشتباهی را ویرایش می‌کند. روش دستی زیر همیشه ۱۰۰٪ کار می‌کند:',
-      'قدم ۱: در ترمینال پروژه دستور `uv run python -c "import sys; print(sys.executable)"` را بزنید تا مسیر دقیق فایل `python.exe` داخل پوشه `.venv` پروژه را به شما بدهد.',
-      'قدم ۲: در برنامه Claude Desktop وارد `Settings -> Developer -> Edit Config` شوید تا فایل واقعی `claude_desktop_config.json` باز شود.',
-      'قدم ۳: بلوک JSON سرور خود را اضافه کنید (در ویندوز حتماً هر بک‌اسلش `\\` را دوتا کنید یعنی `\\\\`).',
-      'قدم ۴: برنامه Claude را از کنار ساعت ویندوز (System Tray) راست‌کلیک کرده و **Quit** بزنید (زدن ضربدر قرمز کافی نیست!) و دوباره باز کنید.'
+      'سرور رسمی **Canva** یکی از جذاب‌ترین تجربه‌های کار با Remote MCP است! کافی است آدرس آن را اضافه کرده و یک بار اکانت Canva خودتان را از طریق OAuth متصل کنید.',
+      'با یک دستور متنی، کلود همزمان اسلاید ارائه (16:9)، پوستر شبکه‌های اجتماعی، بنر و حتی پیچ‌دک چنداسلایدی را مستقیم داخل اکانت Canva شما می‌سازد و لینک ویرایش مستقیم هر فایل را برمی‌گرداند.',
+      'حتی در ادامه چت می‌توانید از آن بخواهید خروجی ساخته‌شده را به تم روشن (Light Mode) یا فرمت چاپی A4 تبدیل کند! هر ۳ پرامپت کامل Canva را در «جعبه ابزار سرورهای ابری» هم با یک کلیک می‌توانید کپی کنید.'
     ],
     proTipFa:
-      'پس از باز کردن مجدد Claude، در کادر چت بنویسید: «با استفاده از ابزارت عدد ۱۲۴ و ۲۹۸ را جمع کن». کلاد پنجره اجازه دسترسی را نشان می‌دهد و با فراخوانی سرور شما پاسخ ۴۲۲ را برمی‌گرداند!',
+      'حتماً در پرامپت‌های Canva سبک طراحی، رنگ‌بندی و نوع خروجی‌ها (مثل Presentation 16:9 یا Square Post) را شفاف مشخص کنید.',
     codeOrConfigSnippet: {
-      titleFa: 'پیدا کردن مسیر پایتون + کد claude_desktop_config.json:',
-      language: 'json',
-      code: `// ۱. دستور پیدا کردن مسیر دقیق python.exe در ترمینال:
-// uv run python -c "import sys; print(sys.executable)"
+      titleFa: 'آدرس اتصال Canva + نمونه پرامپت ساخت پیچ‌دک ۵ اسلایدی:',
+      language: 'url',
+      code: `Remote URL:
+https://mcp.canva.com/mcp
 
-// ۲. قرار دادن در فایل claude_desktop_config.json:
-{
-  "mcpServers": {
-    "hozhi-first-server": {
-      "command": "C:\\\\path\\\\to\\\\mcp-server-demo\\\\.venv\\\\Scripts\\\\python.exe",
-      "args": [
-        "C:\\\\path\\\\to\\\\mcp-server-demo\\\\server.py"
-      ]
-    }
-  }
-}`
+پرامپت نمونه (پیچ‌دک استارتاپ NexaBuild):
+می‌خواهیم همین الان یک استارتاپ خیالی به اسم NexaBuild (دستیار هوشمند مدیریت پروژه‌های عمرانی و صنعتی) راه‌اندازی کنیم.
+مستقیم به Canva وصل شو و یک ارائه (Presentation) ۵ اسلایدی حرفه‌ای با طراحی تمیز، مدرن و داده‌محور بساز:
+- اسلاید ۱: کاور با شعار «ساخت‌وساز هوشمند، تصمیم‌گیری در لحظه»
+- اسلاید ۲: صورت مسئله (چالش‌های تاخیر و هزینه‌های پنهان در پروژه‌ها)
+- اسلاید ۳: راه‌حل ما (داشبورد زنده + ایجنت تحلیلگر)
+- اسلاید ۴: مدل درآمدی (اشتراک ماهانه B2B)
+- اسلاید ۵: دعوت به سرمایه‌گذاری و اطلاعات تماس.
+در پایان لینک مستقیم طرح ساخته‌شده در Canva را نمایش بده.`
     }
   },
   {
     stepNumber: 'فصل ۰۸',
     keyHint: 'M8',
-    badgeFa: 'اتصال به Cursor',
-    titleFa: 'اتصال سرور MCP به ادیتور هوشمند Cursor',
-    titleEn: 'Connecting Your MCP Server to Cursor AI IDE',
+    badgeFa: 'دیتابیس ابری بدون کد',
+    titleFa: 'Supabase و Neon: ساخت جدول، درج داده و گزارش‌گیری از دیتابیس با زبان فارسی',
+    titleEn: 'Supabase & Neon MCP: Natural-Language PostgreSQL Management',
     deepDiveFa: [
-      'یکی از بزرگ‌ترین مزایای استاندارد بودن MCP این است که همان سروری را که برای Claude Desktop ساختید، بدون تغییر حتی یک خط کد می‌توانید به ادیتور **Cursor** هم وصل کنید!',
-      '۱. در برنامه Cursor وارد `Cursor Settings -> MCP` شوید.',
-      '۲. روی دکمه `Add new global MCP server` کلیک کنید.',
-      '۳. دقیقاً همان ساختار `mcpServers` (شامل مسیر `python.exe` محیط مجازی و مسیر فایل `server.py`) را در فایل تنظیمات MCP کرسر قرار دهید تا چراغ وضعیت سرور سبز شود.'
+      'بدون اینکه حتی یک خط کد SQL بنویسید یا وارد ترمینال شوید، با اتصال سرور ابری **Supabase** یا **Neon** کلود مستقیماً به پایگاه داده PostgreSQL پروژه شما متصل می‌شود.',
+      'می‌توانید از کلود بخواهید جدول جدید بسازد، رکوردهای تستی وارد کند، درصد پیشرفت تسک‌ها را گزارش بگیرد یا ساختار جداول موجود را به زبان ساده توضیح دهد.'
     ],
     proTipFa:
-      'وقتی سرور MCP شما در Cursor سبز شود، ایجنت داخل Cursor می‌تواند در حین کدنویسی یا مدیریت پروژه، ابزارهای اختصاصی شما را مستقیماً صدا بزند.'
+      'همیشه هنگام ساخت یا ویرایش جدول روی دیتابیس واقعی، پنجره تایید کلود (Allow Tool) را با دقت بخوانید و قبل از حذف یا تغییر روی دیتای حساس احتیاط کنید.',
+    codeOrConfigSnippet: {
+      titleFa: 'آدرس اتصال Supabase و Neon + پرامپت تمرینی:',
+      language: 'url',
+      code: `Supabase URL: https://mcp.supabase.com/mcp
+Neon URL (جایگزین): https://mcp.neon.tech/mcp
+
+پرامپت تمرینی:
+به Supabase (یا Neon) وصل شو و در پروژه من یک جدول جدید به اسم projects_tasks با ستون‌های عنوان، مسئول، درصد پیشرفت و وضعیت بساز.
+بعد ۵ ردیف داده تستی واقعی داخلش درج کن و در نهایت با یک کوئری گزارش بده چند درصد تسک‌ها تکمیل شده‌اند.`
+    }
   },
   {
     stepNumber: 'فصل ۰۹',
     keyHint: 'M9',
-    badgeFa: 'پروژه عملی واقعی',
-    titleFa: 'ساخت سرور واقعی MCP: دستیار هوشمند مدیریت کارها (Todo Manager Server)',
-    titleEn: 'Building a Real-World MCP Server: Persistent Task Manager (todo_server.py)',
+    badgeFa: 'مدل‌های باز و مستندات',
+    titleFa: 'Hugging Face و Notion: کشف مدل‌های متن‌باز و سازماندهی خودکار برنامه پروژه',
+    titleEn: 'Hugging Face & Notion MCP: Open AI Models & Structured Workspaces',
     deepDiveFa: [
-      'حالا یک سرور واقعی و کاربردی می‌سازیم: دستیار مدیریت کارها (`todo_server.py`) که به هوش مصنوعی اجازه می‌دهد کار جدید اضافه کند (`add_task`)، لیست کارها را بخواند (`list_tasks`) و کارهای انجام‌شده را تیک بزند (`complete_task`). تمام کارها در یک فایل محلی `tasks.json` ذخیره می‌شوند.',
-      '💡 نکته طلایی و بسیار مهم `Path(__file__).parent`: هرگز در کد سرور ننویسید `Path("tasks.json")`! چرا؟ چون وقتی Claude Desktop سرور شما را اجرا می‌کند، پوشه کاری آن یک مسیر سیستمی ویندوز است که اجازه ساخت فایل ندارد و خطای Permission می‌گیرید. با نوشتن `Path(__file__).parent / "tasks.json"`، فایل همیشه دقیقاً در کنار خود فایل `todo_server.py` ساخته می‌شود.'
+      'Hugging Face (`https://huggingface.co/mcp`): با یک اکانت رایگان، کلود به بزرگ‌ترین مخزن مدل‌ها و دیتاست‌های متن‌باز دنیا وصل می‌شود و ترندترین مدل‌های کدنویسی یا فارسی را بر اساس دانلود، حجم و لایسنس مقایسه می‌کند.',
+      'Notion (`https://mcp.notion.com/mcp`): تمام صورت‌جلسه‌ها و ایده‌های خام شما را مستقیم به صفحات منظم، چک‌لیست‌ها و تسک‌های اولویت‌بندی‌شده داخل ورک‌اسپیس Notion تبدیل می‌کند.'
     ],
     proTipFa:
-      'پس از اتصال این سرور به کلاد، کافی است به زبان فارسی معمولی بگویید: «این ۳ کار را به لیست من اضافه کن: بررسی صورت‌وضعیت پیمانکار، ارسال نامه کارگاه، و جلسه هفتگی» تا کلاد خودش ۳ بار ابزار `add_task` را اجرا کند!',
+      'می‌توانید ابتدا تحقیق بازار را انجام دهید و سپس در همان مسیر یادگیری با Notion از کلود بخواهید چک‌لیست اجرای آن را داخل ورک‌اسپیس شما بسازد.',
     codeOrConfigSnippet: {
-      titleFa: 'کد کامل و آماده اجرای todo_server.py (سرور مدیریت کارها):',
-      language: 'python',
-      code: `import json
-from pathlib import Path
-from mcp.server.fastmcp import FastMCP
+      titleFa: 'آدرس‌های Hugging Face و Notion + پرامپت Notion:',
+      language: 'url',
+      code: `Hugging Face URL: https://huggingface.co/mcp
+Notion URL:       https://mcp.notion.com/mcp
 
-mcp = FastMCP("todo-manager")
-
-# ذخیره فایل دقیقاً در کنار همین فایل پایتون (جلوگیری از خطای دسترسی ویندوز)
-TASKS_FILE = Path(__file__).parent / "tasks.json"
-
-def load_tasks() -> list:
-    """کارها را از فایل JSON می‌خواند"""
-    if TASKS_FILE.exists():
-        return json.loads(TASKS_FILE.read_text(encoding="utf-8"))
-    return []
-
-def save_tasks(tasks: list) -> None:
-    """کارها را در فایل JSON ذخیره می‌کند"""
-    TASKS_FILE.write_text(
-        json.dumps(tasks, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
-
-@mcp.tool()
-def add_task(title: str) -> str:
-    """یک کار جدید به لیست کارها اضافه می‌کند"""
-    tasks = load_tasks()
-    new_task = {"id": len(tasks) + 1, "title": title, "done": False}
-    tasks.append(new_task)
-    save_tasks(tasks)
-    return f"کار جدید اضافه شد: {title}"
-
-@mcp.tool()
-def list_tasks() -> str:
-    """همه‌ی کارهای موجود در لیست را نمایش می‌دهد"""
-    tasks = load_tasks()
-    if not tasks:
-        return "هیچ کاری در لیست ثبت نشده است."
-    result = []
-    for task in tasks:
-        status = "✅ انجام‌شده" if task["done"] else "⏳ در انتظار"
-        result.append(f'{task["id"]}. {task["title"]} ({status})')
-    return "\\n".join(result)
-
-@mcp.tool()
-def complete_task(task_id: int) -> str:
-    """یک کار را با شماره شناسه آن انجام‌شده علامت می‌زند"""
-    tasks = load_tasks()
-    for task in tasks:
-        if task["id"] == task_id:
-            task["done"] = True
-            save_tasks(tasks)
-            return f"کار شماره {task_id} انجام‌شده علامت خورد."
-    return f"کاری با شماره {task_id} پیدا نشد."
-
-if __name__ == "__main__":
-    mcp.run()`
+پرامپت تمرینی Notion:
+با استفاده از ابزار Notion، یک صفحه جدید به نام «برنامه اجرایی پروژه هوش مصنوعی» بساز.
+داخلش یک چک‌لیست ۵ مرحله‌ای برای راه‌اندازی یک پروژه (از تعریف مسئله تا استقرار) با اولویت‌بندی و ددلاین پیشنهادی ایجاد کن و لینک صفحه را بده.`
     }
   },
   {
     stepNumber: 'فصل ۱۰',
     keyHint: 'M10',
-    badgeFa: 'سرورهای آماده جهانی',
-    titleFa: 'اضافه کردن سرورهای MCP آماده و رایگان (بدون نیاز به کدنویسی با npx)',
-    titleEn: 'Adding Free Ready-Made MCP Servers (Filesystem, GitHub, SQLite via npx)',
+    badgeFa: 'وب‌اسکرپینگ و طراحی UI',
+    titleFa: 'Apify و Figma: جمع‌آوری دیتای زنده وب و تبدیل مستقیم طراحی فریم به کد',
+    titleEn: 'Apify & Figma MCP: Live Web Scraping & Design-to-Code',
     deepDiveFa: [
-      'شما مجبور نیستید همه سرورهای MCP را خودتان بنویسید! صدها سرور رسمی و رایگان توسط شرکت‌ها و جامعه برنامه‌نویسی ساخته شده‌اند که می‌توانید از سایت‌های زیر پیدا کنید:',
-      '• مخزن رسمی گیت‌هاب: `github.com/modelcontextprotocol/servers`',
-      '• دایرکتوری‌های معتبر سرورهای آماده: `smithery.ai` ، `glama.ai/mcp/servers` و `mcp.so`',
-      'چرا سرورهای آماده با دستور `npx` اجرا می‌شوند نه `python`؟ چون پروتکل MCP به هیچ زبان برنامه‌نویسی خاصی وابسته نیست! هر کسی می‌تواند با Python یا Node.js سرور بسازد. دستور `npx -y` همراه Node.js می‌آید و پکیج سرور آماده (مثل سرور `filesystem` برای مدیریت فایل‌های کامپیوتر یا اتصال به والت Obsidian) را مستقیم دانلود و اجرا می‌کند.'
+      'Apify (`https://mcp.apify.com`): برای تحقیق بازار، رصد رقبا، استخراج قیمت یا گردآوری داده‌های زنده وب بدون نیاز به نوشتن اسکریپت اسکرپر محلی.',
+      'Figma (`https://mcp.figma.com/mcp`): به‌جای فرستادن اسکرین‌شات به چت، لینک فریم Figma را به کلود می‌دهید تا رنگ‌ها، فونت‌ها، لایه‌ها و فاصله‌های دقیق را مستقیماً بخواند و خروجی `HTML / Tailwind` تمیز بسازد.'
     ],
     proTipFa:
-      'نکته مهم هنگام کار با سرور Filesystem در Claude: آدرس پوشه یا درایو را در پرامپت خود کامل و صریح بنویسید تا Claude به جای ابزار داخلی خودش، از سرور MCP شما استفاده کند.',
+      'در کار با Figma، دسترسی فریم را طوری تنظیم کنید که اکانت متصل‌شده به کلود اجازه مشاهده آن فایل را داشته باشد.',
     codeOrConfigSnippet: {
-      titleFa: 'کانفیگ هم‌زمان سرور پایتونی ما + سرور آماده Filesystem در کلاد:',
-      language: 'json',
-      code: `{
-  "mcpServers": {
-    "todo-manager": {
-      "command": "C:\\\\path\\\\to\\\\.venv\\\\Scripts\\\\python.exe",
-      "args": ["C:\\\\path\\\\to\\\\todo_server.py"]
-    },
-    "filesystem": {
-      "command": "npx",
-      "args": [
-        "-y",
-        "@modelcontextprotocol/server-filesystem",
-        "D:/MIND"
-      ]
-    }
-  }
-}`
+      titleFa: 'آدرس‌های Apify و Figma + پرامپت‌های تمرینی:',
+      language: 'url',
+      code: `Apify URL: https://mcp.apify.com
+Figma URL: https://mcp.figma.com/mcp
+
+پرامپت Apify:
+با استفاده از ابزار Apify، اطلاعات ۵ ابزار برتر هوش مصنوعی در حوزه مدیریت پروژه را از وب استخراج کن و خروجی را در یک جدول مقایسه‌ای شامل قیمت، قابلیت کلیدی و لینک وب‌سایت مرتب کن.`
     }
   },
   {
     stepNumber: 'فصل ۱۱',
     keyHint: 'M11',
-    badgeFa: 'عیب‌یابی و رفع خطا',
-    titleFa: 'رفع ۷ خطای پرتکرار در راه‌اندازی MCP + سه قانون طلایی JSON',
-    titleEn: 'Troubleshooting the 7 Most Common MCP Errors & 3 Golden JSON Rules',
+    badgeFa: 'کد، پروژه و پرداخت',
+    titleFa: 'GitHub، ابزارهای مدیریت پروژه (Linear / Asana / Jira) و Stripe در حالت تست',
+    titleEn: 'GitHub Copilot MCP, Linear/Asana/Atlassian & Stripe Test Mode',
     deepDiveFa: [
-      'بیش از ۹۰٪ مشکلات هنگام اتصال سرور MCP به Claude یا Cursor ناشی از ۳ چیز است: ۱) ساختار فایل JSON، ۲) مسیر فایل‌ها در ویندوز، یا ۳) نسخه کتابخانه.',
-      'سه قانون طلایی فایل کانفیگ JSON که جلوی اکثر خطاها را می‌گیرد:',
-      '۱) کل محتوا باید داخل آکولاد `{ }` باشد و همه سرورها زیرمجموعه کلید `"mcpServers"` قرار بگیرند.',
-      '۲) بین دو سرور حتماً ویرگول (`,`) بگذارید، اما بعد از آخرین سرور ویرگول نگذارید (می‌توانید کد خود را در سایت `jsonlint.com` تست کنید).',
-      '۳) در ویندوز هر بک‌اسلش `\\` در مسیر فایل‌های پایتون را حتماً دوتا کنید (`\\\\`).'
+      'GitHub رسمی (`https://api.githubcopilot.com/mcp/`): بررسی مخازن، Issueهای باز و Pull Requestها بدون ساختن سرور لوکال.',
+      'مدیریت پروژه (`Linear`، `Asana` و `Atlassian Jira/Confluence`): ساخت تیکت، اولویت‌بندی کارها و گزارش وضعیت اسپرینت با دستور متنی فارسی.',
+      'Stripe (`https://mcp.stripe.com`): تعریف محصول و ساخت لینک پرداخت واقعی در محیط رایگان و امن `Test Mode` برای تست فرآیندهای مالی.'
     ],
     proTipFa:
-      'جدول کامل عیب‌یابی ۷ خطای پرتکرار MCP را در بخش پایین همین صفحه قرار داده‌ایم تا هر زمان به خطایی برخوردید در چند ثانیه آن را برطرف کنید.'
+      'هنگام تست Stripe حتماً تاکید کنید «در حالت `Test Mode`» تا هیچ تراکنش واقعی انجام نشود و فقط محیط آزمایشی تست شود.',
+    codeOrConfigSnippet: {
+      titleFa: 'آدرس‌های GitHub، ابزارهای مدیریت پروژه و Stripe:',
+      language: 'url',
+      code: `GitHub (رسمی):   https://api.githubcopilot.com/mcp/
+Linear:          https://mcp.linear.app/mcp
+Asana:           https://mcp.asana.com/sse
+Atlassian Jira:  https://mcp.atlassian.com/v1/sse
+Stripe (Test):   https://mcp.stripe.com`
+    }
   },
   {
     stepNumber: 'فصل ۱۲',
     keyHint: 'M12',
-    badgeFa: 'امنیت و گام‌های بعدی',
-    titleFa: 'جمع‌بندی، ۴ قانون طلایی امنیت در MCP و مسیر پیشرفت',
-    titleEn: 'Security Best Practices in MCP & Next Steps (Remote Servers, Resources)',
+    badgeFa: 'امنیت و جمع‌بندی عملی',
+    titleFa: '۷ نکته کلیدی استفاده ایمن و حرفه‌ای از Remote MCP بدون کامند پرومپت',
+    titleEn: 'Security Best Practices & Troubleshooting for Cloud Remote MCPs',
     deepDiveFa: [
-      'وقتی یک سرور MCP می‌سازید یا نصب می‌کنید، به هوش مصنوعی قدرت اجرای عملیات واقعی روی کامپیوترتان را می‌دهید. بنابراین رعایت این ۴ اصل امنیتی الزامی است:',
-      '۱. اصل کمترین دسترسی (Least Privilege): مثلاً به سرور Filesystem هرگز دسترسی کل درایو `C:\\` را ندهید! فقط همان یک پوشه مشخصی که لازم دارد (مثلاً `D:/MIND`) را معرفی کنید.',
-      '۲. عدم قرار دادن رمز عبور و API Key در کد: هرگز پسوردها یا کلیدهای محرمانه را مستقیم داخل کد `server.py` ننویسید.',
-      '۳. نصب سرورهای آماده فقط از منابع معتبر: فقط سرورهایی را نصب کنید که سورس آن‌ها در گیت‌هاب رسمی یا سایت‌های معتبر بررسی شده باشد.',
-      '۴. قدم‌های بعدی شما پس از این آموزش: افزودن `Resources` و `Prompts` به سرور خود، و ساخت سرورهای راه‌دور (Remote MCP) با پروتکل `Streamable HTTP` برای اشتراک‌گذاری با اعضای تیم.'
+      'ذکر صریح نام ابزار در پرامپت: همیشه در جمله اول بنویسید «با استفاده از ابزار Canva...» یا «با کمک ابزار Notion...» تا کلود مستقیم کانکتور را صدا بزند.',
+      'نظارت انسانی (`Allow` / `Deny`): هنگام ایجاد صفحه، درج داده یا ساخت تسک، پیام مجوز کلود را بخوانید و از `Allow` برای تایید گام‌به‌گام استفاده کنید.',
+      'کنترل دسترسی OAuth: هر زمان نخواستید کلود به حساب Canva، Notion یا GitHub دسترسی داشته باشد، از بخش `Connectors` همان کانکتور را `Disconnect` کنید.',
+      'مدیریت محدودیت پلن رایگان: اگر در پلن رایگان کلود هستید، همیشه یک سرور را تست کنید (مثلاً اول DeepWiki، سپس جایگزینی با Context7 یا Canva) تا بدون محدودیت همه موارد را تجربه نمایید.',
+      'ترکیب جادویی `Skill + Remote MCP`: اسکیل آیین‌نامه نگارش و استاندارد کار سازمان شماست و Remote MCP دست اجرای ابری شما روی ابزارهایی مثل Canva، Notion و Supabase.'
     ],
     proTipFa:
-      'اکنون هر سه ضلع مثلث طلایی هوش مصنوعی سال ۲۰۲۶ را در اختیار دارید: ۱) Skill (مغز و روش انجام کار)، ۲) Obsidian (حافظه دائمی مغز دوم)، و ۳) MCP (دست و پا و اتصال به ابزارهای واقعی)!'
+      'اکنون از تب «جعبه ابزار سرورهای ابری» در همین بخش می‌توانید لینک هر یک از ۱۱ سرور و پرامپت آماده آن‌ها را با یک کلیک کپی و فوراً اجرا کنید.'
   }
 ];
 
 export const MCP_TROUBLESHOOTING_TABLE: McpTroubleshootingItem[] = [
   {
-    errorTitle: '۱. خطای No server object found',
-    causeFa: 'کد داخل فایل server.py ذخیره نشده (Ctrl+S نزده‌اید) یا خط mcp = FastMCP(...) دارای فاصله/تورفتگی در اول خط است.',
-    solutionFa: 'فایل را با Ctrl+S ذخیره کنید و مطمئن شوید خط تعریف mcp دقیقاً به ابتدای خط (سمت چپ) چسبیده است.'
+    errorTitle: '۱. پیام محدودیت تعداد کانکتور در پلن رایگان Claude',
+    causeFa: 'در حساب رایگان Claude هم‌زمان فقط ۱ Custom Connector فعال می‌توانید داشته باشید.',
+    solutionFa: 'در Settings -> Connectors کانکتور قبلی را موقتاً Disconnect یا حذف کنید و کانکتور جدید را با Remote URL بعدی اضافه نمایید.'
   },
   {
-    errorTitle: '۲. خطای No module named "mcp.server.fastmcp"',
-    causeFa: 'نسخه ۲ کتابخانه MCP به جای نسخه پایدار ۱ نصب شده است.',
-    solutionFa: 'در ترمینال پروژه دستور uv add "mcp[cli]>=1.28,<2" را اجرا کنید تا روی نسخه ۱ قفل شود.'
+    errorTitle: '۲. کلود به جای صدا زدن ابزار MCP با حدس خودش جواب می‌دهد',
+    causeFa: 'در پرامپت به ابزار اشاره نکرده‌اید یا کانکتور در منوی ابزارهای چت فعال (Toggle On) نشده است.',
+    solutionFa: 'ابتدای پیام صریح بنویسید «با استفاده از ابزار [نام سرور]...» و مطمئن شوید تیک کانکتور در نوار پایین کادر چت روشن است.'
   },
   {
-    errorTitle: '۳. خطای The system cannot find the path specified',
-    causeFa: 'مسیر فایل در کانفیگ اشتباه است یا در ویندوز بک‌اسلش‌ها را دوتا (\\\\) نکرده‌اید.',
-    solutionFa: 'مسیر دقیق python.exe را با دستور sys.executable بگیرید و هر \\ را به \\\\ تبدیل کنید.'
+    errorTitle: '۳. خطای اتصال یا پیدا نشدن آدرس سرور (Connection Error)',
+    causeFa: 'لینک Remote URL به‌صورت ناقص کپی شده، فاصله اضافی در ابتدا/انتها دارد یا https ندارد.',
+    solutionFa: 'از دکمه «کپی لینک» داخل جعبه ابزار استفاده کنید تا URL استاندارد دقیقاً و بدون فاصله کپی شود.'
   },
   {
-    errorTitle: '۴. دو سرور مختلف ابزارهای شبیه هم نشان می‌دهند',
-    causeFa: 'در فایل کانفیگ، بخش args سرور دوم به اشتباه به فایل پایتون سرور اول اشاره می‌کند.',
-    solutionFa: 'بررسی کنید که args هر سرور دقیقاً به فایل پایتون خودش (مثلاً todo_server.py) اشاره کند.'
+    errorTitle: '۴. باز نشدن یا نیمه‌کاره ماندن پنجره ورود OAuth (مثل Canva یا Notion)',
+    causeFa: 'مسدودکننده Pop-up مرورگر پنجره مجوز را بسته یا نشست قبلی مرورگر منقضی شده است.',
+    solutionFa: 'اجازه باز شدن Pop-up را در مرورگر برای claude.ai بدهید و مطمئن شوید قبلش وارد اکانت Canva / Notion / GitHub خود شده‌اید.'
   },
   {
-    errorTitle: '۵. خطای دسترسی هنگام ذخیره فایل (tasks.json)',
-    causeFa: 'مسیر فایل را به صورت نسبی Path("tasks.json") نوشته‌اید که در پوشه سیستمی قفل‌شده کلاد اجرا می‌شود.',
-    solutionFa: 'همیشه مسیر را با Path(__file__).parent / "tasks.json" بنویسید تا کنار فایل پایتون ذخیره شود.'
+    errorTitle: '۵. خطای دسترسی یا نداشتن اجازه ساخت فایل/جدول (Permission Denied)',
+    causeFa: 'ورک‌اسپیس یا فایل هدف (مثل فریم Figma یا پروژه Supabase) با اکانت دیگری ساخته شده یا فقط Read-Only است.',
+    solutionFa: 'با همان ایمیل/اکانتی که مالک پروژه Notion، Figma یا Supabase است مجوز OAuth بدهید.'
   },
   {
-    errorTitle: '۶. سرور اصلاً در Claude Desktop دیده نمی‌شود',
-    causeFa: 'خطای سینتکس ویرگول در JSON وجود دارد یا برنامه Claude را از System Tray کامل Quit نکرده‌اید.',
-    solutionFa: 'کد JSON را در سایت jsonlint.com چک کنید و روی آیکون Claude کنار ساعت ویندوز راست‌کلیک کرده و Quit بزنید.'
+    errorTitle: '۶. فراموش شدن تایید دسترسی هنگام اجرا در چت',
+    causeFa: 'کلود برای امنیت شما منتظر کلیک روی دکمه Allow / Allow for this chat مانده است.',
+    solutionFa: 'کادر تایید ظاهرشده زیر پیام کلود را بررسی کرده و روی Allow کلیک کنید تا ابزار ابری اجرا شود.'
   },
   {
-    errorTitle: '۷. فایل در جای اشتباه ساخته می‌شود (در سرور Filesystem)',
-    causeFa: 'در حالت Agent، کلاد ممکن است از ابزار ساخت فایل داخلی خودش به جای سرور MCP شما استفاده کند.',
-    solutionFa: 'در پرامپت خود مسیر کامل درایو را بنویسید و صریح بگویید با ابزار filesystem این کار را انجام دهد.'
+    errorTitle: '۷. نیاز به تست سریع در محیط کلاس بدون ساخت اکانت جانبی',
+    causeFa: 'بعضی سرورها مثل Stripe، Figma یا Supabase نیاز به اکانت ابزار مقصد دارند.',
+    solutionFa: 'ابتدا از فیلتر «بدون لاگین (فوری)» سرورهای رایگان DeepWiki و Context7 را امتحان کنید تا در ۳۰ ثانیه بدون هیچ لاگینی نتیجه را ببینید.'
   }
 ];

@@ -2116,10 +2116,10 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
           id: 'mcp_lab' as const,
           sessionId: 's4' as const,
           num: '۴-۱',
-          titleFa: 'پروتکل MCP؛ پایپ‌لاین اتصال داده به هارد و گیت‌هاب',
-          subFa: 'Filesystem · GitHub MCP · پیش‌نیازهای نصب',
-          titleEn: 'MCP Protocol & Servers',
-          subEn: 'Filesystem, GitHub & SQLite MCP'
+          titleFa: 'پروتکل MCP و سرورهای ابری آماده (Remote MCP)',
+          subFa: 'اتصال با لینک · بدون کامند پرومپت · ۱۱ سرور ابری کلود',
+          titleEn: 'Cloud Remote MCP Servers',
+          subEn: 'Zero-CLI Cloud Connectors · DeepWiki, Canva, Notion & DBs'
         },
         {
           id: 'connectors' as const,
@@ -4420,18 +4420,18 @@ Tasks:
       {/* SESSION 4 - MODULE 4-1: MCP PROTOCOL & SERVERS LAB */}
       {(activeTab === 'all' || activeTab === 'mcp_lab') && (
         <div className="space-y-4">
-          {/* Pre-Session Prerequisite Checklist Callout */}
-          <div className="shrink-0 mx-3 mt-3 lg:mx-0 lg:mt-0 p-3.5 sm:p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+          {/* Pre-Session Cloud Remote MCP Readiness Banner (Zero CLI) */}
+          <div className="shrink-0 mx-3 mt-3 lg:mx-0 lg:mt-0 p-3.5 sm:p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
             <div className="space-y-1">
-              <b className="text-amber-800 dark:text-amber-300 block">
-                ⚡ چک‌لیست پیش‌نیاز قبل از جلسه ۴ (برای جلوگیری از اتلاف وقت نصب در کلاس):
+              <b className="text-cyan-800 dark:text-cyan-300 block">
+                ☁️ آمادگی جلسه ۴ (اتصال مستقیم ابری — بدون نصب و بدون کامند پرومپت):
               </b>
               <p className="text-[#261a1d] dark:text-[#faedf3]">
-                ۱) نصب <code>Node.js LTS</code> (شامل دستور <code>npx</code>) · ۲) نصب <code>Claude Desktop</code> · ۳) ایجاد یک پوشه مشخص کاری روی درایو (مثلاً <code>D:/EPC_Project</code>) و ساخت توکن محدود گیت‌هاب.
+                ۱) داشتن حساب فعال در <code>claude.ai</code> (رایگان یا Pro) · ۲) آشنایی با مسیر <code>Settings → Connectors → Add custom connector</code> · ۳) کپی لینک سرور از «جعبه ابزار سرورهای ابری» و تست فوری با DeepWiki یا Canva.
               </p>
             </div>
-            <span className="px-2.5 py-1 rounded-lg bg-amber-500 text-slate-950 font-black text-[10px] shrink-0 self-start sm:self-center">
-              پیش‌نیاز فنی جلسه ۴
+            <span className="px-2.5 py-1 rounded-lg bg-cyan-600 text-white font-black text-[10px] shrink-0 self-start sm:self-center">
+              Remote Cloud MCP
             </span>
           </div>
 

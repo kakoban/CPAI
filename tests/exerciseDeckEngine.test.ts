@@ -4,6 +4,8 @@ import {
   computeExerciseDeckSummary,
   computeExerciseSelfCheckProgress,
   parseInlineCodeSegments,
+  parseInlineRichSegments,
+  stripInlineMarkdownForPlainText,
   resolveInitialExerciseIndex
 } from '../src/utils/exerciseDeckEngine';
 
@@ -86,4 +88,33 @@ test('parseInlineCodeSegments splits backtick code tokens cleanly without droppi
       { type: 'code', value: 'description' }
     ]
   );
+});
+
+test('parseInlineRichSegments handles bold, nested inline code, links, and orphan ** safely', () => {
+  const rich = parseInlineRichSegments(
+    '۱. **Apify (`https://mcp.apify.com`):** برای [تحقیق بازار](https://apify.com) با **گاردریل'
+  );
+  assert.deepEqual(rich, [
+    { type: 'text', value: '۱. ' },
+    {
+      type: 'bold',
+      children: [
+        { type: 'text', value: 'Apify (' },
+        { type: 'code', value: 'https://mcp.apify.com' },
+        { type: 'text', value: '):' }
+      ]
+    },
+    { type: 'text', value: ' برای ' },
+    { type: 'link', label: 'تحقیق بازار', url: 'https://apify.com' },
+    { type: 'text', value: ' با گاردریل' }
+  ]);
+
+  // Code tokens inside backticks stay literal without triggering ** stripping
+  assert.deepEqual(parseInlineRichSegments('علامت `**مهم**` برای تاکید'), [
+    { type: 'text', value: 'علامت ' },
+    { type: 'code', value: '**مهم**' },
+    { type: 'text', value: ' برای تاکید' }
+  ]);
+
+  assert.equal(stripInlineMarkdownForPlainText('ساخت **فایل** `SKILL.md`'), 'ساخت فایل SKILL.md');
 });

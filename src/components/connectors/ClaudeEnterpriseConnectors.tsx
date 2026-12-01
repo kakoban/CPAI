@@ -19,6 +19,7 @@ import {
 } from '../learning/FocusedLessonLayout';
 import { FocusedLessonFooter } from '../learning/FocusedLessonFooter';
 import { LessonTakeawayCallout } from '../learning/LessonTakeawayCallout';
+import { CopyableCodeBox, CopyableCodeChip } from '../learning/RichTextAndCode';
 import {
   formatStepNumber,
   getStepBoundaryState,
@@ -586,88 +587,39 @@ export const ClaudeEnterpriseConnectors: React.FC<ClaudeEnterpriseConnectorsProp
                 </p>
 
                 {/* Copyable Hosted URL */}
-                <div className="rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] p-4 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[var(--cpai-muted)]">
-                      {isFa ? 'آدرس سرور رسمی MCP نوشن (وب و دسکتاپ)' : 'Official Hosted MCP Server URL'}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => copyToClipboard(NOTION_MCP_URL, 'notion_mcp_url')}
-                      data-testid="copy-notion-url-btn"
-                      className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-xs font-medium text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] transition-colors"
-                    >
-                      {copiedId === 'notion_mcp_url' ? (
-                        <Check aria-hidden="true" className="w-3.5 h-3.5 text-[var(--cpai-success-text)]" />
-                      ) : (
-                        <Copy aria-hidden="true" className="w-3.5 h-3.5" />
-                      )}
-                      <span>
-                        {copiedId === 'notion_mcp_url'
-                          ? isFa
-                            ? 'کپی شد'
-                            : 'Copied'
-                          : isFa
-                          ? 'کپی آدرس'
-                          : 'Copy URL'}
-                      </span>
-                    </button>
-                  </div>
-                  <div
-                    dir="ltr"
-                    className="px-3 py-2.5 rounded-lg bg-[var(--cpai-surface)] border border-[var(--cpai-border)] font-mono text-sm text-[var(--cpai-primary-strong)] overflow-x-auto select-all"
-                  >
-                    {NOTION_MCP_URL}
-                  </div>
-                </div>
+                <CopyableCodeBox
+                  code={NOTION_MCP_URL}
+                  title={isFa ? 'آدرس سرور رسمی MCP نوشن (وب و دسکتاپ)' : 'Official Hosted MCP Server URL'}
+                  badge="REMOTE URL"
+                  dir="ltr"
+                  lang={lang}
+                  copied={copiedId === 'notion_mcp_url'}
+                  onCopy={() => copyToClipboard(NOTION_MCP_URL, 'notion_mcp_url')}
+                  copyLabel={isFa ? 'کپی آدرس' : 'Copy URL'}
+                  copyButtonTestId="copy-notion-url-btn"
+                />
 
                 {/* Copyable Claude Code CLI Command */}
-                <div className="rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] p-4 space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs font-semibold text-[var(--cpai-muted)] inline-flex items-center gap-1.5">
-                      <Terminal aria-hidden="true" className="w-3.5 h-3.5" />
-                      <span>
-                        {isFa
-                          ? 'دستور نصب تک‌خطی در Claude Code (CLI)'
-                          : 'One-line command for Claude Code (CLI)'}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => copyToClipboard(NOTION_CLI_CMD, 'notion_cli_cmd')}
-                      data-testid="copy-notion-cli-btn"
-                      className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-xs font-medium text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] transition-colors"
-                    >
-                      {copiedId === 'notion_cli_cmd' ? (
-                        <Check aria-hidden="true" className="w-3.5 h-3.5 text-[var(--cpai-success-text)]" />
-                      ) : (
-                        <Copy aria-hidden="true" className="w-3.5 h-3.5" />
-                      )}
-                      <span>
-                        {copiedId === 'notion_cli_cmd'
-                          ? isFa
-                            ? 'کپی شد'
-                            : 'Copied'
-                          : isFa
-                          ? 'کپی دستور'
-                          : 'Copy CLI'}
-                      </span>
-                    </button>
-                  </div>
-                  <pre
-                    dir="ltr"
-                    className="px-3.5 py-2.5 rounded-lg bg-[#0F171A] text-[#E6EDF0] font-mono text-xs sm:text-[13px] overflow-x-auto select-all"
-                  >
-                    {NOTION_CLI_CMD}
-                  </pre>
-                </div>
+                <CopyableCodeBox
+                  code={NOTION_CLI_CMD}
+                  title={
+                    isFa
+                      ? 'دستور نصب تک‌خطی در Claude Code (اختیاری)'
+                      : 'One-line command for Claude Code (CLI)'
+                  }
+                  badge="CLI"
+                  dir="ltr"
+                  lang={lang}
+                  copied={copiedId === 'notion_cli_cmd'}
+                  onCopy={() => copyToClipboard(NOTION_CLI_CMD, 'notion_cli_cmd')}
+                  copyLabel={isFa ? 'کپی دستور' : 'Copy CLI'}
+                  copyButtonTestId="copy-notion-cli-btn"
+                />
 
                 <ul className="space-y-2 text-[15px] text-[var(--cpai-muted)] leading-relaxed">
                   <li>
                     • {isFa ? 'در وب/دسکتاپ: از مسیر ' : 'In Web/Desktop: '}
-                    <code dir="ltr" className="px-1.5 py-0.5 rounded bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] text-xs font-mono text-[var(--cpai-text)]">
-                      Settings &gt; Connectors &gt; Add custom connector
-                    </code>{' '}
+                    <CopyableCodeChip value="Settings > Connectors > Add custom connector" />{' '}
                     {isFa ? 'آدرس بالا را وارد کنید.' : 'paste the server URL above.'}
                   </li>
                   <li>

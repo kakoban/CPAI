@@ -3,10 +3,7 @@ import { Language } from '../../types/cpmai';
 import { playTactileSound } from '../../utils/uiSoundEffects';
 import {
   Brain,
-  Copy,
-  Check,
   Terminal,
-  Code2,
   Workflow,
   Download,
   ShieldAlert
@@ -18,19 +15,25 @@ import {
   clampStepIndex,
   formatStepNumber,
   getStepBoundaryState,
-  parseLessonBlocks,
   stepBackward,
   stepForward
 } from '../../utils/focusedLessonEngine';
 import { FocusedLessonLayout, FocusedStepItem } from '../learning/FocusedLessonLayout';
 import { LessonTakeawayCallout } from '../learning/LessonTakeawayCallout';
 import { FocusedLessonFooter } from '../learning/FocusedLessonFooter';
+import {
+  CopyableCodeBox,
+  CopyableCodeChip,
+  RichInlineText,
+  RichLessonBlocks
+} from '../learning/RichTextAndCode';
 import { AiSkillsComparisonPanel } from './AiSkillsComparisonPanel';
 import { AiSkillsLabPanel } from './AiSkillsLabPanel';
 import {
   McpArchitectureComparisonPanel,
   McpTroubleshootingPanel
 } from './McpReferencePanels';
+import { RemoteMcpToolboxPanel } from './RemoteMcpToolboxPanel';
 import {
   ObsidianComparisonVaultPanel,
   ObsidianConnectWorkflowsPanel
@@ -344,7 +347,7 @@ export const ObsidianBrainSkillsWorkshop: React.FC<ObsidianBrainSkillsWorkshopPr
 
   const [activeMcpStepIdx, setActiveMcpStepIdx] = useState<number>(0);
   const [visitedMcpSteps, setVisitedMcpSteps] = useState<Set<number>>(() => new Set([0]));
-  const [mcpView, setMcpView] = useState<'lesson' | 'architecture' | 'troubleshooting'>('lesson');
+  const [mcpView, setMcpView] = useState<'lesson' | 'toolbox' | 'architecture' | 'troubleshooting'>('lesson');
   const [isMcpDrawerOpen, setIsMcpDrawerOpen] = useState<boolean>(false);
 
   const [selectedSkillId, setSelectedSkillId] = useState<string>(READY_SKILLS[0].id);
@@ -625,16 +628,16 @@ ${customOutputFormat.trim()}
                   <Terminal className="w-4 h-4 shrink-0" />
                   <span>
                     {lang === 'fa'
-                      ? '۳. باکس تفکیک‌شده پروتکل MCP و سرورها'
-                      : '3. Standalone MCP Protocol & Servers'}
+                      ? '۳. باکس تفکیک‌شده پروتکل MCP و سرورهای ابری'
+                      : '3. Standalone Cloud Remote MCP Servers'}
                   </span>
                 </div>
                 <span dir="ltr" className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${subTab === 'mcp_protocol' ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/5 text-[#755e66] dark:text-[#ad99ab]'}`}>
-                  ۱۲ فصل
+                  ۱۲ فصل + ۱۱ سرور
                 </span>
               </div>
               <div className={`text-[10px] leading-tight ${subTab === 'mcp_protocol' ? 'text-white/85' : 'text-[#755e66] dark:text-[#ad99ab]'}`}>
-                معماری Host/Client/Server، ساخت سرور با FastMCP و اتصال به Claude
+                اتصال مستقیم با لینک به سرورهای ابری (بدون کامند پرومپت) + جعبه ابزار ۱۱ سرور
               </div>
             </button>
           </div>
@@ -705,30 +708,8 @@ ${customOutputFormat.trim()}
               </header>
 
               {/* Main Step Body Prose (Single-Column Calm Reading Flow) */}
-              <div className="cpai-prose space-y-5">
-                {parseLessonBlocks(currentModule.deepDiveFa).map((block, bIdx) => {
-                  if (block.type === 'paragraph') {
-                    return <p key={bIdx}>{block.text}</p>;
-                  }
-                  return (
-                    <ul key={bIdx} className="space-y-3 ps-5 list-disc marker:text-[var(--cpai-primary)]">
-                      {block.items.map((item, iIdx) => (
-                        <li key={iIdx} className="ps-1">
-                          {item.label ? (
-                            <>
-                              <strong className="font-semibold text-[var(--cpai-text)]">
-                                {item.label}:
-                              </strong>{' '}
-                              <span>{item.text}</span>
-                            </>
-                          ) : (
-                            item.text
-                          )}
-                        </li>
-                      ))}
-                    </ul>
-                  );
-                })}
+              <div className="cpai-prose">
+                <RichLessonBlocks text={currentModule.deepDiveFa} className="space-y-5" />
               </div>
 
               {/* Step 11 (Index 10): Full Preserved Guidance on When NOT to Build a Skill + Security Red Lines */}
@@ -778,15 +759,15 @@ ${customOutputFormat.trim()}
                           خطر دانلود اسکیل‌های ناشناس از گیت‌هاب و اینترنت:
                         </strong>{' '}
                         هرگز یک پکیج اسکیل آماده را بدون باز کردن و خواندن خط‌به‌خط فایل{' '}
-                        <code dir="ltr" className="font-mono text-sm">SKILL.md</code> و پوشه{' '}
-                        <code dir="ltr" className="font-mono text-sm">scripts/</code> در اکانت خود آپلود نکنید (خطر دستورات مخفی <bdi dir="ltr">Prompt Injection</bdi>).
+                        <CopyableCodeChip value="SKILL.md" /> و پوشه{' '}
+                        <CopyableCodeChip value="scripts/" /> در اکانت خود آپلود نکنید (خطر دستورات مخفی <bdi dir="ltr">Prompt Injection</bdi>).
                       </li>
                       <li>
                         <strong className="font-semibold">
                           ممنوعیت قرار دادن رمز عبور و <bdi dir="ltr">API Key</bdi> داخل{' '}
                           <bdi dir="ltr">SKILL.md</bdi>:
                         </strong>{' '}
-                        فایل <code dir="ltr" className="font-mono text-sm">SKILL.md</code> یک سند متنی قابل اشتراک‌گذاری است؛ هرگز توکن‌های امنیتی، رمز عبور یا اطلاعات محرمانه را داخل متن آن قرار ندهید.
+                        فایل <CopyableCodeChip value="SKILL.md" /> یک سند متنی قابل اشتراک‌گذاری است؛ هرگز توکن‌های امنیتی، رمز عبور یا اطلاعات محرمانه را داخل متن آن قرار ندهید.
                       </li>
                       <li>
                         <strong className="font-semibold">
@@ -932,14 +913,19 @@ ${customOutputFormat.trim()}
               <div className="cpai-prose space-y-5">
                 {currentObsidianStep.deepDiveFa.map((para, pIdx) => {
                   const { heading, body } = splitPointTitleAndBody(para);
+                  const cleanHeading = heading
+                    ? heading.replace(/^\s*(?:•|[۰-۹]+[.)]|\d+[.)])\s+/, '')
+                    : null;
                   return (
                     <section key={pIdx} className="space-y-1.5">
-                      {heading && (
+                      {cleanHeading && (
                         <h4 className="text-base sm:text-[17px] font-semibold text-[var(--cpai-text)] leading-snug">
-                          {formatStepNumber(pIdx + 1, lang)}. {heading}
+                          {formatStepNumber(pIdx + 1, lang)}. <RichInlineText text={cleanHeading} />
                         </h4>
                       )}
-                      <p>{body}</p>
+                      <p>
+                        <RichInlineText text={body} />
+                      </p>
                     </section>
                   );
                 })}
@@ -947,38 +933,23 @@ ${customOutputFormat.trim()}
 
               {/* Optional Code / Config Snippet */}
               {currentObsidianStep.codeOrConfigSnippet && (
-                <div className="space-y-2.5 pt-1">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-sm font-semibold text-[var(--cpai-text)] flex items-center gap-2">
-                      <Code2 aria-hidden="true" className="w-4 h-4 text-[var(--cpai-primary)]" />
-                      <span>{currentObsidianStep.codeOrConfigSnippet.titleFa}</span>
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        copyToClipboard(
-                          currentObsidianStep.codeOrConfigSnippet!.code,
-                          `obs_step_code_${currentObsidianStep.keyHint}`
-                        )
-                      }
-                      className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-xs sm:text-sm font-medium text-[var(--cpai-text)] transition-colors"
-                    >
-                      {copiedId === `obs_step_code_${currentObsidianStep.keyHint}` ? (
-                        <>
-                          <Check aria-hidden="true" className="w-4 h-4 text-[var(--cpai-success-text)]" />
-                          <span>کپی شد</span>
-                        </>
-                      ) : (
-                        <>
-                          <Copy aria-hidden="true" className="w-4 h-4" />
-                          <span>کپی کد</span>
-                        </>
-                      )}
-                    </button>
-                  </div>
-                  <pre dir="ltr" className="cpai-code-block p-4 overflow-x-auto text-left select-text">
-                    <code>{currentObsidianStep.codeOrConfigSnippet.code}</code>
-                  </pre>
+                <div className="pt-1">
+                  <CopyableCodeBox
+                    code={currentObsidianStep.codeOrConfigSnippet.code}
+                    title={currentObsidianStep.codeOrConfigSnippet.titleFa}
+                    badge={currentObsidianStep.codeOrConfigSnippet.language.toUpperCase()}
+                    lang={lang}
+                    dir="ltr"
+                    maxHeightClass="max-h-96"
+                    copied={copiedId === `obs_step_code_${currentObsidianStep.keyHint}`}
+                    onCopy={() =>
+                      copyToClipboard(
+                        currentObsidianStep.codeOrConfigSnippet!.code,
+                        `obs_step_code_${currentObsidianStep.keyHint}`
+                      )
+                    }
+                    copyLabel="کپی کد"
+                  />
                 </div>
               )}
 
@@ -1052,22 +1023,23 @@ ${customOutputFormat.trim()}
           moduleCode={lang === 'fa' ? 'ماژول ۴\u200F-\u200F۱' : 'Module 4-1'}
           moduleTitle={
             lang === 'fa'
-              ? 'پروتکل MCP و ساخت سرورهای FastMCP'
-              : 'Model Context Protocol (MCP) & FastMCP Servers'
+              ? 'پروتکل MCP و سرورهای ابری آماده (Remote MCP)'
+              : 'Cloud Remote MCP Servers'
           }
-          moduleSubtitle="Host · Client · Server · Python FastMCP"
+          moduleSubtitle="Host · Client · Remote URL · No-Code Connectors"
           steps={focusedMcpSteps}
           activeStepIndex={mcpStepBoundary.currentIndex}
           visitedStepIndices={visitedMcpSteps}
           onSelectStep={handleSelectMcpStep}
           views={[
             { id: 'lesson', label: lang === 'fa' ? 'مطالعه درس' : 'Lesson' },
+            { id: 'toolbox', label: lang === 'fa' ? 'جعبه ابزار سرورهای ابری (۱۱)' : 'Cloud Toolbox (11)' },
             { id: 'architecture', label: lang === 'fa' ? 'معماری و دایرکتوری‌ها' : 'Architecture & Sources' },
             { id: 'troubleshooting', label: lang === 'fa' ? 'جدول عیب‌یابی' : 'Troubleshooting' }
           ]}
           activeViewId={mcpView}
           onSelectView={(id) => {
-            if (id === 'lesson' || id === 'architecture' || id === 'troubleshooting') {
+            if (id === 'lesson' || id === 'toolbox' || id === 'architecture' || id === 'troubleshooting') {
               playTactileSound('thock');
               setMcpView(id);
             }
@@ -1103,72 +1075,47 @@ ${customOutputFormat.trim()}
               <div className="cpai-prose space-y-5">
                 {currentMcpStep.deepDiveFa.map((paragraph, pIdx) => {
                   const { heading, body } = splitPointTitleAndBody(paragraph);
+                  const cleanHeading = heading
+                    ? heading.replace(/^\s*(?:•|[۰-۹]+[.)]|\d+[.)])\s+/, '')
+                    : null;
                   return (
                     <section key={pIdx} className="space-y-1.5">
-                      {heading && (
+                      {cleanHeading && (
                         <h4 className="text-base sm:text-[17px] font-semibold text-[var(--cpai-text)] leading-snug">
-                          {formatStepNumber(pIdx + 1, lang)}. {heading}
+                          {formatStepNumber(pIdx + 1, lang)}. <RichInlineText text={cleanHeading} />
                         </h4>
                       )}
-                      <p>{body}</p>
+                      <p>
+                        <RichInlineText text={body} />
+                      </p>
                     </section>
                   );
                 })}
               </div>
 
-              {/* Code / Config Snippet with Download (M5/M9) & Copy */}
+              {/* Remote URLs & Starter Prompt Copyable Box */}
               {currentMcpStep.codeOrConfigSnippet && (
-                <div className="space-y-2.5 pt-1">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <span className="text-sm font-semibold text-[var(--cpai-text)] flex items-center gap-2">
-                      <Code2 aria-hidden="true" className="w-4 h-4 text-[var(--cpai-primary)]" />
-                      <span>{currentMcpStep.codeOrConfigSnippet.titleFa}</span>
-                    </span>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      {(currentMcpStep.keyHint === 'M5' || currentMcpStep.keyHint === 'M9') && (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleDownloadSkillFile(
-                              currentMcpStep.keyHint === 'M5' ? 'server.py' : 'todo_server.py',
-                              currentMcpStep.codeOrConfigSnippet?.code || ''
-                            )
-                          }
-                          className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-xs sm:text-sm font-semibold transition-colors"
-                        >
-                          <Download aria-hidden="true" className="w-4 h-4" />
-                          <span>
-                            دانلود <bdi dir="ltr">{currentMcpStep.keyHint === 'M5' ? 'server.py' : 'todo_server.py'}</bdi>
-                          </span>
-                        </button>
-                      )}
-                      <button
-                        type="button"
-                        onClick={() =>
-                          copyToClipboard(
-                            currentMcpStep.codeOrConfigSnippet?.code || '',
-                            `mcp_step_code_${currentMcpStep.keyHint}`
-                          )
-                        }
-                        className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 py-1.5 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-xs sm:text-sm font-medium text-[var(--cpai-text)] transition-colors"
-                      >
-                        {copiedId === `mcp_step_code_${currentMcpStep.keyHint}` ? (
-                          <>
-                            <Check aria-hidden="true" className="w-4 h-4 text-[var(--cpai-success-text)]" />
-                            <span>کپی شد</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy aria-hidden="true" className="w-4 h-4" />
-                            <span>کپی کد / دستور</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                  <pre dir="ltr" className="cpai-code-block p-4 overflow-x-auto text-left select-text">
-                    <code>{currentMcpStep.codeOrConfigSnippet.code}</code>
-                  </pre>
+                <div className="pt-1">
+                  <CopyableCodeBox
+                    code={currentMcpStep.codeOrConfigSnippet.code}
+                    title={currentMcpStep.codeOrConfigSnippet.titleFa}
+                    badge={
+                      currentMcpStep.codeOrConfigSnippet.language === 'url'
+                        ? 'REMOTE URL · PROMPT'
+                        : currentMcpStep.codeOrConfigSnippet.language.toUpperCase()
+                    }
+                    lang={lang}
+                    dir="ltr"
+                    maxHeightClass="max-h-96"
+                    copied={copiedId === `mcp_step_code_${currentMcpStep.keyHint}`}
+                    onCopy={() =>
+                      copyToClipboard(
+                        currentMcpStep.codeOrConfigSnippet?.code || '',
+                        `mcp_step_code_${currentMcpStep.keyHint}`
+                      )
+                    }
+                    copyLabel="کپی لینک / پرامپت"
+                  />
                 </div>
               )}
 
@@ -1193,22 +1140,37 @@ ${customOutputFormat.trim()}
                   )
                 }
                 secondaryAction={
-                  mcpStepBoundary.currentIndex <= 4
+                  mcpStepBoundary.currentIndex <= 2
                     ? {
-                        label: lang === 'fa' ? 'جدول مقایسه Tools / Resources / Prompts' : 'Compare MCP capabilities',
+                        label: lang === 'fa' ? 'معماری ابری و جدول احراز هویت' : 'Cloud Architecture & Auth',
                         onClick: () => setMcpView('architecture')
                       }
-                    : {
-                        label: lang === 'fa' ? 'مشاهده جدول عیب‌یابی (۷ خطا)' : 'Open troubleshooting guide',
-                        onClick: () => setMcpView('troubleshooting')
-                      }
+                    : mcpStepBoundary.currentIndex <= 9
+                      ? {
+                          label: lang === 'fa' ? 'جعبه ابزار ۱۱ سرور ابری آماده' : 'Open 11 Cloud Servers Toolbox',
+                          onClick: () => setMcpView('toolbox')
+                        }
+                      : {
+                          label: lang === 'fa' ? 'مشاهده جدول عیب‌یابی (۷ خطا)' : 'Open troubleshooting guide',
+                          onClick: () => setMcpView('troubleshooting')
+                        }
                 }
                 finalStepCta={{
-                  label: lang === 'fa' ? 'مرور جدول عیب‌یابی سریع MCP' : 'Review MCP Troubleshooting',
-                  onClick: () => setMcpView('troubleshooting')
+                  label: lang === 'fa' ? 'ورود به جعبه ابزار ۱۱ سرور ابری آماده' : 'Open Cloud MCP Toolbox (11)',
+                  onClick: () => setMcpView('toolbox')
                 }}
               />
             </article>
+          )}
+
+          {mcpView === 'toolbox' && (
+            <RemoteMcpToolboxPanel
+              lang={lang}
+              copyToClipboard={copyToClipboard}
+              copiedId={copiedId}
+              onLoadToSandbox={onLoadToSandbox}
+              onBackToLesson={() => setMcpView('lesson')}
+            />
           )}
 
           {mcpView === 'architecture' && (
