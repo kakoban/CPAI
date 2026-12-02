@@ -19,7 +19,7 @@ test('buildModuleReviewPayload builds real catalog + exercise payload for every 
 });
 
 test('buildModuleReviewPayload resolves prev/next neighbors accurately within reviewed modules', () => {
-  const reviewed = ORBIT_MODULES_CATALOG.slice(4, 7); // prompt_definition, prompting, tools
+  const reviewed = ORBIT_MODULES_CATALOG.slice(9, 12); // prompt_definition, prompting, tools
   const first = buildModuleReviewPayload(reviewed[0].id, reviewed);
   assert.ok(first);
   assert.equal(first.positionIndex, 0);

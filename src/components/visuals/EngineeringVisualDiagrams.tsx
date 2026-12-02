@@ -18,6 +18,8 @@ import {
   X
 } from 'lucide-react';
 import { Language } from '../../types/cpmai';
+import { DisciplineId, EngineeringRoleId, IndustryTrackId } from '../../types/industryTrack';
+import { getWorkspaceAdaptation } from '../../utils/workspaceContextAdaptation';
 
 interface DiagramWrapperProps {
   titleFa: string;
@@ -188,7 +190,22 @@ export const PipelineArchitectureDiagram: React.FC<{ lang?: Language }> = ({ lan
 // ============================================================================
 // 2. VISUAL SPREADSHEET COMPARISON: MESSY VS. MACHINE-READABLE
 // ============================================================================
-export const VisualTableComparisonDiagram: React.FC<{ lang?: Language }> = () => {
+export const VisualTableComparisonDiagram: React.FC<{
+  lang?: Language;
+  industryTrack?: IndustryTrackId;
+  disciplineId?: DisciplineId;
+  roleId?: EngineeringRoleId;
+}> = ({
+  industryTrack = 'CIVIL_INFRA',
+  disciplineId,
+  roleId = 'technical_engineer'
+}) => {
+  const ctx = getWorkspaceAdaptation(industryTrack, disciplineId, roleId);
+  const p = ctx.profile;
+  const cleanRow1 = p.csvRows[0] || ['ROW-1', '2026-11-10', 'Unit_A', 'Activity_1', '80', '72', 'Delay'];
+  const cleanRow2 = p.csvRows[1] || ['ROW-2', '2026-11-11', 'Unit_A', 'Activity_2', '90', '91', 'None'];
+  const cleanRow3 = p.csvRows[2] || ['ROW-3', '2026-11-12', 'Unit_B', 'Activity_3', '70', '56', 'Review'];
+
   return (
     <div className="min-w-[680px] grid grid-cols-2 gap-4 text-xs font-mono">
       {/* Bad / Messy Excel */}
@@ -203,28 +220,28 @@ export const VisualTableComparisonDiagram: React.FC<{ lang?: Language }> = () =>
 
         <div className="rounded-lg border border-red-300 dark:border-red-900 overflow-hidden text-[11px] bg-white dark:bg-[#1a1215]">
           <div className="bg-red-100 dark:bg-red-950/60 p-1.5 text-center font-bold text-red-900 dark:text-red-200 border-b border-red-300 dark:border-red-900">
-            [سلول ادغام‌شده Merge]: گزارش وضعیت هفتگی کارگاه خط ۲ مترو
+            [سلول ادغام‌شده Merge]: {p.badExcelHeaderFa}
           </div>
           <div className="grid grid-cols-4 bg-gray-100 dark:bg-gray-800 p-1 font-bold border-b text-center text-[10px]">
-            <div>بخش</div>
-            <div>فعالیت</div>
-            <div>پیشرفت</div>
+            <div>بخش / واحد</div>
+            <div>موضوع / فعالیت</div>
+            <div>شاخص</div>
             <div>وضعیت</div>
           </div>
           <div className="divide-y divide-gray-200 dark:divide-gray-800 text-[10px]">
             <div className="grid grid-cols-4 p-1 items-center">
               <div className="row-span-2 bg-yellow-50 dark:bg-yellow-950/30 p-1 text-center font-bold border-l">
-                ایستگاه A (Merge)
+                {p.badSectionLabelFa}
               </div>
-              <div className="p-1">حفاری شفت</div>
-              <div className="p-1 text-center">حدود ۸۰٪</div>
-              <div className="p-1 text-center text-yellow-600">🟡 تاخیر</div>
+              <div className="p-1">{p.badActivity1Fa}</div>
+              <div className="p-1 text-center">حدود {cleanRow1[5]}٪</div>
+              <div className="p-1 text-center text-yellow-600">🟡 {ctx.statusOptionsFa[1]}</div>
             </div>
             <div className="grid grid-cols-4 p-1 items-center bg-red-50/40 dark:bg-red-950/20">
               <div className="p-1 text-red-500 text-center font-bold">[Null خالی]</div>
-              <div className="p-1">لاینینگ بتنی</div>
-              <div className="p-1 text-center">۴۵٪ (تخمینی)</div>
-              <div className="p-1 text-center text-red-600">🔴 بحرانی</div>
+              <div className="p-1">{p.badActivity2Fa}</div>
+              <div className="p-1 text-center">{cleanRow3[5]}٪ (تخمینی)</div>
+              <div className="p-1 text-center text-red-600">🔴 {ctx.statusOptionsFa[2]}</div>
             </div>
             <div className="grid grid-cols-4 p-1.5 bg-gray-200 dark:bg-gray-700 font-bold text-center">
               <div className="col-span-2">جمع کل میانی (Total)</div>
@@ -243,41 +260,34 @@ export const VisualTableComparisonDiagram: React.FC<{ lang?: Language }> = () =>
         <div className="flex items-center justify-between pb-1.5 border-b border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-sans font-bold">
           <span className="flex items-center gap-1.5">
             <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
-            <span>جدول استاندارد ماشین‌خوان هوش مصنوعی (دقت ۱۰۰٪ ✅)</span>
+            <span>جدول استاندارد ماشین‌خوان هوش مصنوعی ({ctx.disciplineShortFa} ✅)</span>
           </span>
           <span className="text-[10px] bg-emerald-500/10 px-2 py-0.5 rounded">Machine-Ready</span>
         </div>
 
         <div className="rounded-lg border border-emerald-300 dark:border-emerald-900 overflow-hidden text-[11px] bg-white dark:bg-[#121c16]">
           <div className="grid grid-cols-4 bg-emerald-100 dark:bg-emerald-950/70 p-1 font-bold border-b border-emerald-300 dark:border-emerald-900 text-center text-[10px] text-emerald-950 dark:text-emerald-200">
-            <div>zone_id</div>
-            <div>task_name</div>
-            <div>progress_pct</div>
-            <div>delay_reason</div>
+            <div className="truncate">{p.csvHeaders[2]}</div>
+            <div className="truncate">{p.csvHeaders[3]}</div>
+            <div className="truncate">{p.csvHeaders[5]}</div>
+            <div className="truncate">{p.csvHeaders[6]}</div>
           </div>
           <div className="divide-y divide-gray-200 dark:divide-gray-800 text-[10px]">
-            <div className="grid grid-cols-4 p-1 items-center">
-              <div className="p-1 text-center">Station_A</div>
-              <div className="p-1">Shaft_Excavation</div>
-              <div className="p-1 text-center font-bold text-emerald-600">80.0</div>
-              <div className="p-1 text-center text-gray-500">None</div>
-            </div>
-            <div className="grid grid-cols-4 p-1 items-center bg-emerald-50/30 dark:bg-emerald-950/20">
-              <div className="p-1 text-center">Station_A</div>
-              <div className="p-1">Concrete_Lining</div>
-              <div className="p-1 text-center font-bold text-amber-600">45.0</div>
-              <div className="p-1 text-center text-amber-700">Pump_Fault</div>
-            </div>
-            <div className="grid grid-cols-4 p-1 items-center">
-              <div className="p-1 text-center">Station_B</div>
-              <div className="p-1">TBM_Drive_Ring</div>
-              <div className="p-1 text-center font-bold text-emerald-600">92.5</div>
-              <div className="p-1 text-center text-gray-500">None</div>
-            </div>
+            {[cleanRow1, cleanRow2, cleanRow3].map((row, idx) => (
+              <div
+                key={row[0] || idx}
+                className={`grid grid-cols-4 p-1 items-center ${idx === 1 ? 'bg-emerald-50/30 dark:bg-emerald-950/20' : ''}`}
+              >
+                <div className="p-1 text-center truncate">{row[2]}</div>
+                <div className="p-1 truncate">{row[3]}</div>
+                <div className={`p-1 text-center font-bold ${idx === 1 ? 'text-emerald-600' : 'text-amber-600'}`}>{row[5]}</div>
+                <div className="p-1 text-center text-gray-500 truncate">{row[6]}</div>
+              </div>
+            ))}
           </div>
         </div>
         <p className="text-[10px] font-sans text-emerald-700 dark:text-emerald-300 leading-tight">
-          ✓ مزیت: بدون Merge، ستون‌های نام‌گذاری‌شده یکتا، اعداد خالص ممیزدار و آماده خروجی CSV با یک کلیک!
+          ✓ مزیت برای {ctx.roleShortFa}: بدون Merge، ستون‌های یکتا، اعداد خالص ممیزدار و آماده CSV و QUERY!
         </p>
       </div>
     </div>

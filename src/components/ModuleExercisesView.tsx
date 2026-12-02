@@ -142,59 +142,31 @@ export const ModuleExercisesView: React.FC<ModuleExercisesViewProps> = ({
         stepUnitEn="exercises"
         allowZeroProgress
         progressTestId="module-exercises-progress"
-        headerAction={
-          <button
-            type="button"
-            onClick={onSwitchToLesson}
-            data-testid="back-to-module-lesson-btn"
-            className="inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-xs sm:text-sm font-medium text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary-strong)] transition-colors whitespace-nowrap"
-          >
-            <BookOpen aria-hidden="true" className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
-            <span>{isFa ? 'بازگشت به درس ماژول' : 'Back to Lesson'}</span>
-          </button>
-        }
-      >
-        <article
-          data-testid={`module-exercise-card-${activeExercise.id}`}
-          className="space-y-6"
-        >
-          {/* Calm Unboxed Exercise Header */}
-          <header className="pb-5 border-b border-[var(--cpai-border)] flex flex-col sm:flex-row sm:items-start justify-between gap-4">
-            <div className="min-w-0 space-y-2">
-              <div className="flex flex-wrap items-center gap-2 text-xs text-[var(--cpai-muted)]">
-                <span className="font-semibold text-[var(--cpai-primary-strong)] tabular-nums">
+        pinnedStepHeader={
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--cpai-muted)]">
+                <span className="font-bold text-[var(--cpai-primary-strong)] px-2 py-0.5 rounded-md bg-[var(--cpai-primary-soft)] tabular-nums">
                   {activeExercise.stepBadgeFa}
                 </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  {isFa ? `سطح: ${activeExercise.difficultyFa}` : activeExercise.difficultyFa}
-                </span>
+                <span>{isFa ? `سطح: ${activeExercise.difficultyFa}` : activeExercise.difficultyFa}</span>
                 <span aria-hidden="true">·</span>
                 <span className="tabular-nums">
                   {isFa
-                    ? `زمان پیشنهادی: ${formatStepNumber(activeExercise.estimatedMinutes, 'fa')} دقیقه`
+                    ? `${formatStepNumber(activeExercise.estimatedMinutes, 'fa')} دقیقه`
                     : `${activeExercise.estimatedMinutes} min`}
                 </span>
               </div>
-
-              <h3 className="text-xl sm:text-2xl font-bold text-[var(--cpai-text)] leading-snug">
+              <h3 className="text-sm sm:text-[17px] font-bold text-[var(--cpai-text)] leading-snug">
                 <RichInlineText text={activeExercise.titleFa} />
               </h3>
-
-              <p
-                dir="ltr"
-                className={`text-xs font-mono text-[var(--cpai-muted)] ${isFa ? 'text-right' : 'text-left'}`}
-              >
-                {activeExercise.titleEn}
-              </p>
             </div>
-
             <button
               type="button"
               onClick={() => onToggleComplete(activeExercise.id)}
               data-testid={`toggle-ex-done-${activeExercise.id}`}
               aria-pressed={isDone}
-              className={`inline-flex items-center justify-center gap-2 min-h-[44px] px-4 py-2 rounded-[var(--cpai-radius)] border text-sm font-semibold transition-colors whitespace-nowrap shrink-0 self-start ${
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-[var(--cpai-radius)] border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 self-start sm:self-center ${
                 isDone
                   ? 'bg-[var(--cpai-success-bg)] border-[var(--cpai-success-border)] text-[var(--cpai-success-text)]'
                   : 'bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] border-[var(--cpai-primary)] text-white dark:text-[#0F171A]'
@@ -215,8 +187,24 @@ export const ModuleExercisesView: React.FC<ModuleExercisesViewProps> = ({
                   : 'Mark Complete'}
               </span>
             </button>
-          </header>
-
+          </div>
+        }
+        headerAction={
+          <button
+            type="button"
+            onClick={onSwitchToLesson}
+            data-testid="back-to-module-lesson-btn"
+            className="inline-flex items-center justify-center gap-2 min-h-[38px] px-3.5 py-1.5 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-xs font-medium text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary-strong)] transition-colors whitespace-nowrap"
+          >
+            <BookOpen aria-hidden="true" className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
+            <span>{isFa ? 'بازگشت به درس ماژول' : 'Back to Lesson'}</span>
+          </button>
+        }
+      >
+        <article
+          data-testid={`module-exercise-card-${activeExercise.id}`}
+          className="space-y-6"
+        >
           {/* Practical Scenario (Calm Readable Prose) */}
           <section className="space-y-2">
             <h4 className="text-sm font-semibold text-[var(--cpai-primary-strong)]">

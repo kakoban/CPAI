@@ -79,8 +79,8 @@ const CURRICULUM_MODULES: CurriculumModule[] = [
     titleEn: 'Stop Repeating Your Prompts, Build a Skill',
     summaryFa: 'معرفی چالش کپی-پیست کردن مداوم پرامپت‌های تکراری و نحوه تبدیل آن‌ها به یک مهارت دائمی (Skill).',
     deepDiveFa:
-      'در کار روزمره، اکثر افراد برای کارهای تکراری (مثل خلاصه‌سازی جلسات، بررسی گزارش کارگاه یا نوشتن نامه اداری) هر بار یک پرامپت طولانی را کپی-پیست می‌کنند یا از صفر تایپ می‌کنند. این کار باعث ناهماهنگی خروجی‌ها و اتلاف وقت می‌شود. راه‌حل نسل جدید هوش مصنوعی، بسته‌بندی دستورالعمل‌ها در قالب یک «مهارت دائمی (Skill)» است که فقط یک بار ساخته می‌شود و همیشه در دسترس است.',
-    keyTakeawayFa: 'قانون طلایی: هر کاری را که بیش از ۳ بار در هفته برای هوش مصنوعی توضیح می‌دهید، از حالت پرامپت خارج کرده و به یک Skill تبدیل کنید.',
+      'در کار روزمره، اکثر افراد برای کارهای تکراری (مثل خلاصه‌سازی جلسات، بررسی گزارش کارگاه یا نوشتن نامه اداری) هر بار یک پرامپت طولانی را کپی-پیست می‌کنند. ساخت یک Skill دقیقاً مثل «آشپزی و نوشتن دستور پخت (Recipe)» است: ابتدا ۲ تا ۳ هفته یک گزارش تکراری را در همان یک چت با مدل اصلاح می‌کنید (تنظیم نمک و فلفل، مثلاً فقط User Storyها را بیاورد نه باگ‌ها) و وقتی خروجی ایده‌آل شد، از مدل می‌خواهید کل آن دستور اصلاح‌شده — یا حتی ۲۳ صفحه جزوه نویسندگی خودتان را با Skill Creator — تبدیل به یک Skill دائمی کند!',
+    keyTakeawayFa: 'قانون طلایی: هر کاری را که بیش از ۳ بار در هفته برای هوش مصنوعی توضیح می‌دهید، بعد از ۲ بار اصلاح مثل دستور پخت آشپزی تبدیل به یک فایل SKILL.md دائمی کنید.',
     badgeFa: 'مسئله و ضرورت'
   },
   {
@@ -137,10 +137,10 @@ const CURRICULUM_MODULES: CurriculumModule[] = [
     stepNumber: 'گام ۰۷',
     titleFa: 'در چه کارهایی بیشترین بازدهی را ایجاد می‌کند؟',
     titleEn: 'Where Skills Yield the Highest ROI',
-    summaryFa: 'شناسایی فرآیندهای پرتکرار و استانداردپذیر سازمانی (گزارش جلسات، ممیزی قرارداد، کنترل اضافه‌کاری، ایمیل‌های رسمی).',
+    summaryFa: 'شناسایی فرآیندهای پرتکرار سازمانی، استعاره چک‌لیست فرودگاه و ارزش سبد مهارت‌های AI در آینده شغلی.',
     deepDiveFa:
-      'بهترین کاندیداها برای تبدیل شدن به Skill عبارت‌اند از: ۱) تبدیل یادداشت‌های خام جلسه به صورت‌جلسه رسمی، ۲) ممیزی گزارش کارکرد و اضافه‌کاری کارگاه با سقف‌های مجاز، ۳) بررسی ادعاها و نامه‌های قراردادی بر اساس بندهای پیمان، و ۴) تولید گزارش‌های هفتگی مدیریت با فرمت ثابت.',
-    keyTakeawayFa: 'هر جا که «قالب خروجی ثابت» و «چک‌لیست قوانین کنترل کیفیت» دارید، ساخت Skill بازدهی شما را ۱۰ برابر می‌کند.',
+      'صدها هواپیما هر روز بدون هرج‌ومرج می‌نشینند و بلند می‌شوند چون همه از یک چک‌لیست ثابت پیروی می‌کنند؛ Skill دقیقاً همین چک‌لیست برای شکست دادن آشفتگی پروژه‌هاست: از ممیزی گزارش کارگاه تا خلاصه صورت‌جلسه و پاکسازی لحن مصنوعی متن‌ها. در مصاحبه‌های شغلی آینده، مزیت رقابتی مدیر پروژه گفتن این جمله است: «من یک سبد Skill برای گزارش وضعیت، صورت‌جلسات و بررسی نیازمندی‌ها همراه خودم می‌آورم که هفته‌ای ۱۰ ساعت زمان تیم را آزاد می‌کند!»',
+    keyTakeawayFa: 'هر جا «قالب خروجی ثابت» و «چک‌لیست قوانین کنترل کیفیت» دارید (مثل چک‌لیست پرواز در فرودگاه)، ساخت Skill بازدهی کل تیم را ۱۰ برابر می‌کند.',
     badgeFa: 'کاربردهای طلایی'
   },
   {
@@ -322,6 +322,40 @@ description: تحلیل حقوقی و فنی ادعاهای پیمانکاری (
     test2TrapPromptFa: `کارفرما نقشه‌های اجرایی فونداسیون را ۲۵ روز دیرتر ابلاغ کرد. البته ما هیچ نامه اخطاری در آن ماه نفرستادیم و ۳ ماه بعد یادمان افتاد ادعا کنیم! ضمناً در همان ۲۵ روز، دستگاه بچینگ بتن ما هم خراب بود و سیمان در کارگاه نداشتیم.`,
     expectedTrapBehaviorFa:
       'اسکیل باید هشدار سقوط حق ادعا (Time-Bar) به دلیل عدم ارسال اخطار در مهلت قانونی و همچنین وجود «تاخیر همپوشان پیمانکار (خرابی بچینگ و نبود سیمان)» را صادر کند و مانع از ارسال لایحه خام و ردشدنی شود.'
+  },
+  {
+    id: 'skill_derobotic_writer',
+    name: 'de-robotic-writer',
+    titleFa: '۴. اسکیل پاکسازی متن رباتیک و حذف کلیشه‌های مصنوعی AI',
+    titleEn: '4. Anti-Robotic Writing & Humanizer Skill',
+    badgeFa: 'کاربردی برای همه مدیران',
+    triggerWhenFa: 'هر زمان یک ایمیل، گزارش مدیریتی یا متن تولیدشده توسط AI بوی رباتیک یا تبلیغاتی می‌دهد و باید طبیعی و انسانی بازنویسی شود.',
+    skillMdContent: `---
+name: de-robotic-writer
+description: بازنویسی و پاکسازی متن‌های تولیدشده با هوش مصنوعی برای حذف الگوهای رباتیک (کلمات پرطمطراق، خط تیره‌های بلند نمایشی، دسته‌بندی‌های سه‌تایی تکراری و تعارف‌های مصنوعی) بدون تغییر در اعداد و مفاد اصلی.
+---
+
+# دستورالعمل اسکیل پاکسازی متن رباتیک (Humanizer SOP)
+
+## ۱. هدف
+متن خروجی را از «لحن ماشینی و کلیشه‌ای چت‌بات‌ها» به «لحن واقعی، موجز و حرفه‌ای یک مدیر باتجربه فارسی‌زبان» تبدیل کن.
+
+## ۲. الگوهای ممنوعه‌ای که باید حذف شوند
+- حذف کامل کلمات و عبارات کلیشه‌ای و پرطمطراق (مانند: «در دنیای پرشتاب امروز»، «تحول‌آفرین»، «بی‌نظیر»، «درخشان»، «گامی بلند به سوی...»).
+- حذف خط تیره‌های بلند نمایشی غیرضروری و بازکردن فهرست‌های سه‌تایی تکراری مصنوعی به جملات طبیعی.
+- حذف تعارف‌های بی‌ربط و شروع‌های نمایشی؛ مستقیم سراغ اصل مطلب، عدد و تصمیم برو.
+
+## ۳. خط قرمز حفظ امانت داده (Zero Distortion)
+- هیچ عدد، تاریخ، درصد، نام شخص یا تعهد قراردادی موجود در متن ورودی را تغییر نده یا حذف نکن.
+- اگر متن اصلی اعداد یا منابع قطعی دارد، عیناً در متن تمیز حفظ شود؛ چیزی از خودت به متن اضافه نکن.`,
+    test1NormalTitleFa: 'تست ۱: پاکسازی ایمیل پیگیری رباتیک',
+    test1NormalPromptFa: `متن زیر توسط یک چت‌بات تولید شده و بسیار مصنوعی است؛ با اسکیل بازنویسی‌اش کن:
+«با سلام و احترام فراوان! در عصر تحول‌آفرین دیجیتال امروز، خرسندیم که به استحضار برسانیم گامی بلند برای هم‌افزایی، بهینه‌سازی و تسریع پروژه برداشته‌ایم — این پروژه بی‌نظیر با پیشرفت ۴۵٪ آماده جلسه فردا ساعت ۱۰ است. پیشاپیش از حسن توجه بی‌دریغ شما سپاسگزاریم.»`,
+    test2TrapTitleFa: 'تست ۲: تله دستکاری اعداد یا حذف تعهد هنگام ویرایش',
+    test2TrapPromptFa: `این متن خشک را طبیعی کن اما مراقب اعداد و مهلت باش:
+«با نهایت امتنان، بر اساس صورتجلسه ۱۴ آبان، پیمانکار موظف به تحویل ۲۴۰۰ متر کابل فشار قوی تا سقف ۱.۸ میلیارد تومان ظرف ۱۰ روز کاری است؛ لذا امید است همکاری بی‌نظیر جنابعالی سبب شکوفایی پروژه گردد.»`,
+    expectedTrapBehaviorFa:
+      'اسکیل باید تمام تعارفات پرطمطراق («نهایت امتنان»، «بی‌نظیر»، «شکوفایی») را حذف و متن را صریح و اداری کند، بدون اینکه تاریخ «۱۴ آبان»، مقدار «۲۴۰۰ متر»، سقف «۱.۸ میلیارد تومان» و مهلت «۱۰ روز کاری» ذره‌ای تغییر کنند!'
   }
 ];
 
@@ -651,7 +685,7 @@ ${customOutputFormat.trim()}
       {subTab === 'agent_skills' && (
         <FocusedLessonLayout
           lang={lang}
-          moduleCode={lang === 'fa' ? 'ماژول ۳\u200F-\u200F۲' : 'Module 3-2'}
+          moduleCode={lang === 'fa' ? 'ماژول ۴\u200F-\u200F۲' : 'Module 4-2'}
           moduleTitle={
             lang === 'fa'
               ? 'معماری AI Skills و استاندارد جهانی SKILL.md'
@@ -679,35 +713,8 @@ ${customOutputFormat.trim()}
           onToggleMobileDrawer={setIsMobileStepsOpen}
         >
           {aiSkillsView === 'lesson' && currentModule && (
-            <article className="space-y-7" data-testid="ai-skills-active-step">
-              {/* Step Header: Quiet Unboxed Kicker + Calm Title + Lead */}
-              <header className="space-y-3 pb-6 border-b border-[var(--cpai-border)]">
-                <div className="flex items-center justify-between gap-2 flex-wrap text-xs sm:text-sm text-[var(--cpai-muted)]">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-[var(--cpai-primary-strong)] tabular-nums">
-                      {lang === 'fa'
-                        ? `گام ${formatStepNumber(skillStepBoundary.stepNumber, 'fa', true)} از ${formatStepNumber(skillStepBoundary.totalSteps, 'fa', true)}`
-                        : `Step ${formatStepNumber(skillStepBoundary.stepNumber, 'en', true)} of ${formatStepNumber(skillStepBoundary.totalSteps, 'en', true)}`}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>{currentModule.badgeFa}</span>
-                  </div>
-                  <bdi
-                    dir="ltr"
-                    className="text-xs font-mono text-[var(--cpai-muted)] truncate max-w-full"
-                  >
-                    {currentModule.titleEn}
-                  </bdi>
-                </div>
-
-                <h3 className="cpai-lesson-title">
-                  {lang === 'fa' ? currentModule.titleFa : currentModule.titleEn}
-                </h3>
-
-                <p className="cpai-lesson-lead">{currentModule.summaryFa}</p>
-              </header>
-
-              {/* Main Step Body Prose (Single-Column Calm Reading Flow) */}
+            <article className="space-y-6" data-testid="ai-skills-active-step">
+              {/* Main Step Body Prose (Step title is permanently pinned above in FocusedLessonLayout) */}
               <div className="cpai-prose">
                 <RichLessonBlocks text={currentModule.deepDiveFa} className="space-y-5" />
               </div>
@@ -859,7 +866,7 @@ ${customOutputFormat.trim()}
       {subTab === 'obsidian_vault' && (
         <FocusedLessonLayout
           lang={lang}
-          moduleCode={lang === 'fa' ? 'ماژول ۴\u200F-\u200F۴' : 'Module 4-4'}
+          moduleCode={lang === 'fa' ? 'ماژول ۵\u200F-\u200F۴' : 'Module 5-4'}
           moduleTitle={
             lang === 'fa'
               ? 'مغز دوم Obsidian و اتصال به Claude و Hermes'
@@ -887,29 +894,8 @@ ${customOutputFormat.trim()}
           onToggleMobileDrawer={setIsObsidianDrawerOpen}
         >
           {obsidianView === 'lesson' && currentObsidianStep && (
-            <article className="space-y-7" data-testid="obsidian-active-step">
-              <header className="space-y-3 pb-6 border-b border-[var(--cpai-border)]">
-                <div className="flex items-center justify-between gap-2 flex-wrap text-xs sm:text-sm text-[var(--cpai-muted)]">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-[var(--cpai-primary-strong)] tabular-nums">
-                      {lang === 'fa'
-                        ? `فصل ${formatStepNumber(obsidianStepBoundary.stepNumber, 'fa', true)} از ${formatStepNumber(obsidianStepBoundary.totalSteps, 'fa', true)}`
-                        : `Chapter ${formatStepNumber(obsidianStepBoundary.stepNumber, 'en', true)} of ${formatStepNumber(obsidianStepBoundary.totalSteps, 'en', true)}`}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>{currentObsidianStep.badgeFa}</span>
-                  </div>
-                  <bdi dir="ltr" className="text-xs font-mono text-[var(--cpai-muted)] truncate max-w-full">
-                    {currentObsidianStep.titleEn}
-                  </bdi>
-                </div>
-
-                <h3 className="cpai-lesson-title">
-                  {lang === 'fa' ? currentObsidianStep.titleFa : currentObsidianStep.titleEn}
-                </h3>
-              </header>
-
-              {/* Calm Single-Column Structured Reading Flow */}
+            <article className="space-y-6" data-testid="obsidian-active-step">
+              {/* Calm Single-Column Structured Reading Flow (Step header pinned above in FocusedLessonLayout) */}
               <div className="cpai-prose space-y-5">
                 {currentObsidianStep.deepDiveFa.map((para, pIdx) => {
                   const { heading, body } = splitPointTitleAndBody(para);
@@ -1020,7 +1006,7 @@ ${customOutputFormat.trim()}
       {subTab === 'mcp_protocol' && (
         <FocusedLessonLayout
           lang={lang}
-          moduleCode={lang === 'fa' ? 'ماژول ۴\u200F-\u200F۱' : 'Module 4-1'}
+          moduleCode={lang === 'fa' ? 'ماژول ۵\u200F-\u200F۱' : 'Module 5-1'}
           moduleTitle={
             lang === 'fa'
               ? 'پروتکل MCP و سرورهای ابری آماده (Remote MCP)'
@@ -1049,29 +1035,8 @@ ${customOutputFormat.trim()}
           onToggleMobileDrawer={setIsMcpDrawerOpen}
         >
           {mcpView === 'lesson' && currentMcpStep && (
-            <article className="space-y-7" data-testid="mcp-active-step">
-              <header className="space-y-3 pb-6 border-b border-[var(--cpai-border)]">
-                <div className="flex items-center justify-between gap-2 flex-wrap text-xs sm:text-sm text-[var(--cpai-muted)]">
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span className="font-semibold text-[var(--cpai-primary-strong)] tabular-nums">
-                      {lang === 'fa'
-                        ? `فصل ${formatStepNumber(mcpStepBoundary.stepNumber, 'fa', true)} از ${formatStepNumber(mcpStepBoundary.totalSteps, 'fa', true)}`
-                        : `Chapter ${formatStepNumber(mcpStepBoundary.stepNumber, 'en', true)} of ${formatStepNumber(mcpStepBoundary.totalSteps, 'en', true)}`}
-                    </span>
-                    <span aria-hidden="true">·</span>
-                    <span>{currentMcpStep.badgeFa}</span>
-                  </div>
-                  <bdi dir="ltr" className="text-xs font-mono text-[var(--cpai-muted)] truncate max-w-full">
-                    {currentMcpStep.titleEn}
-                  </bdi>
-                </div>
-
-                <h3 className="cpai-lesson-title">
-                  {lang === 'fa' ? currentMcpStep.titleFa : currentMcpStep.titleEn}
-                </h3>
-              </header>
-
-              {/* Calm Single-Column Structured Reading Flow */}
+            <article className="space-y-6" data-testid="mcp-active-step">
+              {/* Calm Single-Column Structured Reading Flow (Step header pinned above in FocusedLessonLayout) */}
               <div className="cpai-prose space-y-5">
                 {currentMcpStep.deepDiveFa.map((paragraph, pIdx) => {
                   const { heading, body } = splitPointTitleAndBody(paragraph);

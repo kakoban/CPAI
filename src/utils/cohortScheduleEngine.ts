@@ -561,11 +561,11 @@ export interface OrbitCohortHighlights {
   instructorNote: string;
 }
 
-const ORDERED_ORBIT_SESSION_IDS: OrbitSessionId[] = ['s1', 's2', 's_nlm', 's3', 's4', 's_db', 's5'];
+const ORDERED_ORBIT_SESSION_IDS: OrbitSessionId[] = ['s1', 's_dcc', 's2', 's_nlm', 's3', 's4', 's_db', 's5'];
 
 /**
  * Pure helper mapping a student's weekday cohort + admin-assigned reviewed/next modules
- * onto the 7 Circular Orbit sessions (5 core sessions + NotebookLM + Database), aware of Asia/Tehran
+ * onto the 8 Circular Orbit sessions (6 core 4h sessions + NotebookLM + Database), aware of Asia/Tehran
  * weekday to distinguish "Today's Class Session" vs "This Week's Current Session".
  */
 export function computeOrbitCohortHighlights(

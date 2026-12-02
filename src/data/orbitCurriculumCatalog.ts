@@ -1,4 +1,4 @@
-export type OrbitSessionId = 's1' | 's2' | 's_nlm' | 's3' | 's4' | 's_db' | 's5';
+export type OrbitSessionId = 's1' | 's_dcc' | 's2' | 's_nlm' | 's3' | 's4' | 's_db' | 's5';
 
 export interface OrbitModuleCatalogItem {
   id: string;
@@ -21,75 +21,167 @@ export interface OrbitSessionCatalogGroup {
 }
 
 export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
-  // Session 1
+  // Session 1: Microsoft Office + Google Workspace & Apps Script Automation
   {
-    id: 's1_demo',
+    id: 's1_ws_intro',
     sessionId: 's1',
     sessionNumFa: 'جلسه ۱',
-    sessionTitleFa: 'زیرساخت داده: Drive، Markdown و GitHub',
+    sessionTitleFa: 'ترکیب هوشمند مایکروسافت و گوگل؛ از اکسل و VBA تا ورک‌اسپیس',
     num: '۱-۱',
-    titleFa: 'دموی ۱۵ دقیقه‌ای خروجی نهایی دوره',
-    titleEn: '15-Min End-to-End Demo',
-    subFa: 'چشم‌انداز خط تولید اتوماتیک جلسه ۵',
-    deliverableFa: 'ترسیم نقشه ذهنی خط تولید از فایل خام تا داشبورد و ریپازیتوری پروژه',
+    titleFa: 'دموی ۱۵ دقیقه‌ای خروجی نهایی و معماری ترکیبی آفیس و گوگل',
+    titleEn: '15-Min Final Demo & Office + Workspace Architecture',
+    subFa: 'چشم‌انداز خط تولید اتوماتیک از اکسل دسکتاپ تا ورک‌اسپیس ابری + پرامپت AI (۳۰ دقیقه)',
+    deliverableFa: 'ترسیم نقشه جریان داده میان Excel/Python و Drive، Sheets، Forms، Gmail و Calendar',
     expectedOutcomesFa: [
-      'درک تفاوت کار دستی با چت‌بات در برابر معماری خط تولید خودکار داده و AI',
-      'شناخت نقش پنج لایه کلیدی دوره (Drive، Markdown، Skill، MCP و GitHub)'
+      'شناخت نقش هر ابزار در ترکیب مایکروسافت و گوگل: Excel/VBA/Python برای فایل دسکتاپ، Drive/Sheets/Forms/Apps Script برای تیم آنلاین',
+      'مشاهده عینی خروجی نهایی دوره و نحوه تبدیل کارهای تکراری ۱۵ و ۳۰ دقیقه‌ای به اتوماسیون با AI'
     ]
   },
   {
-    id: 's1_drive',
+    id: 's1_office_evm',
     sessionId: 's1',
     sessionNumFa: 'جلسه ۱',
-    sessionTitleFa: 'زیرساخت داده: Drive، Markdown و GitHub',
+    sessionTitleFa: 'ترکیب هوشمند مایکروسافت و گوگل؛ از اکسل و VBA تا ورک‌اسپیس',
     num: '۱-۲',
-    titleFa: 'گوگل درایو و استانداردسازی جداول',
-    titleEn: 'Google Drive & Clean Tables',
-    subFa: 'حذف سلول‌های Merge و ساختار ماشین‌خوان',
-    deliverableFa: 'ساخت یک فایل اکسل/شیت استاندارد بدون سلول ادغام‌شده و با پوشه‌بندی تمیز در Drive',
+    titleFa: 'خودکارسازی اکسل و آفیس (EVM، ماکرو VBA، JS و پایتون + AI)',
+    titleEn: 'Excel & Office EVM Automation (VBA, JS, Python + AI)',
+    subFa: 'مرجع ۵ بسته EVM، یونیکد فارسی VBA با ChrW، HTML آفلاین، python-docx/pptx و ۱۱ تمرین (۷۵ دقیقه)',
+    deliverableFa: 'تحلیل ۵ بسته EVM، اجرای ماکرو VBA با متن فارسی سالم یا خروجی Word/PPTX و تولید/دیباگ کد با پرامپت‌های AI',
     expectedOutcomesFa: [
-      'اصلاح جداول اداری و فنی با حذف سلول‌های Merge و هدرهای چندردیفه',
-      'استانداردسازی نام‌گذاری فایل‌ها و پوشه‌ها برای خوانش دقیق توسط هوش مصنوعی'
+      'تسلط بر فرمول‌های PV، EV، CPI، SPI، EAC و تله TCPI هنگام AC > BAC روی داده‌های کسب‌وکار/دیسیپلین خودتان',
+      'انتخاب درست و اجرای ماکرو VBA دسکتاپ (با تابع یونیکد U/Q)، HTML+JS آفلاین، Office Scripts و پایتون به‌کمک پرامپت‌نویسی به AI'
     ]
   },
   {
-    id: 's1_markdown',
+    id: 's1_drive_archive',
     sessionId: 's1',
     sessionNumFa: 'جلسه ۱',
-    sessionTitleFa: 'زیرساخت داده: Drive، Markdown و GitHub',
+    sessionTitleFa: 'ترکیب هوشمند مایکروسافت و گوگل؛ از اکسل و VBA تا ورک‌اسپیس',
     num: '۱-۳',
-    titleFa: 'زبان Markdown؛ زبان مشترک مهندس و AI',
-    titleEn: 'Markdown (.md) Standard',
-    subFa: 'چرا فایل Word پر از نویز است؟ (.md)',
-    deliverableFa: 'تبدیل یک گزارش یا صورتجلسه اداری/فنی به فایل ساختاری .md تمیز',
+    titleFa: 'گوگل درایو؛ معماری آرشیو و همگام‌سازی',
+    titleEn: 'Google Drive: Archive Architecture & Desktop Sync',
+    subFa: 'ساختار پوشه مشترک، سطوح دسترسی، نسخه‌بندی و سینک دسکتاپ + پرامپت ممیزی AI (۵۰ دقیقه)',
+    deliverableFa: 'ساخت درختواره استاندارد پوشه با سطوح دسترسی، بازیابی نسخه و دستور ممیزی درایو با جمینای',
     expectedOutcomesFa: [
-      'تسلط بر ساختار تیترها، لیست‌ها، جداول و بلوک کد در فایل‌های Markdown',
-      'درک چرایی برتری فرمت .md بر Word و PDF در مصرف توکن و دقت مدل‌های زبانی'
+      'تشخیص تفاوت My Drive و Shared Drives و پیاده‌سازی استاندارد نام‌گذاری ماشین‌خوان متناسب با دیسیپلین انتخابی',
+      'مدیریت دقیق دسترسی Viewer/Commenter/Editor، بازیابی نسخه بدون تغییر لینک و همگام‌سازی فایل‌های آفیس با Drive for Desktop'
     ]
   },
   {
-    id: 's1_github',
+    id: 's1_sheets_forms',
     sessionId: 's1',
     sessionNumFa: 'جلسه ۱',
-    sessionTitleFa: 'زیرساخت داده: Drive، Markdown و GitHub',
+    sessionTitleFa: 'ترکیب هوشمند مایکروسافت و گوگل؛ از اکسل و VBA تا ورک‌اسپیس',
     num: '۱-۴',
-    titleFa: 'گیت‌هاب به زبان دفتر فنی و DCC',
-    titleEn: 'GitHub as Engineering DCC',
-    subFa: 'Repo · Commit (Rev) · Branch & PR',
-    deliverableFa: 'ساخت یک مخزن (Repository) شخصی و ثبت حداقل یک نسخه (Commit) مستند',
+    titleFa: 'گوگل شیت و فرمز؛ از اکسل جزیره‌ای تا دیتابیس ماشین‌خوان',
+    titleEn: 'Google Sheets & Forms: Machine-Readable Data Pipeline',
+    subFa: 'حذف سلول‌های Merge، تجمیع خودکار با IMPORTRANGE + QUERY و تولید فرمول با AI (۶۰ دقیقه)',
+    deliverableFa: 'تمیزسازی جدول خام، طراحی Google Form ضد خطا و تجمیع چند منبع با IMPORTRANGE و QUERY همراه با پرامپت AI',
     expectedOutcomesFa: [
-      'درک مفاهیم Repository، Commit، Branch و Pull Request معادل نظام کنترل مدارک (DCC)',
-      'توانایی ثبت، تاریخچه‌گیری و بازیابی نسخه‌های اسناد پروژه روی GitHub'
+      'تبدیل جداول دارای Merge به Flat Table همراه با Data Validation و اتصال مستقیم Google Forms به شیت',
+      'نگارش فرمول تجمیعی {IMPORTRANGE; IMPORTRANGE} + QUERY فیلترشده و حل خطاهایی مثل #REF! و #VALUE! به کمک مدل زبانی'
+    ]
+  },
+  {
+    id: 's1_calendar_docs',
+    sessionId: 's1',
+    sessionNumFa: 'جلسه ۱',
+    sessionTitleFa: 'ترکیب هوشمند مایکروسافت و گوگل؛ از اکسل و VBA تا ورک‌اسپیس',
+    num: '۱-۵',
+    titleFa: 'کلندر، جیمیل، داکس و اسلایدز؛ دفتر کار یکپارچه',
+    titleEn: 'Calendar, Gmail, Docs & Slides: Connected Office',
+    subFa: 'اتصال مصوبات و نمودارهای زنده به گزارش‌ها + تولید متن مدیریتی با AI (۴۵ دقیقه)',
+    deliverableFa: 'لینک زنده دو نمودار Sheets داخل Google Slides، استفاده از Smart Chips (@) در Docs و ساخت فیلتر Gmail و رویداد Calendar با AI',
+    expectedOutcomesFa: [
+      'به‌روزرسانی تک‌کلیک اسلایدهای مدیریتی از طریق نمودارهای لینک‌شده Sheets و نگارش کپشن/خلاصه کنار نمودار با پرامپت AI',
+      'ساخت تقویم مشترک مایلستون‌ها، قالب صورت‌جلسه @ در Docs و فیلتر خودکار نامه‌ها در Gmail'
+    ]
+  },
+  {
+    id: 's1_apps_script',
+    sessionId: 's1',
+    sessionNumFa: 'جلسه ۱',
+    sessionTitleFa: 'ترکیب هوشمند مایکروسافت و گوگل؛ از اکسل و VBA تا ورک‌اسپیس',
+    num: '۱-۶',
+    titleFa: 'گوگل اپس‌اسکریپت (Apps Script)؛ اتوماسیون با AI',
+    titleEn: 'Google Apps Script: No-Code Automation with AI',
+    subFa: 'ساخت دکمه‌ها، پوشه‌سازی و ایمیل‌های هشدار خودکار بدون کدنویسی دستی (۵۵ دقیقه)',
+    deliverableFa: 'اجرای واقعی اسکریپت پوشه‌ساز Drive از منوی شیت و اسکریپت هشدار ایمیل/تقویم تولیدشده با پرامپت AI',
+    expectedOutcomesFa: [
+      'آشنایی با محیط Apps Script داخل Sheets/Drive و استفاده از پرامپت استاندارد برای ساخت و دیباگ اسکریپت‌های ایمن',
+      'ایجاد منوی اختصاصی داخل شیت و تعریف Trigger زمان‌بندی‌شده یا هنگام ثبت فرم بدون نیاز به دانش برنامه‌نویسی'
     ]
   },
 
-  // Session 2
+  // Session 2: Machine-Readable Docs, GitHub (DCC) & Static Deploy
+  {
+    id: 's2_markdown_mermaid',
+    sessionId: 's_dcc',
+    sessionNumFa: 'جلسه ۲',
+    sessionTitleFa: 'مستندسازی ماشین‌خوان، گیت‌هاب (DCC) و دیپلوی استاتیک',
+    num: '۲-۱',
+    titleFa: 'زبان Markdown؛ زبان مشترک مهندس، AI و وب',
+    titleEn: 'Markdown (.md) & Mermaid Diagrams',
+    subFa: 'چرا فایل Word پر از نویز است؟ مستندسازی ساختاری و نمودارسازی (۴۵ دقیقه)',
+    deliverableFa: 'تبدیل صورتجلسه یا چک‌لیست Word به فایل README.md استاندارد شامل جدول شاخص‌ها، چک‌لیست و نمودار Mermaid',
+    expectedOutcomesFa: [
+      'تسلط بر ساختار سبک فایل .md (تیتر، جدول، چک‌لیست و نقل‌قول) و برتری آن بر .docx برای هوش مصنوعی',
+      'رسم خودکار فلوچارت و چارت سازمانی داخل متن با Mermaid و شناخت نقش README.md به عنوان شناسنامه پروژه'
+    ]
+  },
+  {
+    id: 's2_git_dcc',
+    sessionId: 's_dcc',
+    sessionNumFa: 'جلسه ۲',
+    sessionTitleFa: 'مستندسازی ماشین‌خوان، گیت‌هاب (DCC) و دیپلوی استاتیک',
+    num: '۲-۲',
+    titleFa: 'گیت و گیت‌هاب به زبان دفتر فنی و DCC',
+    titleEn: 'Git & GitHub as Engineering DCC',
+    subFa: 'Repo (بایگانی) · Commit (ثبت Rev) · Branch & PR (ممیزی تغییر) (۶۵ دقیقه)',
+    deliverableFa: 'ساخت مخزن پروژه، ثبت Rev.00، اصلاح روی شاخه audit-fixes برای ممیزی EPC+F/BOT، بررسی Diff و Merge با PR',
+    expectedOutcomesFa: [
+      'درک دقیق مفاهیم Repo، Commit، Branch، Diff و Pull Request در محیط وب گیت‌هاب و GitHub Desktop بدون درگیری با CLI',
+      'اجرای جریان کنترل تغییر و تأیید نسخه (Review & Merge) و پیشگیری از تداخل نسخه‌ها در تیم دفتر فنی'
+    ]
+  },
+  {
+    id: 's2_static_deploy',
+    sessionId: 's_dcc',
+    sessionNumFa: 'جلسه ۲',
+    sessionTitleFa: 'مستندسازی ماشین‌خوان، گیت‌هاب (DCC) و دیپلوی استاتیک',
+    num: '۲-۳',
+    titleFa: 'دیپلوی پروژه‌های استاتیک (انتشار آنلاین بدون سرور)',
+    titleEn: 'Static Deployment: GitHub Pages, Vercel & Netlify',
+    subFa: 'تبدیل خروجی‌های HTML/داشبورد AI به لینک زنده روی وب (۶۵ دقیقه)',
+    deliverableFa: 'انتشار آنلاین داشبورد index.html روی GitHub Pages و مشاهده به‌روزرسانی خودکار لینک با ثبت Commit جدید',
+    expectedOutcomesFa: [
+      'شناخت معماری پروژه‌های استاتیک (HTML/CSS/JS و پورتال‌های گزارش AI) بدون نیاز به خرید سرور',
+      'راه‌اندازی رایگان لینک زنده با GitHub Pages و آشنایی با جریان Auto-Deploy در Vercel و Netlify'
+    ]
+  },
+  {
+    id: 's2_github_ops',
+    sessionId: 's_dcc',
+    sessionNumFa: 'جلسه ۲',
+    sessionTitleFa: 'مستندسازی ماشین‌خوان، گیت‌هاب (DCC) و دیپلوی استاتیک',
+    num: '۲-۴',
+    titleFa: 'سایر کاربردهای گیت‌هاب در سطح پروژه‌های استاتیک',
+    titleEn: 'GitHub Issues, Projects, Releases, Templates & Security',
+    subFa: 'پانچ‌لیست (Issues)، فریز نسخه (Releases)، الگوها و امنیت (۶۵ دقیقه)',
+    deliverableFa: 'ثبت ۳ پانچ‌لیست با برچسب اولویت در Kanban Projects، بستن مورد با Commit و انتشار Release رسمی v1.0 - Rev.01',
+    expectedOutcomesFa: [
+      'مدیریت عدم‌انطباق‌ها با Issues & Projects (Kanban)، فریز کردن نسخه‌های رسمی (Releases & Tags با ZIP) و ساخت Template و Wiki',
+      'رعایت اصول تفکیک مخازن Public و Private و تنظیم .gitignore برای جلوگیری از افشای داده‌های حساس پروژه'
+    ]
+  },
+
+  // Session 3 (formerly s2)
   {
     id: 'prompt_definition',
     sessionId: 's2',
-    sessionNumFa: 'جلسه ۲',
+    sessionNumFa: 'جلسه ۳',
     sessionTitleFa: 'کالبدشکافی LLMها، پرامپت‌نویسی و میز کار',
-    num: '۲-۱',
+    num: '۳-۱',
     titleFa: 'پرامپت چیست؟ (تعریف و آناتومی)',
     titleEn: 'What is a Prompt? (Anatomy)',
     subFa: 'ورودی دقیق ← خروجی دقیق · Zero-Shot تا مهندسی پرامپت',
@@ -102,9 +194,9 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
   {
     id: 'prompting',
     sessionId: 's2',
-    sessionNumFa: 'جلسه ۲',
+    sessionNumFa: 'جلسه ۳',
     sessionTitleFa: 'کالبدشکافی LLMها، پرامپت‌نویسی و میز کار',
-    num: '۲-۲',
+    num: '۳-۲',
     titleFa: 'فرمول طلایی مهندسی پرامپت (RCTO)',
     titleEn: 'RCTO Prompt Framework',
     subFa: 'چارچوب ۴ مرحله‌ای Role, Context, Task, Output',
@@ -117,9 +209,9 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
   {
     id: 'tools',
     sessionId: 's2',
-    sessionNumFa: 'جلسه ۲',
+    sessionNumFa: 'جلسه ۳',
     sessionTitleFa: 'کالبدشکافی LLMها، پرامپت‌نویسی و میز کار',
-    num: '۲-۳',
+    num: '۳-۳',
     titleFa: 'غول‌های هوش مصنوعی و LLMهای مطرح',
     titleEn: 'AI Giants & Leading LLMs',
     subFa: 'ChatGPT · Claude · Gemini · DeepSeek · Qwen و ...',
@@ -132,9 +224,9 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
   {
     id: 'prompts_library',
     sessionId: 's2',
-    sessionNumFa: 'جلسه ۲',
+    sessionNumFa: 'جلسه ۳',
     sessionTitleFa: 'کالبدشکافی LLMها، پرامپت‌نویسی و میز کار',
-    num: '۲-۴',
+    num: '۳-۴',
     titleFa: 'کتابخانه پرامپت‌های آماده دیسیپلین‌ها',
     titleEn: 'Ready Prompt Library',
     subFa: 'پرامپت‌های تخصصی و روزمره قابل کپی',
@@ -147,9 +239,9 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
   {
     id: 'advanced_features',
     sessionId: 's2',
-    sessionNumFa: 'جلسه ۲',
+    sessionNumFa: 'جلسه ۳',
     sessionTitleFa: 'کالبدشکافی LLMها، پرامپت‌نویسی و میز کار',
-    num: '۲-۵',
+    num: '۳-۵',
     titleFa: 'میز کار هوشمند: Gems و Projects',
     titleEn: 'Gems & Claude Projects',
     subFa: 'ساخت مشاور مقیم با دانش پایه اختصاصی',
@@ -162,9 +254,9 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
   {
     id: 'engineering_dashboards',
     sessionId: 's2',
-    sessionNumFa: 'جلسه ۲',
+    sessionNumFa: 'جلسه ۳',
     sessionTitleFa: 'کالبدشکافی LLMها، پرامپت‌نویسی و میز کار',
-    num: '۲-۶',
+    num: '۳-۶',
     titleFa: 'ساخت داشبورد و ابزار در Artifacts و Canvas',
     titleEn: 'Artifacts & Canvas Lab',
     subFa: 'تولید نرم‌افزار و نمودار بدون کدنویسی',
@@ -207,13 +299,13 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
     ]
   },
 
-  // Session 3
+  // Session 4 (formerly s3)
   {
     id: 'contracts_and_gems',
     sessionId: 's3',
-    sessionNumFa: 'جلسه ۳',
+    sessionNumFa: 'جلسه ۴',
     sessionTitleFa: 'ممیزی قراردادها و معماری مهارت‌ها (AI Skills)',
-    num: '۳-۱',
+    num: '۴-۱',
     titleFa: 'کارگاه ممیزی قراردادها و ادعاها',
     titleEn: 'Contracts & Claims Lab',
     subFa: 'نشریه ۴۳۱۱، فیدیک و سیستم‌های خبره',
@@ -226,9 +318,9 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
   {
     id: 'skills_lab',
     sessionId: 's3',
-    sessionNumFa: 'جلسه ۳',
+    sessionNumFa: 'جلسه ۴',
     sessionTitleFa: 'ممیزی قراردادها و معماری مهارت‌ها (AI Skills)',
-    num: '۳-۲',
+    num: '۴-۲',
     titleFa: 'معماری AI Skills (استاندارد SKILL.md)',
     titleEn: 'AI Skills (SKILL.md) Lab',
     subFa: 'ساخت مهارت دائمی در Claude و اتصال در Gemini',
@@ -239,13 +331,13 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
     ]
   },
 
-  // Session 4
+  // Session 5 (formerly s4)
   {
     id: 'mcp_lab',
     sessionId: 's4',
-    sessionNumFa: 'جلسه ۴',
+    sessionNumFa: 'جلسه ۵',
     sessionTitleFa: 'انقلاب MCP، امنیت و مغز دوم Obsidian',
-    num: '۴-۱',
+    num: '۵-۱',
     titleFa: 'پروتکل MCP و سرورهای ابری آماده (Remote MCP)',
     titleEn: 'Cloud Remote MCP Servers',
     subFa: 'اتصال با لینک · بدون کامند پرومپت · ۱۱ سرور ابری کلود',
@@ -258,9 +350,9 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
   {
     id: 'connectors',
     sessionId: 's4',
-    sessionNumFa: 'جلسه ۴',
+    sessionNumFa: 'جلسه ۵',
     sessionTitleFa: 'انقلاب MCP، امنیت و مغز دوم Obsidian',
-    num: '۴-۲',
+    num: '۵-۲',
     titleFa: 'کانکتورهای گوگل، Slack و Workspace',
     titleEn: 'Workspace & Tool Connectors',
     subFa: 'اتصال زنده به ایمیل، درایو و تقویم',
@@ -273,9 +365,9 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
   {
     id: 'safety',
     sessionId: 's4',
-    sessionNumFa: 'جلسه ۴',
+    sessionNumFa: 'جلسه ۵',
     sessionTitleFa: 'انقلاب MCP، امنیت و مغز دوم Obsidian',
-    num: '۴-۳',
+    num: '۵-۳',
     titleFa: 'خطوط قرمز امنیتی، حفاظت از توکن و توهم',
     titleEn: 'Security & Token Guardrails',
     subFa: 'امنیت PAT گیت‌هاب، دسترسی پوشه و Human-in-the-Loop',
@@ -288,9 +380,9 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
   {
     id: 'obsidian_brain',
     sessionId: 's4',
-    sessionNumFa: 'جلسه ۴',
+    sessionNumFa: 'جلسه ۵',
     sessionTitleFa: 'انقلاب MCP، امنیت و مغز دوم Obsidian',
-    num: '۴-۴',
+    num: '۵-۴',
     titleFa: 'مغز دوم Obsidian + اتصال Claude و Hermes',
     titleEn: 'Obsidian Second Brain',
     subFa: 'حافظه دائمی رایگان روی هارد شخصی',
@@ -319,13 +411,13 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
     ]
   },
 
-  // Session 5
+  // Session 6 (formerly s5)
   {
     id: 's5_orchestration',
     sessionId: 's5',
-    sessionNumFa: 'جلسه ۵',
+    sessionNumFa: 'جلسه ۶',
     sessionTitleFa: 'ارکستراسیون کامل و پل ورود به Vibe Coding',
-    num: '۵-۱',
+    num: '۶-۱',
     titleFa: 'پروژه جامع End-to-End (ترکیب تمام ابزارها)',
     titleEn: 'End-to-End Capstone Project',
     subFa: 'Drive + MCP + Skill + Artifact + GitHub Pages',
@@ -338,9 +430,9 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
   {
     id: 'masterclass',
     sessionId: 's5',
-    sessionNumFa: 'جلسه ۵',
+    sessionNumFa: 'جلسه ۶',
     sessionTitleFa: 'ارکستراسیون کامل و پل ورود به Vibe Coding',
-    num: '۵-۲',
+    num: '۶-۲',
     titleFa: 'مسترکلاس مهندسی پیشرفته با LLM',
     titleEn: 'Advanced Engineering Masterclass',
     subFa: 'تکنیک‌های پیشرفته استدلال و تحلیل فنی',
@@ -353,9 +445,9 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
   {
     id: 's5_vibecoding',
     sessionId: 's5',
-    sessionNumFa: 'جلسه ۵',
+    sessionNumFa: 'جلسه ۶',
     sessionTitleFa: 'ارکستراسیون کامل و پل ورود به Vibe Coding',
-    num: '۵-۳',
+    num: '۶-۳',
     titleFa: 'پل ورود به Vibe Coding؛ فردا چه می‌کنیم؟',
     titleEn: 'Bridge to Vibe Coding',
     subFa: 'انتقال مغز AI، اسکیل‌ها و MCP به محیط IDE حرفه‌ای',
@@ -376,7 +468,7 @@ export const VALID_ORBIT_MODULE_IDS = new Set<string>(
 );
 
 export const ORBIT_SESSIONS_CATALOG: OrbitSessionCatalogGroup[] = (
-  ['s1', 's2', 's_nlm', 's3', 's4', 's_db', 's5'] as OrbitSessionId[]
+  ['s1', 's_dcc', 's2', 's_nlm', 's3', 's4', 's_db', 's5'] as OrbitSessionId[]
 ).map((sessionId) => {
   const modules = ORBIT_MODULES_CATALOG.filter((m) => m.sessionId === sessionId);
   return {

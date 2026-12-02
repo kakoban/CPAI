@@ -198,7 +198,7 @@ export const SecurityGuardrailsModule: React.FC<SecurityGuardrailsModuleProps> =
   return (
     <FocusedLessonLayout
       lang={lang}
-      moduleCode={isFa ? 'ماژول ۴-۳' : 'Module 4-3'}
+      moduleCode={isFa ? 'ماژول ۵-۳' : 'Module 5-3'}
       moduleTitle={
         isFa
           ? 'خطوط قرمز امنیتی، حفاظت از توکن‌های گیت‌هاب (PAT) و مهار توهم'
@@ -222,26 +222,6 @@ export const SecurityGuardrailsModule: React.FC<SecurityGuardrailsModuleProps> =
     >
       {activeView === 'lesson' ? (
         <article className="space-y-6">
-          <header className="space-y-2 pb-5 border-b border-[var(--cpai-border)]">
-            <div className="flex items-center gap-2 text-xs text-[var(--cpai-muted)] flex-wrap">
-              <span className="font-semibold text-[var(--cpai-primary-strong)] tabular-nums">
-                {isFa
-                  ? `گام ${formatStepNumber(boundary.stepNumber, 'fa')} از ${formatStepNumber(SAFETY_STEPS.length, 'fa')}`
-                  : `Step ${boundary.stepNumber} of ${SAFETY_STEPS.length}`}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{isFa ? currentStep.categoryFa : currentStep.categoryEn}</span>
-            </div>
-
-            <h3 className="text-xl sm:text-2xl font-bold text-[var(--cpai-text)] leading-snug">
-              {isFa ? currentStep.titleFa : currentStep.titleEn}
-            </h3>
-
-            <p className="text-sm sm:text-[15.5px] text-[var(--cpai-muted)] leading-relaxed">
-              {isFa ? currentStep.subtitleFa : currentStep.subtitleEn}
-            </p>
-          </header>
-
           <div className="space-y-5 text-[16px] sm:text-[17px] leading-[1.85] text-[var(--cpai-text)]">
             {currentStep.id === 'pat_mcp' && (
               <>
@@ -313,6 +293,17 @@ export const SecurityGuardrailsModule: React.FC<SecurityGuardrailsModuleProps> =
                     </p>
                   </li>
                 </ol>
+
+                {isFa && (
+                  <div className="rounded-[var(--cpai-radius)] border border-rose-500/35 bg-rose-500/10 p-4 sm:p-5 space-y-1.5 text-sm">
+                    <div className="font-bold text-rose-800 dark:text-rose-300">
+                      هشدار واقعی: چرا کلید کل دفتر را دست یک کارآموز نمی‌دهید؟
+                    </div>
+                    <p className="text-[var(--cpai-text)] leading-relaxed text-[15px]">
+                      تجربه‌های واقعی از حذف ناگهانی کل دیتابیس شرکت توسط ایجنت‌ها نشان داده است که اگر قرار است یک ایجنت فقط ایمیل‌های کاری یا فایل‌های پروژه را بخواند، هرگز نباید دسترسی نوشتن یا حذف مستقیم به آن داد؛ درست مثل این است که کلید کل ساختمان و گاوصندوق شرکت را فقط برای آوردن نامه دست پیک بدهید!
+                    </p>
+                  </div>
+                )}
               </>
             )}
 
@@ -361,6 +352,20 @@ export const SecurityGuardrailsModule: React.FC<SecurityGuardrailsModuleProps> =
                     </p>
                   </li>
                 </ol>
+
+                {isFa && (
+                  <div className="rounded-[var(--cpai-radius)] border border-amber-500/35 bg-amber-500/10 p-4 sm:p-5 space-y-2 text-xs sm:text-sm leading-relaxed">
+                    <div className="font-bold text-amber-800 dark:text-amber-300">
+                      استعاره ۳ نوع رستوران + تجربه واقعی وحشت نشت ایده در ابزار رایگان
+                    </div>
+                    <p className="text-[var(--cpai-text)]">
+                      امنیت سرویس‌های AI شبیه ۳ نوع رستوران است: ۱) <strong>بوفه رایگان (نسخه‌های رایگان عمومی):</strong> پول نقد نمی‌دهید اما ممکن است داده شما برای آموزش و بهبود مدل مصرف شود؛ ۲) <strong>اتاق خصوصی (پلن‌های Team / Enterprise):</strong> قراردادی و ایزوله با تعهد عدم آموزش روی داده؛ ۳) <strong>سرآشپز اختصاصی در منزل (On-Premise / مدل محلی):</strong> داده اصلاً از شبکه شما خارج نمی‌شود.
+                    </p>
+                    <p className="text-[var(--cpai-muted)]">
+                      همکارانی که کل استراتژی و طرح جدید شرکت را داخل یک ابزار رایگان کپی می‌کنند، حتی اگر رقیب مستقیم از آن برنداشته باشد، در زمان تعارض یا تردید به دلیل نداشتن کنترل بر مسیر داده دچار بحران امنیت سازمانی می‌شوند.
+                    </p>
+                  </div>
+                )}
               </>
             )}
 

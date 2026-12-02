@@ -3,6 +3,7 @@ import { ArrowRight, ExternalLink, Wrench } from 'lucide-react';
 import { Language } from '../../types/cpmai';
 import { MCP_TROUBLESHOOTING_TABLE } from '../../data/mcp_masterclass_curriculum';
 import { CopyableCodeChip, RichInlineText } from '../learning/RichTextAndCode';
+import { openAiCompanionWindow } from '../../utils/companionWindow';
 
 interface McpReferencePanelProps {
   lang: Language;
@@ -154,16 +155,15 @@ export const McpArchitectureComparisonPanel: React.FC<McpReferencePanelProps> = 
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" dir="ltr">
           {directories.map((dir) => (
-            <a
+            <button
               key={dir.href}
-              href={dir.href}
-              target="_blank"
-              rel="noreferrer"
-              className="min-h-[44px] px-3.5 py-2.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] hover:border-[var(--cpai-primary)] text-[var(--cpai-primary-strong)] font-mono text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition-colors"
+              type="button"
+              onClick={() => openAiCompanionWindow(dir.href, 'mcp_dir')}
+              className="min-h-[44px] px-3.5 py-2.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] hover:border-[var(--cpai-primary)] text-[var(--cpai-primary-strong)] font-mono text-xs sm:text-sm font-medium flex items-center justify-between gap-2 transition-colors cursor-pointer"
             >
               <span className="truncate">{dir.label}</span>
               <ExternalLink aria-hidden="true" className="w-4 h-4 shrink-0" />
-            </a>
+            </button>
           ))}
         </div>
 

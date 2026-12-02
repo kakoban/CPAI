@@ -12,6 +12,7 @@ import {
 import { Language } from '../../types/cpmai';
 import { OBSIDIAN_DAILY_WORKFLOWS } from '../../data/obsidian_second_brain_curriculum';
 import { CopyableCodeBox, CopyableCodeChip } from '../learning/RichTextAndCode';
+import { openAiCompanionWindow } from '../../utils/companionWindow';
 
 interface ObsidianComparisonProps {
   lang: Language;
@@ -91,24 +92,20 @@ export const ObsidianComparisonVaultPanel: React.FC<ObsidianComparisonProps> = (
         </ul>
 
         <div className="flex flex-wrap items-center gap-2.5 pt-2">
-          <a
-            href="https://obsidian.md"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] hover:border-[var(--cpai-primary)] text-sm font-medium text-[var(--cpai-primary-strong)] transition-colors"
+          <button
+            type="button"
+            onClick={() => openAiCompanionWindow('https://obsidian.md', 'obsidian')}
+            className="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-1.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] hover:border-[var(--cpai-primary)] text-xs font-semibold text-[var(--cpai-primary-strong)] transition-colors cursor-pointer"
           >
-            <span>سایت رسمی Obsidian.md</span>
-            <ExternalLink aria-hidden="true" className="w-4 h-4" />
-          </a>
-          <a
-            href="https://hermes-agent.nousresearch.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 min-h-[44px] px-4 py-2 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] hover:border-[var(--cpai-primary)] text-sm font-medium text-[var(--cpai-primary-strong)] transition-colors"
+            <span>Obsidian.md</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => openAiCompanionWindow('https://hermes-agent.nousresearch.com', 'hermes')}
+            className="inline-flex items-center gap-2 min-h-[40px] px-3.5 py-1.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] hover:border-[var(--cpai-primary)] text-xs font-semibold text-[var(--cpai-primary-strong)] transition-colors cursor-pointer"
           >
-            <span>سایت Hermes Agent</span>
-            <ExternalLink aria-hidden="true" className="w-4 h-4" />
-          </a>
+            <span>Hermes Agent</span>
+          </button>
         </div>
       </section>
 

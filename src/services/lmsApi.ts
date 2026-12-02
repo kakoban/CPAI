@@ -27,8 +27,13 @@ import {
   DEFAULT_COMMUNITY_SOCIAL_CONFIG,
   sanitizeCommunitySocialConfig
 } from '../utils/communityLinksEngine';
+import {
+  DEFAULT_ORBIT_SESSION_ORDER,
+  sanitizeOrbitSessionOrder
+} from '../utils/orbitLayout';
 
 const COMMUNITY_LINKS_STORAGE_KEY = 'cpmai_community_social_links_v1';
+const ORBIT_ORDER_STORAGE_KEY = 'cpmai_orbit_session_order_v1';
 
 export interface MyCohortRoadmapResponse {
   authenticated: boolean;
@@ -804,6 +809,81 @@ class LmsApiService {
       return { success: true, config: saved };
     } catch (err: any) {
       return { success: false, error: err?.message || 'خطای شبکه در ذخیره لینک‌ها' };
+    }
+  }
+
+  /**
+   * Fetch admin-configured Circular Orbit session order (synced across all users)
+   */
+  async fetchOrbitSessionOrder(): Promise<string[]> {
+    try {
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch('/api/orbit-order', {
+        method: 'GET',
+        cache: 'no-store',
+        signal: controller.signal
+      });
+      clearTimeout(timeoutId);
+      if (res.ok) {
+        const data = await res.json();
+        const cleaned = sanitizeOrbitSessionOrder(data?.order);
+        try {
+          if (typeof localStorage !== 'undefined') {
+            localStorage.setItem(ORBIT_ORDER_STORAGE_KEY, JSON.stringify(cleaned));
+          }
+        } catch {}
+        return cleaned;
+      }
+    } catch {
+      // fallback to localStorage cache
+    }
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const cached = localStorage.getItem(ORBIT_ORDER_STORAGE_KEY);
+        if (cached) {
+          return sanitizeOrbitSessionOrder(JSON.parse(cached));
+        }
+      }
+    } catch {}
+    return [...DEFAULT_ORBIT_SESSION_ORDER];
+  }
+
+  /**
+   * Admin: Persist custom ordering of the Circular Orbit surrounding boxes for all learners
+   */
+  async saveAdminOrbitSessionOrder(
+    order: string[]
+  ): Promise<{ success: boolean; order?: string[]; error?: string }> {
+    const sanitized = sanitizeOrbitSessionOrder(order);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem(ORBIT_ORDER_STORAGE_KEY, JSON.stringify(sanitized));
+      }
+    } catch {}
+
+    try {
+      const res = await fetch('/api/admin/orbit-order', {
+        method: 'POST',
+        headers: this.getHeaders(),
+        body: JSON.stringify({ order: sanitized })
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        return { success: false, error: data?.error || 'خطا در ذخیره ترتیب بخش‌های مدار' };
+      }
+      const saved = sanitizeOrbitSessionOrder(data?.order || sanitized);
+      try {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(ORBIT_ORDER_STORAGE_KEY, JSON.stringify(saved));
+        }
+        window.dispatchEvent(
+          new CustomEvent('cpmai_orbit_order_updated', { detail: { order: saved } })
+        );
+      } catch {}
+      return { success: true, order: saved };
+    } catch (err: any) {
+      return { success: false, error: err?.message || 'خطای شبکه در ذخیره ترتیب مدار' };
     }
   }
 

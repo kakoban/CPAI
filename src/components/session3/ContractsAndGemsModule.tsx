@@ -385,7 +385,7 @@ export const ContractsAndGemsModule: React.FC<ContractsAndGemsModuleProps> = ({
     <FocusedModuleDeck
       lang={lang}
       testId="session3-contracts-gems-module"
-      moduleCode={isFa ? 'ماژول ۳-۱' : 'Module 3-1'}
+      moduleCode={isFa ? 'ماژول ۴-۱' : 'Module 4-1'}
       moduleTitle={
         isFa
           ? industryTrack === 'PAYA_SAMAN_PARS'

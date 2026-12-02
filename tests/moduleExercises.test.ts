@@ -8,10 +8,16 @@ import {
 } from '../src/data/moduleExercises';
 
 const ALL_EXPECTED_PAGE0_MODULES = [
-  's1_demo',
-  's1_drive',
-  's1_markdown',
-  's1_github',
+  's1_ws_intro',
+  's1_office_evm',
+  's1_drive_archive',
+  's1_sheets_forms',
+  's1_calendar_docs',
+  's1_apps_script',
+  's2_markdown_mermaid',
+  's2_git_dcc',
+  's2_static_deploy',
+  's2_github_ops',
   'prompt_definition',
   'prompting',
   'tools',
@@ -32,7 +38,7 @@ const ALL_EXPECTED_PAGE0_MODULES = [
   's5_vibecoding'
 ];
 
-test('every Page 0 module (all 22) has a dedicated custom exercise deck', () => {
+test('every Page 0 module (all 28) has a dedicated custom exercise deck', () => {
   const registeredIds = getAllModuleExerciseIds();
   for (const moduleId of ALL_EXPECTED_PAGE0_MODULES) {
     assert.ok(
@@ -74,11 +80,11 @@ test('all exercises have unique IDs and complete custom fields', () => {
       assert.ok(ex.estimatedMinutes >= 5 && ex.estimatedMinutes <= 60);
     }
   }
-  assert.ok(seenExerciseIds.size >= 44);
+  assert.ok(seenExerciseIds.size >= 56);
 });
 
 test('exercise completion counters return exact module counts', () => {
-  assert.equal(getTotalModuleExercisesCount('s1_drive'), 2);
+  assert.equal(getTotalModuleExercisesCount('s1_drive_archive'), 2);
   assert.equal(getTotalModuleExercisesCount('unknown_module'), 0);
 
   const deck = getModuleExerciseDeck('notebooklm')!;

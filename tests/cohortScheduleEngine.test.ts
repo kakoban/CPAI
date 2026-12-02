@@ -141,12 +141,12 @@ test('resolveUniqueCohortByQuery blocks single-letter, ambiguous, and weekday en
 });
 
 test('buildExpectedLearningSummary aggregates outcomes strictly from valid admin module selections', () => {
-  const sanitized = sanitizeModuleIds(['s1_markdown', 'invalid_id', 's1_demo', 's1_demo', 's5_database_crud']);
+  const sanitized = sanitizeModuleIds(['s2_markdown_mermaid', 'invalid_id', 's1_ws_intro', 's1_ws_intro', 's5_database_crud']);
   // Ordered canonically
-  assert.deepEqual(sanitized, ['s1_demo', 's1_markdown', 's5_database_crud']);
+  assert.deepEqual(sanitized, ['s1_ws_intro', 's2_markdown_mermaid', 's5_database_crud']);
 
   const summary = buildExpectedLearningSummary(
-    ['s1_demo', 's1_drive', 'prompting'],
+    ['s1_ws_intro', 's1_drive_archive', 'prompting'],
     ['s5_database_crud']
   );
 
@@ -163,7 +163,7 @@ test('computeOrbitCohortHighlights identifies class day in Asia/Tehran and highl
   const wedCohort = getDefaultCohortSchedules().find((c) => c.id === 'cohort_wed_damavand_tehran')!;
   const cohortWithSchedule = {
     ...wedCohort,
-    reviewedModules: ['s1_demo', 's1_drive', 's1_markdown', 's1_github'],
+    reviewedModules: ['s1_ws_intro', 's1_office_evm', 's1_drive_archive', 's1_sheets_forms', 's1_calendar_docs', 's1_apps_script'],
     nextModules: ['notebooklm', 'skills_lab'],
     instructorNote: 'لطفاً فایل قرارداد نمونه را همراه داشته باشید.'
   };
@@ -187,7 +187,7 @@ test('computeOrbitCohortHighlights identifies class day in Asia/Tehran and highl
   assert.equal(onOtherDay.primaryCurrentSessionId, 's_nlm');
   assert.ok(onOtherDay.bannerTitleFa.includes('چهارشنبه‌ها'));
 
-  // Standalone Database & CRUD branch sits cleanly before Session 5
+  // Standalone Database & CRUD branch sits cleanly before Session 6 (s5)
   const dbAssigned = computeOrbitCohortHighlights(
     { ...wedCohort, reviewedModules: [], nextModules: ['s5_database_crud'] },
     '2026-11-25T10:00:00Z'
@@ -197,12 +197,16 @@ test('computeOrbitCohortHighlights identifies class day in Asia/Tehran and highl
   assert.equal(dbAssigned.bySession.s_db.isCurrentClassSession, true);
   assert.equal(dbAssigned.bySession.s5.isCurrentClassSession, false);
 
-  // Fallback when admin marked reviewed modules only (no nextModules yet)
+  // Fallback when admin marked reviewed modules only (all s1 completed -> points to s_dcc Session 2)
   const reviewedOnly = computeOrbitCohortHighlights(
-    { ...wedCohort, reviewedModules: ['s1_demo', 's1_drive', 's1_markdown', 's1_github'], nextModules: [] },
+    {
+      ...wedCohort,
+      reviewedModules: ['s1_ws_intro', 's1_office_evm', 's1_drive_archive', 's1_sheets_forms', 's1_calendar_docs', 's1_apps_script'],
+      nextModules: []
+    },
     '2026-11-25T10:00:00Z'
   )!;
-  assert.equal(reviewedOnly.primaryCurrentSessionId, 's2');
+  assert.equal(reviewedOnly.primaryCurrentSessionId, 's_dcc');
   assert.deepEqual(reviewedOnly.currentSessionIds, []);
 
   // Null safety
@@ -212,17 +216,17 @@ test('computeOrbitCohortHighlights identifies class day in Asia/Tehran and highl
 test('resolveEffectiveModuleCompletion marks admin-reviewed cohort modules as done and non-uncheckable for students', () => {
   const cohort = {
     ...getDefaultCohortSchedules()[0],
-    reviewedModules: ['s1_demo', 's1_markdown'],
-    nextModules: ['s1_github']
+    reviewedModules: ['s1_ws_intro', 's2_markdown_mermaid'],
+    nextModules: ['s2_git_dcc']
   };
 
-  assert.equal(isModuleReviewedByCohort('s1_demo', cohort), true);
-  assert.equal(isModuleReviewedByCohort('s1_github', cohort), false);
+  assert.equal(isModuleReviewedByCohort('s1_ws_intro', cohort), true);
+  assert.equal(isModuleReviewedByCohort('s2_git_dcc', cohort), false);
   assert.equal(isModuleReviewedByCohort('nonexistent_mod', cohort), false);
 
   // Student viewing an admin-reviewed module: done=true, locked=true, canUserToggle=false
   const studentReviewed = resolveEffectiveModuleCompletion({
-    moduleId: 's1_demo',
+    moduleId: 's1_ws_intro',
     sessionId: 's1',
     localCompletedModules: {},
     localCompletedSessions: {},
@@ -236,8 +240,8 @@ test('resolveEffectiveModuleCompletion marks admin-reviewed cohort modules as do
 
   // Student viewing a non-reviewed module: done=false, locked=false, canUserToggle=true
   const studentUnreviewed = resolveEffectiveModuleCompletion({
-    moduleId: 's1_github',
-    sessionId: 's1',
+    moduleId: 's2_git_dcc',
+    sessionId: 's_dcc',
     localCompletedModules: {},
     localCompletedSessions: {},
     cohort,
@@ -249,7 +253,7 @@ test('resolveEffectiveModuleCompletion marks admin-reviewed cohort modules as do
 
   // Admin retains toggle ability even on cohort-reviewed modules
   const adminReviewed = resolveEffectiveModuleCompletion({
-    moduleId: 's1_demo',
+    moduleId: 's1_ws_intro',
     sessionId: 's1',
     localCompletedModules: {},
     localCompletedSessions: {},

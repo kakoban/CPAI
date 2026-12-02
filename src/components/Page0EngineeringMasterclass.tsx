@@ -155,7 +155,7 @@ export const Page0EngineeringMasterclass: React.FC<Page0EngineeringMasterclassPr
     <div data-testid="engineering-masterclass-module">
       <FocusedLessonLayout
         lang={lang}
-        moduleCode={isFa ? 'ماژول ۵-۲' : 'Module 5-2'}
+        moduleCode={isFa ? 'ماژول ۶-۲' : 'Module 6-2'}
         moduleTitle={
           isFa
             ? 'مسترکلاس ابرقدرت‌های مهندسی با هوش مصنوعی (۸ ابزار تحول‌آفرین)'

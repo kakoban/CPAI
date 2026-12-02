@@ -26,6 +26,7 @@ export interface EngineeringDataset {
 export const ENGINEERING_DATASETS: EngineeringDataset[] = [
   {
     id: 'metro_station_tbm',
+    trackIds: ['CIVIL_INFRA'],
     titleFa: 'دیتاست عملکرد ساخت ایستگاه مترو و حفاری مکانیزه TBM',
     titleEn: 'Metro Underground Station & TBM Tunneling Progress',
     domainFa: 'مهندسی عمران، مترو و تونل‌سازی شهری',
@@ -103,6 +104,7 @@ Tasks for Python Data Analysis:
   },
   {
     id: 'oil_gas_pipeline_epc',
+    trackIds: ['ENERGY_PETRO'],
     titleFa: 'دیتاست پیشرفت و کنترل کیفیت EPC خط لوله و ایستگاه تقویت فشار گاز',
     titleEn: 'Oil & Gas Pipeline & Compressor Station EPC Quality & Progress',
     domainFa: 'صنایع نفت، گاز و پتروشیمی (پروژه‌های EPC)',
@@ -172,6 +174,7 @@ Analyze the pipeline project CSV dataset and:
   },
   {
     id: 'refinery_equipment_qa',
+    trackIds: ['ENERGY_PETRO'],
     titleFa: 'دیتاست بازرسی فنی، پانچ‌لیست و پیش‌راه‌اندازی تجهیزات پالایشگاه',
     titleEn: 'Refinery Process Equipment Inspection & Punch List Clearance',
     domainFa: 'بازرسی فنی، تست‌های مکانیکی و راه‌اندازی پالایشگاه',
@@ -395,13 +398,56 @@ Build an interactive Holding CEO Command Center React Artifact from this simulat
 ۲. همبستگی بین نبود داده در پورتال (Portal_Detail_Pct پایین) و ریسک حکمرانی پورتفو را تحلیل و برنامه اولویت‌دار Phase I CPMAI برای پرکردن شکاف‌های اطلاعاتی پیشنهاد بده.
 ۳. یک گزارش ۳ دقیقه‌ای هیئت‌مدیره به فارسی تولید کن.`,
     geminiPythonAnalyticsPromptEn: `Analyze Paya Holding's 8-domain macro CSV in Python: compute portfolio/workforce/fleet shares, flag portal data-gap priorities, and output a concise board brief.`
+  },
+  {
+    id: 'household_smart_budget_tracker',
+    trackIds: ['GENERAL_EVERYDAY'],
+    titleFa: 'دیتاست ۱ روزمره: بودجه ماهانه خانوار، خرید هوشمند و صندوق سفر',
+    titleEn: 'Everyday Dataset 1: Household Monthly Budget, Smart Shopping & Vacation Fund',
+    domainFa: 'مدیریت هزینه خانواده، مقایسه خرید و پس‌انداز هدفمند',
+    domainEn: 'Household Finance, Smart Grocery Comparison & Goal Savings',
+    descriptionFa: 'جدول واقعی‌نما از ۶ سرفصل هزینه ماهانه خانوار (سوپرمارکت، قبض، رفت‌وآمد، آموزش کودک، پس‌انداز سفر و هزینه‌های غیرمنتظره) برای تحلیل انحراف و ساخت داشبورد خانگی.',
+    descriptionEn: 'Monthly household expense items covering groceries, utilities, commute, kids education, travel savings fund, and impulse variance for practical AI budgeting.',
+    fileName: 'household_smart_budget_data.csv',
+    fileDownloadPath: '/sample_datasets/household_smart_budget_data.csv',
+    rowCount: 6,
+    columnCount: 8,
+    columnsFa: ['کد', 'دسته‌بندی هزینه', 'بودجه مصوب (تومان)', 'هزینه واقعی (تومان)', 'سهم از درآمد ٪', 'تعداد خرید بدون برنامه', 'وضعیت', 'توصیه صرفه‌جویی'],
+    columnsEn: ['Item_ID', 'Category', 'Planned_Budget', 'Actual_Spend', 'Income_Share_Pct', 'Impulse_Count', 'Status', 'Optimization_Note'],
+    previewRows: [
+      { Item_ID: 'HH-01', Category: 'Groceries & Market', Planned_Budget: 18500000, Actual_Spend: 21400000, Income_Share_Pct: 34, Impulse_Count: 6, Status: 'Over-Budget', Optimization_Note: 'Buy staples in bulk & skip mid-week snacks' },
+      { Item_ID: 'HH-02', Category: 'Utilities & Internet', Planned_Budget: 4200000, Actual_Spend: 3950000, Income_Share_Pct: 6, Impulse_Count: 0, Status: 'On-Track', Optimization_Note: 'Consistent monthly autopay discount' },
+      { Item_ID: 'HH-03', Category: 'Kids Education & Hobby', Planned_Budget: 7500000, Actual_Spend: 7600000, Income_Share_Pct: 12, Impulse_Count: 1, Status: 'Near-Limit', Optimization_Note: 'Compare seasonal course bundles' },
+      { Item_ID: 'HH-04', Category: 'Dining & Impulse Delivery', Planned_Budget: 5000000, Actual_Spend: 8300000, Income_Share_Pct: 13, Impulse_Count: 9, Status: 'Critical-Leak', Optimization_Note: 'Limit weekend orders to twice monthly' },
+      { Item_ID: 'HH-05', Category: 'Family Travel & Savings', Planned_Budget: 10000000, Actual_Spend: 6800000, Income_Share_Pct: 11, Impulse_Count: 0, Status: 'Delayed', Optimization_Note: 'Auto-transfer on payday first' }
+    ],
+    rawCsv: `Item_ID,Category,Planned_Budget,Actual_Spend,Income_Share_Pct,Impulse_Count,Status,Optimization_Note
+HH-01,Groceries_and_Market,18500000,21400000,34,6,Over-Budget,Buy staples in bulk & compare price per kg
+HH-02,Utilities_and_Internet,4200000,3950000,6,0,On-Track,Eligible for off-peak savings
+HH-03,Kids_Education_and_Club,7500000,7600000,12,1,Near-Limit,Bundle semester registration
+HH-04,Dining_and_Food_Delivery,5000000,8300000,13,9,Critical-Leak,Weekend impulse delivery exceeded 66%
+HH-05,Family_Vacation_Savings,10000000,6800000,11,0,Delayed,Move 3M from delivery leak to travel fund
+HH-06,Health_and_Nutrition,4800000,4700000,8,1,On-Track,Weekly seasonal meal plan kept costs flat`,
+    claudeDashboardPromptFa: `تو مشاور ارشد بودجه خانوار و مربی هوشمند صرفه‌جویی هستی.
+بر اساس دیتاست CSV هزینه ماهانه زیر، یک داشبورد تعاملی ساده و زیبا در Claude Artifact بساز که:
+۱. درصد انحراف هر سرفصل از بودجه را نشان دهد و نشت‌های پنهان (مثل سفارش غذای فوری) را قرمز علامت بگذارد.
+۲. شبیه‌ساز «اگر نصف هزینه‌های هیجانی را حذف کنیم، صندوق سفر چند روز زودتر تکمیل می‌شود؟» بسازد.
+۳. ۳ اقدام عملی هفتگی برای خرید هوشمند و بدون استرس پیشنهاد دهد.
+
+دیتاست CSV:
+[داده‌های CSV بودجه خانوار را اینجا قرار دهید]`,
+    claudeDashboardPromptEn: `You are a Smart Household Finance Coach. Build an interactive React budget optimizer Artifact highlighting overspent impulse leaks, vacation fund projections, and 3 immediate weekly grocery savings moves from this CSV.`,
+    geminiPythonAnalyticsPromptFa: `با Python داده‌های بودجه خانوار زیر را تحلیل کن:
+۱. شاخص CPI خانگی (Planned / Actual) هر دسته را حساب کن و دسته‌های زیر ۰.۹ را به ترتیب اولویت اصلاح مرتب کن.
+۲. همبستگی بین تعداد خرید بدون برنامه (Impulse_Count) و کسری بودجه را نشان بده.
+۳. یک خلاصه صمیمی یک‌پاراگرافی برای جلسه هفتگی خانواده بنویس.`,
+    geminiPythonAnalyticsPromptEn: `Analyze the household budget CSV in Python, compute category cost efficiency ratios, quantify impulse purchase impact, and draft a concise family budget summary.`
   }
 ];
 
 export function getDatasetsForTrack(trackId: IndustryTrackId = 'CIVIL_INFRA'): EngineeringDataset[] {
-  if (trackId === 'PAYA_SAMAN_PARS') {
-    return ENGINEERING_DATASETS.filter((ds) => ds.trackIds?.includes('PAYA_SAMAN_PARS'));
-  }
+  const matched = ENGINEERING_DATASETS.filter((ds) => ds.trackIds?.includes(trackId));
+  if (matched.length > 0) return matched;
   return ENGINEERING_DATASETS.filter((ds) => !ds.trackIds || ds.trackIds.includes(trackId));
 }
 

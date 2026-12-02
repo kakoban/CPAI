@@ -54,6 +54,7 @@ import { WorkspaceSidebar } from './components/navigation/WorkspaceSidebar';
 import { ContextualAiTutorSidebar } from './components/tutor/ContextualAiTutorSidebar';
 import { PresenterNotesPanel } from './components/presentation/PresenterNotesPanel';
 import { getDisciplineMetadata } from './data/disciplineExamplesRegistry';
+import { ORBIT_MODULES_CATALOG } from './data/orbitCurriculumCatalog';
 import { authApi, isAuthorizedAdminUser } from './services/authApi';
 import { lmsApi } from './services/lmsApi';
 import { AiQuotaState } from './utils/aiQuotaEngine';
@@ -74,8 +75,16 @@ import {
 import { UserProfile } from './types/auth';
 import { SessionLockEntity } from './types/lms';
 import { Footer } from './components/Footer';
+import { InPlatformToolDock } from './components/tools/InPlatformToolDock';
+import { ModuleToolLogosStrip } from './components/tools/ModuleToolLogosStrip';
+import { ToolBrandLogo } from './components/tools/ToolBrandLogo';
+import {
+  CPMAI_OPEN_BUILTIN_TOOL_EVENT,
+  CPMAI_OPEN_TOOL_EVENT,
+  ModuleToolItem
+} from './data/moduleToolsRegistry';
 import { OWJ_LOGO, OWJ_LOGO_FALLBACK } from './data/logo';
-import { Clock, Moon, Sun, Globe, Copy, Printer, RotateCcw, Check, BookOpen, Layers, Award, DollarSign, TrendingUp, Brain, Cpu, Boxes, Split, Target, Gauge, ShieldCheck, Network, Workflow, Calendar, HardDrive, Cloud, Calculator, Bot, Server, Sparkles, Trophy, Lock, Unlock, GraduationCap, Menu, PanelLeftClose, Home, FileCode2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Maximize2, Minimize2, StickyNote, LayoutDashboard, Building2 } from 'lucide-react';
+import { Clock, Moon, Sun, Globe, Copy, Printer, RotateCcw, Check, BookOpen, Layers, Award, DollarSign, TrendingUp, Brain, Cpu, Boxes, Split, Target, Gauge, ShieldCheck, Network, Workflow, Calendar, HardDrive, Cloud, Calculator, Bot, Server, Sparkles, Trophy, Lock, Unlock, GraduationCap, Menu, PanelLeftClose, Home, FileCode2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Maximize2, Minimize2, StickyNote, LayoutDashboard, Building2, ZoomIn, ZoomOut } from 'lucide-react';
 
 export type AppPage = 'landing' | 'quiz' | 'verify' | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21;
 
@@ -314,10 +323,25 @@ export default function App() {
     });
   };
 
-  // Projector Presentation Mode state (hides navigation chrome and scales main content full-screen)
+  // Projector Presentation Mode state (hides navigation chrome and scales full module content cleanly)
   const [isPresentationMode, setIsPresentationMode] = useState<boolean>(false);
+  const [presentationZoom, setPresentationZoom] = useState<number>(1.05);
+  const [isNativeFullscreen, setIsNativeFullscreen] = useState<boolean>(false);
   const [isPresenterNotesOpen, setIsPresenterNotesOpen] = useState<boolean>(false);
   const wasNativeFullscreenRef = React.useRef<boolean>(false);
+  const suppressFullscreenExitRef = React.useRef<boolean>(false);
+
+  const stepPresentationZoom = (delta: number) => {
+    setPresentationZoom((prev) => Number(Math.min(1.6, Math.max(0.8, prev + delta)).toFixed(2)));
+  };
+
+  // Unified In-Platform Side/Overlay Tool Dock & Persistent Popout Window Registry
+  const [activeToolDock, setActiveToolDock] = useState<{
+    tool: ModuleToolItem;
+    mode: 'side' | 'overlay';
+  } | null>(null);
+  const popoutWindowsRef = React.useRef<Record<string, Window>>({});
+  const [activePopoutTools, setActivePopoutTools] = useState<ModuleToolItem[]>([]);
 
   const togglePresentationMode = () => {
     setIsPresentationMode((prev) => {
@@ -345,6 +369,10 @@ export default function App() {
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.documentElement.setAttribute('data-presentation', isPresentationMode ? 'true' : 'false');
+    document.documentElement.style.setProperty(
+      '--cpai-module-zoom',
+      isPresentationMode ? String(presentationZoom) : '1'
+    );
     if (!isPresentationMode) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -363,10 +391,16 @@ export default function App() {
       }
     };
     const handleFullscreenChange = () => {
-      if (document.fullscreenElement) {
+      const isFs = Boolean(document.fullscreenElement);
+      setIsNativeFullscreen(isFs);
+      if (isFs) {
         wasNativeFullscreenRef.current = true;
       } else if (wasNativeFullscreenRef.current) {
         wasNativeFullscreenRef.current = false;
+        if (suppressFullscreenExitRef.current) {
+          suppressFullscreenExitRef.current = false;
+          return;
+        }
         setIsPresentationMode(false);
       }
     };
@@ -383,6 +417,7 @@ export default function App() {
     return () => {
       if (typeof document !== 'undefined') {
         document.documentElement.removeAttribute('data-presentation');
+        document.documentElement.style.removeProperty('--cpai-module-zoom');
       }
     };
   }, []);
@@ -433,14 +468,129 @@ export default function App() {
 
   const [adminBypassLock, setAdminBypassLock] = useState<boolean>(false);
   const [isPage0ModuleViewportLocked, setIsPage0ModuleViewportLocked] = useState<boolean>(false);
+  const [isPage0OrbitEntryVisible, setIsPage0OrbitEntryVisible] = useState<boolean>(false);
 
   useEffect(() => {
     if (page !== 0) {
       setIsPage0ModuleViewportLocked(false);
+      setIsPage0OrbitEntryVisible(false);
     }
   }, [page]);
 
+  const releaseFullscreenTrapForSideWindow = () => {
+    if (typeof document !== 'undefined' && document.fullscreenElement) {
+      suppressFullscreenExitRef.current = true;
+      document.exitFullscreen?.().catch(() => {});
+    }
+  };
+
+  const handlePopoutOpened = (tool: ModuleToolItem, popup: Window | null) => {
+    // Release OS fullscreen lock cleanly (while KEEPING isPresentationMode=true!) so clicking back on the slide never buries Gemini/external windows
+    releaseFullscreenTrapForSideWindow();
+    if (!popup) return;
+    popoutWindowsRef.current[tool.id] = popup;
+    setActivePopoutTools((prev) =>
+      prev.some((t) => t.id === tool.id) ? prev : [...prev, tool]
+    );
+    window.setTimeout(() => {
+      try {
+        if (!popup.closed) popup.focus();
+      } catch {
+        // ignore cross-origin focus error
+      }
+    }, 90);
+  };
+
+  const bringPopoutToFront = (tool: ModuleToolItem) => {
+    releaseFullscreenTrapForSideWindow();
+    const existing = popoutWindowsRef.current[tool.id];
+    if (existing && !existing.closed) {
+      try {
+        existing.focus();
+        return;
+      } catch {
+        // fallback to reopen
+      }
+    }
+    if (!tool.url.startsWith('http')) return;
+    const availW = window.screen.availWidth || window.innerWidth || 1366;
+    const availH = window.screen.availHeight || window.innerHeight || 768;
+    const width = Math.min(640, Math.round(availW * 0.46));
+    const height = Math.round(availH * 0.9);
+    const left = Math.max(0, availW - width - 20);
+    const reopened = window.open(
+      tool.url,
+      `cpmai_tool_${tool.id}`,
+      `width=${width},height=${height},left=${left},top=30,resizable=yes,scrollbars=yes`
+    );
+    if (reopened) {
+      handlePopoutOpened(tool, reopened);
+    }
+  };
+
+  useEffect(() => {
+    const pruneClosedPopouts = () => {
+      setActivePopoutTools((prev) => {
+        const next = prev.filter((t) => {
+          const w = popoutWindowsRef.current[t.id];
+          if (!w || w.closed) {
+            delete popoutWindowsRef.current[t.id];
+            return false;
+          }
+          return true;
+        });
+        return next.length === prev.length ? prev : next;
+      });
+    };
+
+    window.addEventListener('focus', pruneClosedPopouts);
+    const interval = window.setInterval(pruneClosedPopouts, 2500);
+    return () => {
+      window.removeEventListener('focus', pruneClosedPopouts);
+      window.clearInterval(interval);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onOpenTool = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ tool?: ModuleToolItem; preferredMode?: 'side' | 'overlay' }>).detail;
+      if (!detail?.tool) return;
+      const defaultMode: 'side' | 'overlay' =
+        detail.preferredMode || (typeof window !== 'undefined' && window.innerWidth >= 1024 ? 'side' : 'overlay');
+      setActiveToolDock({ tool: detail.tool, mode: defaultMode });
+      const existingWin = popoutWindowsRef.current[detail.tool.id];
+      if (existingWin && !existingWin.closed) {
+        try {
+          existingWin.focus();
+        } catch {}
+      }
+    };
+
+    const onOpenBuiltIn = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ action?: string }>).detail;
+      if (detail?.action === 'markdown_studio') {
+        setIsMarkdownStudioOpen(true);
+      }
+    };
+
+    window.addEventListener(CPMAI_OPEN_TOOL_EVENT, onOpenTool);
+    window.addEventListener(CPMAI_OPEN_BUILTIN_TOOL_EVENT, onOpenBuiltIn);
+    return () => {
+      window.removeEventListener(CPMAI_OPEN_TOOL_EVENT, onOpenTool);
+      window.removeEventListener(CPMAI_OPEN_BUILTIN_TOOL_EVENT, onOpenBuiltIn);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.style.setProperty(
+      '--cpai-module-zoom',
+      isPresentationMode ? String(presentationZoom) : '1'
+    );
+  }, [isPresentationMode, presentationZoom]);
+
   const isViewportScrollLocked = page === 0 && isPage0ModuleViewportLocked;
+  const shouldSealOuterViewport = isViewportScrollLocked;
 
   const refreshCurriculumLocks = () => {
     lmsApi.fetchCurriculumLocks().then((res) => {
@@ -1293,7 +1443,11 @@ export default function App() {
   return (
     <div
       className={`${
-        isViewportScrollLocked ? 'h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'
+        shouldSealOuterViewport
+          ? isPresentationMode
+            ? 'h-[100dvh] overflow-hidden'
+            : 'md:h-[100dvh] md:overflow-hidden min-h-[100dvh]'
+          : 'min-h-[100dvh]'
       } bg-transparent text-slate-900 dark:text-slate-100 transition-colors flex flex-col selection:bg-[#1f5163]/20 selection:text-[#1f5163] dark:selection:bg-[#6fb3c6]/20 dark:selection:text-[#6fb3c6]`}
     >
       {/* OWJ Content Protection Shield (Anti-Copy, Anti-Print, Anti-Snipping with Smart Prompt Whitelist) */}
@@ -1306,7 +1460,7 @@ export default function App() {
           : 'bg-white/90 dark:bg-[#0f1720]/90 border-slate-200/80 dark:border-slate-800/80 shadow-[0_1px_3px_rgba(0,0,0,0.02)]'
       }`}>
         {isPresentationMode ? (
-          <div className="w-full px-4 sm:px-8 h-14 flex items-center justify-between gap-3 flex-nowrap overflow-x-hidden">
+          <div className="w-full px-3 sm:px-5 h-11 flex items-center justify-between gap-2 flex-nowrap overflow-x-hidden">
             {/* Brand + Active Session Slide Label */}
             <div className="flex items-center gap-3 min-w-0">
               <div className="bg-[#ffffff] p-1 rounded-xl border border-black/[0.08] dark:border-white/[0.12] shadow-2xs shrink-0 flex items-center justify-center">
@@ -1336,6 +1490,62 @@ export default function App() {
 
             {/* Streamlined Presenter Controls */}
             <div className="flex items-center gap-2 shrink-0">
+              {/* Quick Bring-to-Front Chips for Any Open Side Tool Windows (Gemini, Claude, Sheets...) */}
+              {activePopoutTools.map((pt) => (
+                <button
+                  key={pt.id}
+                  type="button"
+                  data-testid={`bring-popout-front-${pt.id}`}
+                  onClick={() => bringPopoutToFront(pt)}
+                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-800 dark:text-emerald-200 text-[11px] font-extrabold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
+                  title={lang === 'fa' ? `آوردن پنجره باز ${pt.nameEn} به جلو` : `Bring ${pt.nameEn} window to front`}
+                >
+                  <ToolBrandLogo toolId={pt.id} className="w-3.5 h-3.5 shrink-0" />
+                  <span>{lang === 'fa' ? `جلو آوردن ${pt.nameEn}` : pt.nameEn}</span>
+                </button>
+              ))}
+
+              {/* Full-Module Zoom Controls inside Presentation Mode */}
+              <div
+                data-testid="presentation-zoom-controls"
+                className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#18232e] shrink-0"
+                title={lang === 'fa' ? 'زوم کل ماژول در حالت ارائه' : 'Zoom Entire Module in Presentation Mode'}
+              >
+                <button
+                  type="button"
+                  data-testid="presentation-zoom-out"
+                  onClick={() => stepPresentationZoom(-0.1)}
+                  disabled={presentationZoom <= 0.8}
+                  className="p-1 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 disabled:opacity-35 cursor-pointer"
+                  title={lang === 'fa' ? 'کوچک‌نمایی کل ماژول' : 'Zoom out module'}
+                >
+                  <ZoomOut className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="presentation-zoom-reset"
+                  onClick={() => setPresentationZoom(1.05)}
+                  dir="ltr"
+                  className="px-1.5 py-0.5 text-[11px] font-mono font-extrabold text-[#1f5163] dark:text-[#6fb3c6] hover:bg-slate-200/50 dark:hover:bg-slate-700/50 rounded cursor-pointer tabular-nums"
+                  title={lang === 'fa' ? 'بازگشت به زوم ۱۰۵٪' : 'Reset module zoom to 105%'}
+                >
+                  {Math.round(presentationZoom * 100)}%
+                </button>
+                <button
+                  type="button"
+                  data-testid="presentation-zoom-in"
+                  onClick={() => stepPresentationZoom(0.1)}
+                  disabled={presentationZoom >= 1.6}
+                  className="p-1 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 disabled:opacity-35 cursor-pointer"
+                  title={lang === 'fa' ? 'بزرگ‌نمایی کل ماژول' : 'Zoom in module'}
+                >
+                  <ZoomIn className="w-3.5 h-3.5" />
+                </button>
+              </div>
+
+              {page !== 0 && (
+                <ModuleToolLogosStrip lang={lang} moduleKey="workbook" compact />
+              )}
               {SHOW_CPMAI_METHODOLOGY && typeof page === 'number' && (
                 <div className="hidden sm:flex items-center gap-1.5">
                   <button
@@ -1396,6 +1606,22 @@ export default function App() {
                 {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
               </button>
 
+              {!isNativeFullscreen && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    try {
+                      document.documentElement.requestFullscreen?.().catch(() => {});
+                    } catch {}
+                  }}
+                  className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#18232e] text-slate-700 dark:text-slate-200 hover:border-[#1f5163] text-xs font-semibold cursor-pointer shrink-0 whitespace-nowrap"
+                  title={lang === 'fa' ? 'بازگشت به تمام‌صفحه مرورگر (F11)' : 'Re-enter Browser Fullscreen'}
+                >
+                  <Maximize2 className="w-3.5 h-3.5 shrink-0" />
+                  <span>{lang === 'fa' ? 'تمام‌صفحه' : 'Fullscreen'}</span>
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={togglePresentationMode}
@@ -1410,7 +1636,7 @@ export default function App() {
             </div>
           </div>
         ) : (
-        <div className="w-full max-w-[1750px] mx-auto px-2 sm:px-4 h-15 flex items-center justify-between gap-1.5 sm:gap-2 flex-nowrap overflow-x-auto">
+        <div className="w-full max-w-[1750px] mx-auto px-2 sm:px-4 h-14 flex items-center justify-between gap-1.5 sm:gap-2 flex-nowrap overflow-x-auto">
           {/* Section 1: Brand & Landing */}
           <div className="flex items-center gap-1.5 shrink-0">
             {/* Methodology Sidebar Toggle Button (Hidden while SHOW_CPMAI_METHODOLOGY is false) */}
@@ -1491,6 +1717,7 @@ export default function App() {
             <DisciplineBadge
               currentTrack={industryTrack}
               currentDiscipline={activeDiscipline}
+              currentRole={activeRole}
               onClick={() => setIsDisciplineModalOpen(true)}
               lang={lang}
               className="shrink-0 hidden md:inline-flex"
@@ -1522,7 +1749,8 @@ export default function App() {
                   {buildExpectedLearningSummary(
                     activeCohort.reviewedModules,
                     activeCohort.nextModules
-                  ).totalReviewedModules.toLocaleString('fa-IR')}/۲۲
+                  ).totalReviewedModules.toLocaleString('fa-IR')}/
+                  {ORBIT_MODULES_CATALOG.length.toLocaleString('fa-IR')}
                 </span>
               )}
             </button>
@@ -1622,10 +1850,14 @@ export default function App() {
         )}
       </header>
 
-      {/* Workspace Body Layout (Sidebar + Main Workspace Area) */}
+      {/* Workspace Body Layout (Sidebar + Main Workspace Area + Side Tool Dock) */}
       <div
         className={`flex-1 flex w-full mx-auto relative ${
-          isViewportScrollLocked ? 'min-h-0 overflow-hidden ' : ''
+          shouldSealOuterViewport
+            ? isPresentationMode
+              ? 'min-h-0 overflow-hidden '
+              : 'md:min-h-0 md:overflow-hidden '
+            : ''
         }${isPresentationMode ? 'max-w-none' : 'max-w-[1750px]'}`}
       >
         {/* Responsive Workspace Sidebar (Hidden while SHOW_CPMAI_METHODOLOGY is false) */}
@@ -1646,17 +1878,21 @@ export default function App() {
 
         {/* Main Content Area */}
         <main className={`flex-1 w-full mx-auto min-w-0 transition-all duration-300 ${
-          isViewportScrollLocked ? 'min-h-0 overflow-hidden flex flex-col ' : ''
+          shouldSealOuterViewport
+            ? isPresentationMode
+              ? 'min-h-0 overflow-hidden flex flex-col '
+              : 'md:min-h-0 md:overflow-hidden flex flex-col '
+            : ''
         }${
           typeof page === 'number' && page >= 1 && page <= 21 ? 'cpmai-workbook-stage ' : ''
         }${
           isPresentationMode
             ? page === 0
-              ? 'max-w-none px-4 sm:px-6 lg:px-8 py-2.5 presentation-main'
-              : 'max-w-6xl px-4 sm:px-8 lg:px-12 py-4 presentation-main'
+              ? 'max-w-none px-1.5 sm:px-3 py-1 presentation-main'
+              : 'max-w-6xl px-4 sm:px-8 lg:px-12 py-3 presentation-main'
             : page === 0
             ? isViewportScrollLocked
-              ? 'max-w-[1720px] px-3 sm:px-5 lg:px-6 py-2.5'
+              ? 'max-w-[1720px] px-3 sm:px-5 lg:px-6 py-2'
               : 'max-w-[1720px] p-2.5 sm:px-5 sm:py-3 lg:px-7 lg:py-3'
             : 'max-w-5xl p-4 sm:p-7 lg:p-10'
         }`}>
@@ -1742,11 +1978,14 @@ export default function App() {
             roleId={activeRole}
             isAdmin={isUserAdmin(currentUser)}
             isPresentationMode={isPresentationMode}
+            presentationZoom={presentationZoom}
+            onStepPresentationZoom={stepPresentationZoom}
             currentUser={currentUser}
             onOpenAuth={() => setIsAuthModalOpen(true)}
             onOpenAiTutor={() => setIsTutorOpen(true)}
             aiQuota={aiQuota}
             onModuleViewportLockChange={setIsPage0ModuleViewportLocked}
+            onOrbitEntryVisibleChange={setIsPage0OrbitEntryVisible}
             activeCohort={activeCohort}
             onOpenDashboard={() => setIsDashboardOpen(true)}
             onOpenDisciplineModal={() => setIsDisciplineModalOpen(true)}
@@ -1774,6 +2013,7 @@ export default function App() {
               </div>
 
               <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                <ModuleToolLogosStrip lang={lang} moduleKey="workbook" compact />
                 <button
                   type="button"
                   onClick={() => navigateToPage((page - 1) as AppPage)}
@@ -2401,7 +2641,7 @@ export default function App() {
         </div>
         )}
 
-        {/* Footer with OWJ Council & PMI Copyright */}
+        {/* Footer with OWJ Council & PMI Copyright (Normal Scrolling Flow) */}
         <Footer lang={lang} />
         </>
         )}
@@ -2534,6 +2774,29 @@ export default function App() {
         />
         </main>
 
+        {/* Side-by-Side In-Platform Tool Dock (Desktop Split Mode; Preserves Presentation Fullscreen) */}
+        {activeToolDock && activeToolDock.mode === 'side' && (
+          <div className="hidden lg:flex h-full min-h-0">
+            <InPlatformToolDock
+              lang={lang}
+              tool={activeToolDock.tool}
+              displayMode="side"
+              onChangeDisplayMode={(nextMode) =>
+                setActiveToolDock((prev) => (prev ? { ...prev, mode: nextMode } : null))
+              }
+              onSelectTool={(nextTool) =>
+                setActiveToolDock((prev) => (prev ? { ...prev, tool: nextTool } : null))
+              }
+              onClose={() => setActiveToolDock(null)}
+              sandboxPrompt={page0Content}
+              onBeforePopout={releaseFullscreenTrapForSideWindow}
+              onPopoutOpened={handlePopoutOpened}
+              hasActivePopout={activePopoutTools.some((t) => t.id === activeToolDock.tool.id)}
+              onFocusPopout={() => bringPopoutToFront(activeToolDock.tool)}
+            />
+          </div>
+        )}
+
         {/* Contextual CPMAI AI Tutor Sidebar (Only mounted when explicitly opened) */}
         {!isPresentationMode && isTutorOpen && (
           <ContextualAiTutorSidebar
@@ -2550,6 +2813,34 @@ export default function App() {
           />
         )}
       </div>
+
+      {/* Compact Viewport Footer Directly Visible on First Screen (Orbit Hub at 100% Zoom) */}
+      {page === 0 && isPage0OrbitEntryVisible && !isPresentationMode && (
+        <Footer lang={lang} compact />
+      )}
+
+      {/* Floating Overlay In-Platform Tool Dock (Always works in Presentation Mode & Mobile) */}
+      {activeToolDock && (
+        <div className={activeToolDock.mode === 'overlay' ? 'block' : 'lg:hidden'}>
+          <InPlatformToolDock
+            lang={lang}
+            tool={activeToolDock.tool}
+            displayMode="overlay"
+            onChangeDisplayMode={(nextMode) =>
+              setActiveToolDock((prev) => (prev ? { ...prev, mode: nextMode } : null))
+            }
+            onSelectTool={(nextTool) =>
+              setActiveToolDock((prev) => (prev ? { ...prev, tool: nextTool } : null))
+            }
+            onClose={() => setActiveToolDock(null)}
+            sandboxPrompt={page0Content}
+            onBeforePopout={releaseFullscreenTrapForSideWindow}
+            onPopoutOpened={handlePopoutOpened}
+            hasActivePopout={activePopoutTools.some((t) => t.id === activeToolDock.tool.id)}
+            onFocusPopout={() => bringPopoutToFront(activeToolDock.tool)}
+          />
+        </div>
+      )}
 
       {/* Private Presenter Notes Floating Panel (Presentation Mode Only) */}
       {isPresentationMode && isPresenterNotesOpen && (

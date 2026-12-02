@@ -29,6 +29,7 @@ export interface ContractSpecimen {
 export const ENGINEERING_CONTRACTS: ContractSpecimen[] = [
   {
     id: 'metro_tunnel_contract',
+    trackIds: ['CIVIL_INFRA'],
     titleFa: 'قرارداد پیمانکاری احداث ایستگاه مترو و خطوط تونلی مکانیزه (TBM)',
     titleEn: 'Metro Station & Mechanized TBM Tunneling EPC Contract Specimen',
     domainFa: 'حمل‌ونقل ریلی شهری، مترو و سازه‌های زیرزمینی',
@@ -157,6 +158,7 @@ Operational Directives in Claude Artifacts:
   },
   {
     id: 'oil_gas_epc_contract',
+    trackIds: ['ENERGY_PETRO'],
     titleFa: 'قرارداد EPC احداث خط لوله ۴۸ اینچ انتقال گاز و ایستگاه تقویت فشار',
     titleEn: 'EPC Lump-Sum Turnkey Contract for 48" Gas Pipeline & Compressor Station',
     domainFa: 'صنایع نفت، گاز و پتروشیمی (مگاپروژه‌های EPC)',
@@ -395,13 +397,66 @@ Artifact Directives:
         queryEn: 'How does Article 3 hedge tariff inflation and equipment FX volatility across Kaveh’s energy, water, and housing components?'
       }
     ]
+  },
+  {
+    id: 'everyday_family_renovation_agreement',
+    trackIds: ['GENERAL_EVERYDAY'],
+    titleFa: 'قرارداد روزمره: توافق‌نامه بازسازی منزل، سرویس سالانه و ضمانت پیمانکار خرد',
+    titleEn: 'Everyday Specimen: Home Renovation & Annual Appliance Care Agreement',
+    domainFa: 'مدیریت امور منزل، خرید شفاف و جلوگیری از بدقولی و هزینه‌های اضافه',
+    domainEn: 'Personal Home Services, Fair Scope Definition & Budget Protection',
+    governingStandardFa: 'چارچوب ساده شفافیت قیمت، مرحله‌بندی پرداخت و چک‌لیست تحویل بی‌دردسر',
+    governingStandardEn: 'Milestone Payment Protection & Quality Handover Checklist',
+    fileName: 'everyday_home_service_agreement.md',
+    fileDownloadPath: '/sample_contracts/everyday_home_service_agreement.md',
+    summaryFa: 'نمونه توافق‌نامه کاربردی ۵ ماده‌ای برای زندگی روزمره: قفل‌کردن قیمت مصالح، پرداخت ۳ مرحله‌ای مشروط به چک‌لیست کیفیت، جریمه تاخیر منطقی و دوره ۳ ماهه رفع عیب رایگان.',
+    summaryEn: 'Practical 5-article agreement for daily life: material price caps, 3-step milestone payments, delay caps, and 90-day defect rectification warranty.',
+    markdownContent: `# توافق‌نامه شفاف انجام کار خانگی، بازسازی یا خرید خدمت (نمونه آموزشی)
+
+## مشخصات توافق
+* **کارفرما (خانواده / سفارش‌دهنده):** ......................
+* **مجری / ارائه‌دهنده خدمت:** ......................
+* **موضوع:** اجرای بازسازی آشپزخانه و نصب تاسیسات یا سرویس دوره‌ای کامل
+
+### ماده ۱: مبلغ کل، مصالح و منع هزینه‌های غافلگیرکننده
+۱. مبلغ کل توافق‌شده با احتساب دستمزد و متریال مشخص‌شده در جدول پیوست مقطوع بوده و هیچ هزینه جانبی بدون تایید پیامکی یا کتبی پیشینی کارفرما قابل مطالبه نیست.
+۲. نوع، برند و گارانتی متریال مصرفی پیش از خرید با عکس فاکتور شفاف ارائه می‌شود.
+
+### ماده ۲: پرداخت ۳ مرحله‌ای امن
+۱. **۳۰٪ پیش‌پرداخت:** هم‌زمان با شروع کار و تحویل متریال اصلی در محل.
+۲. **۴۰٪ میانی:** پس از تکمیل ۷۰٪ کار و تایید چک‌لیست زیرکار/نصب اولیه.
+۳. **۳۰٪ تسویه نهایی:** صرفاً پس از تحویل کامل، نظافت محل و تایید سلامت عملکرد.
+
+### ماده ۳: زمان‌بندی تحویل و جبران تاخیر
+۱. مدت زمان اجرای کامل **۱۲ روز کاری** است.
+۲. در صورت تاخیر غیرموجه بیش از ۳ روز، به ازای هر روز تاخیر ۲٪ از دستمزد کسر یا جبران خدماتی اعمال می‌شود.
+
+### ماده ۴: گارانتی ۹۰ روزه پس از تحویل
+مجری متعهد است هرگونه ایراد نصب، نشتی یا خرابی ناشی از اجرا را ظرف ۴۸ ساعت از اعلام کارفرما و به مدت ۹۰ روز بدون هزینه رفع نماید.`,
+    geminiSystemInstructionFa: `تو مشاور حقوقی و دستیار دقیق امور روزمره خانواده هستی. مواد ۱ تا ۴ این توافق‌نامه را به زبان ساده و خودمانی تحلیل کن و نقاط خطر مالی را گوشزد نما.`,
+    geminiSystemInstructionEn: `You are a practical Consumer & Household Advisor. Audit Articles 1–4 in plain language and highlight budget or warranty traps.`,
+    claudeSystemInstructionFa: `تو طراح چک‌لیست‌های حفاظت از خریدار و امور منزل هستی. خروجی را در یک کارت خلاصه یا جدول ساده ۵ سطری بساز که قبل از واریز هر قسط بتوان آن را تیک زد.`,
+    claudeSystemInstructionEn: `You are a Personal Buying & Service Auditor. Build a clean checklist Artifact the user can tick before every milestone payment.`,
+    sampleTestQueries: [
+      {
+        titleFa: 'چک‌لیست پیش از واریز قسط میانی و تسویه نهایی',
+        titleEn: 'Milestone Payment Verification Checklist',
+        queryFa: 'بر اساس مواد ۱ تا ۴ این توافق‌نامه، اگر مجری وسط کار گفت قیمت مصالح بالا رفته و مبلغ اضافه خواست یا هنوز کار تمیز تحویل نشده قسط ۳۰٪ آخر را مطالبه کرد، دقیقاً چطور و به کدام بند استناد کنم؟',
+        queryEn: 'Using Articles 1–4, how should I handle unexpected mid-job material surcharges or a request for the final 30% before cleanup?'
+      },
+      {
+        titleFa: 'استخراج شروط گارانتی و مهلت تاخیر به زبان پیامک محترمانه',
+        titleEn: 'Polite Message Template Enforcing Delay & Warranty Terms',
+        queryFa: 'یک پیام کوتاه، محترمانه و قاطع بنویس که مواد ۳ و ۴ را برای شروع به کار به مجری یادآوری کند بدون آنکه لحن تندی داشته باشد.',
+        queryEn: 'Draft a polite yet firm message reminding the contractor of Articles 3 and 4 without sounding confrontational.'
+      }
+    ]
   }
 ];
 
 export function getContractsForTrack(trackId: IndustryTrackId = 'CIVIL_INFRA'): ContractSpecimen[] {
-  if (trackId === 'PAYA_SAMAN_PARS') {
-    return ENGINEERING_CONTRACTS.filter((c) => c.trackIds?.includes('PAYA_SAMAN_PARS'));
-  }
+  const matched = ENGINEERING_CONTRACTS.filter((c) => c.trackIds?.includes(trackId));
+  if (matched.length > 0) return matched;
   return ENGINEERING_CONTRACTS.filter((c) => !c.trackIds || c.trackIds.includes(trackId));
 }
 

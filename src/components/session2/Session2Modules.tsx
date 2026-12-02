@@ -25,7 +25,13 @@ import {
   Users
 } from 'lucide-react';
 import { Language } from '../../types/cpmai';
-import { IndustryTrackId } from '../../types/industryTrack';
+import {
+  DisciplineId,
+  EngineeringRoleId,
+  IndustryTrackId
+} from '../../types/industryTrack';
+import { getWorkspaceAdaptation } from '../../utils/workspaceContextAdaptation';
+import { ActiveContextBanner } from '../session1/ActiveContextBanner';
 import { EngineeringDataset } from '../../data/engineering_sample_datasets';
 import { PayaHoldingArtifactSimulator } from '../PayaHoldingArtifactSimulator';
 import { CopyableCodeBox } from '../learning/RichTextAndCode';
@@ -169,6 +175,35 @@ export const Session2PromptDefinitionModule: React.FC<Session2PromptDefinitionPr
               </p>
             </div>
           </div>
+
+          {isFa && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm pt-1">
+              <div className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] space-y-1">
+                <div className="font-bold text-[var(--cpai-primary-strong)]">۱. استعاره تکمیل خودکار موبایل (Autocomplete)</div>
+                <p className="text-[var(--cpai-muted)] leading-relaxed">
+                  وقتی تایپ می‌کنید «به امید»، گوشی کلمه «دیدار» را حدس می‌زند. مدل زبانی نیز دقیقا بر اساس بافت قبلی، محتمل‌ترین ادامه متن را پیش‌بینی می‌کند.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] space-y-1">
+                <div className="font-bold text-amber-700 dark:text-amber-400">۲. دوست متملق و آزمون عکس یک‌کلمه‌ای</div>
+                <p className="text-[var(--cpai-muted)] leading-relaxed">
+                  اگر درباره یک عکس بپرسید «چرا زیباست؟» ۱۰ دلیل می‌آورد و با کلمه «زشت» ۱۰ دلیل متضاد! AI مثل دوستی است که همیشه با ایده شما موافقت می‌کند مگر اینکه بی‌طرفانه و نقادانه سوال بپرسید.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] space-y-1">
+                <div className="font-bold text-emerald-700 dark:text-emerald-400">۳. خورشید و ذره‌بین</div>
+                <p className="text-[var(--cpai-muted)] leading-relaxed">
+                  هوش مصنوعی مثل نور خورشید پرقدرت اما پراکنده است؛ پرامپت دقیق شما حکم ذره‌بینی را دارد که نور را روی یک هدف مشخص متمرکز می‌کند تا نتیجه عملی بدهد.
+                </p>
+              </div>
+              <div className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] space-y-1">
+                <div className="font-bold text-purple-700 dark:text-purple-400">۴. میز کار ۱۳۰۰ صفحه‌ای (Context Window)</div>
+                <p className="text-[var(--cpai-muted)] leading-relaxed">
+                  حافظه کوتاه‌مدت چت مثل یک میز کار است؛ اگر بیش از حد گزارش و پیام روی آن بریزید، برگه‌های قدیمی ابتدای گفتگو از لبه میز می‌افتند و مدل دستورالعمل اول را فراموش می‌کند.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       ),
       takeaway: isFa
@@ -281,7 +316,7 @@ export const Session2PromptDefinitionModule: React.FC<Session2PromptDefinitionPr
   return (
     <FocusedModuleDeck
       lang={lang}
-      moduleCode="۲-۱"
+      moduleCode="۳-۱"
       moduleTitle={
         isFa
           ? 'پرامپت (Prompt) چیست؟ تعریف، منطق کار و تفاوت دستور خام با دستور حرفه‌ای'
@@ -309,6 +344,10 @@ interface Session2RctoPromptingProps {
   copiedId: string | null;
   copyToClipboard: (text: string, id: string) => void;
   loadPromptToSandbox: (prompt: string) => void;
+  industryTrack?: IndustryTrackId;
+  disciplineId?: DisciplineId;
+  roleId?: EngineeringRoleId;
+  onOpenDisciplineModal?: () => void;
 }
 
 export const Session2RctoPromptingModule: React.FC<Session2RctoPromptingProps> = ({
@@ -318,10 +357,15 @@ export const Session2RctoPromptingModule: React.FC<Session2RctoPromptingProps> =
   disciplinePromptPair,
   copiedId,
   copyToClipboard,
-  loadPromptToSandbox
+  loadPromptToSandbox,
+  industryTrack = 'CIVIL_INFRA',
+  disciplineId,
+  roleId = 'technical_engineer',
+  onOpenDisciplineModal
 }) => {
   const isFa = lang === 'fa';
   const engineeredText = isFa ? disciplinePromptPair.engineeredPromptFa : disciplinePromptPair.engineeredPromptEn;
+  const ctx = getWorkspaceAdaptation(industryTrack, disciplineId, roleId);
 
   const pillars = [
     {
@@ -331,7 +375,9 @@ export const Session2RctoPromptingModule: React.FC<Session2RctoPromptingProps> =
       desc: isFa
         ? 'تعیین شخصیت و سطح تخصص هوش مصنوعی. به آن بگویید در جایگاه چه کسی فکر کند.'
         : 'Assign persona and domain expertise. Tell the AI which expert shoes to step into.',
-      example: isFa ? activeRctoPillars.roleFa : activeRctoPillars.roleEn
+      example: isFa
+        ? `«تو ${ctx.roleTitleFa} در حوزه ${ctx.disciplineTitleFa} (${ctx.trackShortFa}) بر مبنای ${ctx.primaryStandardFa} هستی...»`
+        : activeRctoPillars.roleEn
     },
     {
       letter: 'C',
@@ -340,7 +386,9 @@ export const Session2RctoPromptingModule: React.FC<Session2RctoPromptingProps> =
       desc: isFa
         ? 'توصیف شرکت، بازار هدف، محدودیت‌های زمانی و داده‌های ورودی. هوش مصنوعی ذهن‌خوانی بلد نیست.'
         : 'Describe organizational background, audience, and constraints. Never assume the AI knows.',
-      example: isFa ? activeRctoPillars.contextFa : activeRctoPillars.contextEn
+      example: isFa
+        ? `«در واحد «${ctx.profile.orgUnitFa}»، بخش ${ctx.profile.sourceANameFa} دارای انحراف در شاخص «${ctx.primaryKpiFa}» است و دغدغه اصلی (${ctx.roleCoreConcernFa}) می‌باشد...»`
+        : activeRctoPillars.contextEn
     },
     {
       letter: 'T',
@@ -349,7 +397,9 @@ export const Session2RctoPromptingModule: React.FC<Session2RctoPromptingProps> =
       desc: isFa
         ? 'دستور شفاف و قابل ارزیابی بدون ابهام. از افعال مشخص مثل «اولویت‌بندی کن»، «استخراج کن» استفاده کنید.'
         : 'Unambiguous directive with sharp action verbs: "Categorize", "Synthesize", "Prioritize".',
-      example: isFa ? activeRctoPillars.taskFa : activeRctoPillars.taskEn
+      example: isFa
+        ? `«انحراف ${ctx.primaryKpiFa} را واکاوی کن، علت ریشه‌ای را از داده‌های ${ctx.cleanCsvFileName} استخراج کن و برنامه اصلاحی سطح ${ctx.roleShortFa} بنویس...»`
+        : activeRctoPillars.taskEn
     },
     {
       letter: 'O',
@@ -358,7 +408,9 @@ export const Session2RctoPromptingModule: React.FC<Session2RctoPromptingProps> =
       desc: isFa
         ? 'مشخص کردن نوع ارائه: جدول، بولت‌پوینت، کد JSON، زبان فارسی صمیمی یا رسمی، و حد طول پاسخ.'
         : 'Format specification: Markdown table, bullet points, corporate tone, length limits.',
-      example: isFa ? activeRctoPillars.outputFa : activeRctoPillars.outputEn
+      example: isFa
+        ? `«خروجی را دقیقاً در قالب «${ctx.roleDeliverableFa}» بدون مقدمه و با تفکیک فکت از تخمین ارائه کن.»`
+        : activeRctoPillars.outputEn
     }
   ];
 
@@ -368,14 +420,17 @@ export const Session2RctoPromptingModule: React.FC<Session2RctoPromptingProps> =
       title: isFa ? 'اینفوگرافیک ساختار چهارضلعی RCTO' : 'The 4 Pillars of RCTO Infographic',
       category: isFa ? 'نمای معماری' : 'Visual Framework',
       content: (
-        <DiagramWrapper
-          titleFa="اینفوگرافیک تصویری: ساختار چهارضلعی فرمول طلایی RCTO"
-          titleEn="Visual Infographic: The 4 Pillars of RCTO Prompting"
-          badgeFa="چارچوب استاندارد"
-          lang={lang}
-        >
-          <RctoFrameworkDiagram lang={lang} />
-        </DiagramWrapper>
+        <div className="space-y-4">
+          <ActiveContextBanner lang={lang} ctx={ctx} onOpenDisciplineModal={onOpenDisciplineModal} />
+          <DiagramWrapper
+            titleFa="اینفوگرافیک تصویری: ساختار چهارضلعی فرمول طلایی RCTO"
+            titleEn="Visual Infographic: The 4 Pillars of RCTO Prompting"
+            badgeFa="چارچوب استاندارد"
+            lang={lang}
+          >
+            <RctoFrameworkDiagram lang={lang} />
+          </DiagramWrapper>
+        </div>
       ),
       takeaway: isFa
         ? 'فرمول RCTO چهار ستون مکمل است: نقش (R)، زمینه (C)، وظیفه (T) و قالب خروجی (O).'
@@ -383,30 +438,35 @@ export const Session2RctoPromptingModule: React.FC<Session2RctoPromptingProps> =
     },
     {
       id: 's2-2-pillars',
-      title: isFa ? 'کالبدشکافی چهار رکن R · C · T · O برای مسیر تخصصی شما' : 'Breaking Down R · C · T · O for Your Track',
+      title: isFa
+        ? `کالبدشکافی چهار رکن R · C · T · O برای ${ctx.disciplineShortFa} (${ctx.roleShortFa})`
+        : 'Breaking Down R · C · T · O for Your Track',
       category: isFa ? 'چهار رکن' : '4 Pillars',
       content: (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {pillars.map((pillar) => (
-            <div
-              key={pillar.letter}
-              className="p-4 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface-subtle)] space-y-2.5"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="w-8 h-8 rounded-lg bg-[var(--cpai-primary)] text-white font-extrabold text-sm flex items-center justify-center shrink-0">
-                  {pillar.letter}
-                </span>
-                <div>
-                  <h4 className="font-bold text-sm text-[var(--cpai-text)]">{pillar.title}</h4>
-                  <span className="text-xs text-[var(--cpai-muted)]">{pillar.hint}</span>
+        <div className="space-y-4">
+          <ActiveContextBanner lang={lang} ctx={ctx} onOpenDisciplineModal={onOpenDisciplineModal} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {pillars.map((pillar) => (
+              <div
+                key={pillar.letter}
+                className="p-4 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface-subtle)] space-y-2.5"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="w-8 h-8 rounded-lg bg-[var(--cpai-primary)] text-white font-extrabold text-sm flex items-center justify-center shrink-0">
+                    {pillar.letter}
+                  </span>
+                  <div>
+                    <h4 className="font-bold text-sm text-[var(--cpai-text)]">{pillar.title}</h4>
+                    <span className="text-xs text-[var(--cpai-muted)]">{pillar.hint}</span>
+                  </div>
+                </div>
+                <p className="text-xs sm:text-sm text-[var(--cpai-muted)] leading-relaxed">{pillar.desc}</p>
+                <div className="p-3 rounded-lg bg-[var(--cpai-surface)] border border-[var(--cpai-border)] text-xs font-mono text-[var(--cpai-primary)] leading-relaxed">
+                  {pillar.example}
                 </div>
               </div>
-              <p className="text-xs sm:text-sm text-[var(--cpai-muted)] leading-relaxed">{pillar.desc}</p>
-              <div className="p-3 rounded-lg bg-[var(--cpai-surface)] border border-[var(--cpai-border)] text-xs font-mono text-[var(--cpai-primary)] leading-relaxed">
-                {pillar.example}
-              </div>
-            </div>
-          ))}
+            ))}
+          </div>
         </div>
       )
     },
@@ -524,6 +584,28 @@ export const Session2RctoPromptingModule: React.FC<Session2RctoPromptingProps> =
               </div>
             </div>
           </div>
+
+          {isFa && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs sm:text-sm pt-1">
+              <div className="p-4 rounded-[var(--cpai-radius)] bg-amber-500/10 border border-amber-500/30 space-y-1.5">
+                <div className="font-bold text-amber-800 dark:text-amber-300">
+                  چرا یک سوال ساده درباره «ذی‌نفع دشوار» جواب نمی‌دهد؟
+                </div>
+                <p className="text-[var(--cpai-text)] leading-relaxed">
+                  اگر بپرسید «چطور یک ذی‌نفع دشوار را مدیریت کنم؟»، ChatGPT، Claude و Gemini سه نسخه کلی می‌دهند؛ چون مدل نمی‌داند مثلاً مدیر بخش مالی برای خوب نشان‌دادن تراز خود جلوی بودجه شما ایستاده یا کارفرما هفته قبل ددلاین را جابه‌جا کرده است! قدرت پرامپت دقیق در همین Context واقعی است.
+                </p>
+              </div>
+
+              <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
+                <div className="font-bold text-[#1f5163] dark:text-[#6fb3c6]">
+                  همکار تازه‌کار (Junior PM)، مگا پرامپت و «استراحت قهوه»
+                </div>
+                <p className="text-[var(--cpai-muted)] leading-relaxed">
+                  با هوش مصنوعی مثل یک کارشناس تازه‌کار و باهوش رفتار کنید: از دستور کوچک یک‌خطی (مثل استخراج فقط نام خیابان از آدرس) تا مگا پرامپت‌های چندصفحه‌ای. در کارهای طولانی، بین فازها ایست بگذارید (مثل یک استراحت قهوه بین مراحل) تا مدل قبل از ادامه کار با دقت سراغ فاز بعدی برود.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       )
     }
@@ -532,7 +614,7 @@ export const Session2RctoPromptingModule: React.FC<Session2RctoPromptingProps> =
   return (
     <FocusedModuleDeck
       lang={lang}
-      moduleCode="۲-۲"
+      moduleCode="۳-۲"
       moduleTitle={
         isFa
           ? 'فرمول طلایی پرامپت‌نویسی حرفه‌ای (چهارضلعی R-C-T-O)'
@@ -725,18 +807,17 @@ export const Session2AiToolsModule: React.FC<Session2AiToolsProps> = ({
                   onClick={() => openCompanionWindow(item.url, `${item.id}_companion`)}
                   className={`w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg ${item.accentBg} text-white text-xs font-semibold transition-colors cursor-pointer`}
                 >
-                  <span>{isFa ? `ورود به ${item.name} در پنجره کناری` : `Open ${item.name} in Side Window`}</span>
+                  <span>{isFa ? `باز کردن ${item.name} در کنار/روی پلتفرم` : `Open ${item.name} in Platform Dock`}</span>
                   <ExternalLink className="w-3.5 h-3.5" />
                 </button>
-                <a
-                  href={item.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
+                <button
+                  type="button"
+                  onClick={() => openCompanionWindow(item.url, `${item.id}_companion`)}
                   dir="ltr"
-                  className={`block text-center text-xs font-mono ${item.accentText} hover:underline`}
+                  className={`w-full block text-center text-xs font-mono ${item.accentText} hover:underline cursor-pointer`}
                 >
                   {item.domain} ↗
-                </a>
+                </button>
               </div>
             </div>
           ))}
@@ -793,23 +874,22 @@ export const Session2AiToolsModule: React.FC<Session2AiToolsProps> = ({
                 </div>
 
                 <div className="pt-2.5 border-t border-[var(--cpai-border)] flex items-center justify-between gap-2">
-                  <a
-                    href={llm.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                  <button
+                    type="button"
+                    onClick={() => openCompanionWindow(llm.url, `${llm.id}_companion`)}
                     dir="ltr"
-                    className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-[var(--cpai-primary)] hover:underline"
+                    className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-[var(--cpai-primary)] hover:underline cursor-pointer"
                   >
                     <span>{llm.domainLabel}</span>
                     <ExternalLink className="w-3 h-3" />
-                  </a>
+                  </button>
 
                   <button
                     type="button"
                     onClick={() => openCompanionWindow(llm.url, `${llm.id}_companion`)}
                     className="px-3 py-1.5 rounded-lg bg-[var(--cpai-primary)] hover:opacity-95 text-white text-xs font-semibold transition-opacity cursor-pointer"
                   >
-                    {isFa ? 'پنجره کناری' : 'Side Window'}
+                    {isFa ? 'پنل ابزار' : 'Open Panel'}
                   </button>
                 </div>
               </div>
@@ -823,7 +903,7 @@ export const Session2AiToolsModule: React.FC<Session2AiToolsProps> = ({
   return (
     <FocusedModuleDeck
       lang={lang}
-      moduleCode="۲-۳"
+      moduleCode="۳-۳"
       moduleTitle={
         isFa
           ? 'غول‌های هوش مصنوعی و مدل‌های زبانی مطرح (لینک مستقیم و لوگو)'
@@ -919,7 +999,7 @@ export const Session2PromptLibraryModule: React.FC<Session2PromptLibraryProps> =
   return (
     <FocusedModuleDeck
       lang={lang}
-      moduleCode="۲-۴"
+      moduleCode="۳-۴"
       moduleTitle={
         isFa
           ? 'کتابخانه پرامپت‌های آماده و کاربردی (کپی با یک کلیک)'
@@ -1000,6 +1080,27 @@ export const Session2AdvancedFeaturesModule: React.FC<{ lang: Language }> = ({ l
               </p>
             </div>
           </div>
+
+          {isFa && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs sm:text-sm">
+              <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
+                <div className="font-bold text-[#1f5163] dark:text-[#6fb3c6]">
+                  استعاره جعبه «آشپزخانه» و فایل‌های Context تفکیک‌شده
+                </div>
+                <p className="text-[var(--cpai-muted)] leading-relaxed">
+                  قابلیت Projects مثل یک جعبه مجزای آشپزخانه است: به‌جای ریختن همه فایل‌ها در یک جای شلوغ، در پروژه نامه‌نگاری یا ایمیل‌ها فقط فایل‌های معرفی مخاطب، نمونه مکاتبات موفق و فهرست «کلمات ممنوعه» را می‌گذارید؛ سپس با تعریف چند تجربه خام، مدل پیش‌نویس اول را دقیقاً با صدای شما می‌نویسد.
+                </p>
+              </div>
+              <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
+                <div className="font-bold text-emerald-700 dark:text-emerald-400">
+                  ترفند میانبر متنی (Text Expander) حتی در ابزارهای محدود سازمانی
+                </div>
+                <p className="text-[var(--cpai-muted)] leading-relaxed">
+                  اگر در شرکت با ابزارهایی کار می‌کنید که قابلیت ذخیره پروژه ندارند (مثل Copilot پایه)، در ابزار Text Expander یک کلیدواژه کوتاه مثل <code dir="ltr" className="font-mono font-bold">iterate</code> تعریف کنید تا با تایپ آن، یک صفحه دستورالعمل کامل بازنگری پرامپت فوراً درج شود.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       ),
       takeaway: isFa
@@ -1272,7 +1373,7 @@ export const Session2AdvancedFeaturesModule: React.FC<{ lang: Language }> = ({ l
   return (
     <FocusedModuleDeck
       lang={lang}
-      moduleCode="۲-۵"
+      moduleCode="۳-۵"
       moduleTitle={
         isFa
           ? 'سیستم‌های خبره سازمانی و مشاوران مدیریتی با Gems، Projects و Artifacts'
@@ -1657,6 +1758,23 @@ export const Session2EngineeringDashboardsModule: React.FC<Session2EngineeringDa
                 : 'Open Claude or Gemini, paste the prompt, and press enter to showcase live Artifact dashboards in under 20 seconds!'}
             </li>
           </ol>
+
+          {isFa && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-2">
+              <div className="p-3 rounded-xl bg-[var(--cpai-surface)] border border-[var(--cpai-border)] space-y-1">
+                <div className="font-bold text-[#1f5163] dark:text-[#6fb3c6]">پروتوتایپ قابل کلیک در ۳ ساعت (به‌جای ۲ هفته انتظار)</div>
+                <p className="text-[var(--cpai-muted)] leading-relaxed">
+                  به‌جای ارسال سند نوشتاری و دو هفته انتظار برای طراحی اولیه، ۱ ساعت برای شفاف‌سازی نیازمندی‌ها بگذارید و در ۲ ساعت یک نمونه قابل کلیک (HTML/React) با AI بسازید تا کارفرما سریع ببیند و نظر بدهد.
+                </p>
+              </div>
+              <div className="p-3 rounded-xl bg-[var(--cpai-surface)] border border-[var(--cpai-border)] space-y-1">
+                <div className="font-bold text-amber-700 dark:text-amber-400">درس واقعی: از خود ابزار بپرس چه ورودی لازم دارد</div>
+                <p className="text-[var(--cpai-muted)] leading-relaxed">
+                  ریختن تمام فایل‌های پراکنده در ابزارهای طراحی معمولاً نتیجه را خراب می‌کند؛ پیش از اجرا از خود مدل بپرسید برای خروجی عالی دقیقاً چه می‌خواهد (گاهی فقط ۱ صفحه خلاصه، ۱ تصویر مرجع و ۱ فایل استاندارد کافی است).
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       ),
       takeaway: isFa
@@ -1668,7 +1786,7 @@ export const Session2EngineeringDashboardsModule: React.FC<Session2EngineeringDa
   return (
     <FocusedModuleDeck
       lang={lang}
-      moduleCode="۲-۶"
+      moduleCode="۳-۶"
       moduleTitle={
         isFa
           ? industryTrack === 'PAYA_SAMAN_PARS'

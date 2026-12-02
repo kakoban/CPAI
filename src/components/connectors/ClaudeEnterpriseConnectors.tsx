@@ -259,7 +259,7 @@ export const ClaudeEnterpriseConnectors: React.FC<ClaudeEnterpriseConnectorsProp
   return (
     <FocusedLessonLayout
       lang={lang}
-      moduleCode={isFa ? 'ماژول ۴-۲' : 'Module 4-2'}
+      moduleCode={isFa ? 'ماژول ۵-۲' : 'Module 5-2'}
       moduleTitle={
         isFa
           ? 'کانکتورهای گوگل و ابزارهای سازمانی'
@@ -279,28 +279,7 @@ export const ClaudeEnterpriseConnectors: React.FC<ClaudeEnterpriseConnectorsProp
     >
       {activeView === 'lesson' ? (
         <article className="space-y-6">
-          {/* Calm Step Header */}
-          <header className="space-y-2 pb-5 border-b border-[var(--cpai-border)]">
-            <div className="flex items-center gap-2 text-xs text-[var(--cpai-muted)] flex-wrap">
-              <span className="font-semibold text-[var(--cpai-primary-strong)] tabular-nums">
-                {isFa
-                  ? `گام ${formatStepNumber(boundary.stepNumber, 'fa')} از ${formatStepNumber(CONNECTOR_STEPS.length, 'fa')}`
-                  : `Step ${boundary.stepNumber} of ${CONNECTOR_STEPS.length}`}
-              </span>
-              <span aria-hidden="true">·</span>
-              <span>{isFa ? currentStep.categoryFa : currentStep.categoryEn}</span>
-            </div>
-
-            <h3 className="text-xl sm:text-2xl font-bold text-[var(--cpai-text)] leading-snug">
-              {isFa ? currentStep.titleFa : currentStep.titleEn}
-            </h3>
-
-            <p className="text-sm sm:text-[15.5px] text-[var(--cpai-muted)] leading-relaxed">
-              {isFa ? currentStep.subtitleFa : currentStep.subtitleEn}
-            </p>
-          </header>
-
-          {/* Step Body */}
+          {/* Step Body (Step header permanently pinned above in FocusedLessonLayout) */}
           <div className="space-y-6 text-[16px] sm:text-[17px] leading-[1.85] text-[var(--cpai-text)]">
             {currentStep.id === 'overview' && (
               <>
@@ -545,6 +524,19 @@ export const ClaudeEnterpriseConnectors: React.FC<ClaudeEnterpriseConnectorsProp
                     </code>
                   </li>
                 </ul>
+
+                {isFa && (
+                  <div className="rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-amber-500/10 p-4 space-y-2 text-sm leading-relaxed">
+                    <div className="font-bold text-amber-800 dark:text-amber-300">
+                      ۳ اتوماسیون روزمره واقعی با ترکیب Slack، Jira/تسک‌برد، ایمیل و پوشه فایل‌ها
+                    </div>
+                    <ul className="space-y-1.5 text-xs sm:text-sm text-[var(--cpai-text)]">
+                      <li>• <strong>گزارش صبحگاهی ساعت ۸ صبح:</strong> بررسی خودکار تقویم روز، ایمیل‌های نیازمند پاسخ و تسک‌های عقب‌افتاده در Jira/گیت‌هاب و ارسال خلاصه اولویت‌ها در پیام تیمی.</li>
+                      <li>• <strong>جمع‌بندی پایان هفته (پنج‌شنبه‌ها/جمعه‌ها):</strong> تولید خودکار کارنامه پیشرفت هفته به تفکیک هر عضو تیم (کارهای تکمیل‌شده، موارد گیرکرده و برنامه هفته بعد) برای ارائه به مدیرعامل.</li>
+                      <li>• <strong>مرتب‌سازی خودکار فایل‌ها و فاکتورهای ماهانه:</strong> باز کردن فایل‌های فاکتور با نام‌های نامرتب، خواندن نام فرستنده و تاریخ، تغییر نام استاندارد و انتقال به پوشه صحیح ماه.</li>
+                    </ul>
+                  </div>
+                )}
 
                 <div className="flex flex-wrap items-center gap-2.5">
                   <a

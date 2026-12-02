@@ -1,5 +1,5 @@
-import React, { useEffect, useRef } from 'react';
-import { Check, List, X } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Check, List, PanelRightClose, PanelRightOpen, X } from 'lucide-react';
 import { Language } from '../../types/cpmai';
 import {
   computeSidebarScrollTop,
@@ -8,6 +8,7 @@ import {
   getStepBoundaryState,
   resolveFocusedStepKeyAction
 } from '../../utils/focusedLessonEngine';
+import { ModuleToolLogosStrip } from '../tools/ModuleToolLogosStrip';
 
 export interface FocusedStepItem {
   id: string;
@@ -45,6 +46,10 @@ interface FocusedLessonLayoutProps {
   allowZeroProgress?: boolean;
   progressTestId?: string;
   headerAction?: React.ReactNode;
+  pinnedStepHeader?: React.ReactNode;
+  pinnedCardFooter?: React.ReactNode;
+  preserveScrollOnStepChange?: boolean;
+  onContentScrollContainer?: (el: HTMLDivElement | null) => void;
   children: React.ReactNode;
 }
 
@@ -80,6 +85,10 @@ export const FocusedLessonLayout: React.FC<FocusedLessonLayoutProps> = ({
   allowZeroProgress = false,
   progressTestId,
   headerAction,
+  pinnedStepHeader,
+  pinnedCardFooter,
+  preserveScrollOnStepChange = false,
+  onContentScrollContainer,
   children
 }) => {
   const isFa = lang === 'fa';
@@ -88,17 +97,32 @@ export const FocusedLessonLayout: React.FC<FocusedLessonLayoutProps> = ({
   const wasDrawerOpenRef = useRef<boolean>(false);
   const desktopNavRef = useRef<HTMLElement>(null);
   const contentScrollRef = useRef<HTMLDivElement>(null);
+  // Desktop right step sidebar starts OPEN by default and can be collapsed for wider reading
+  const [isDesktopSidebarCollapsed, setIsDesktopSidebarCollapsed] = useState<boolean>(false);
 
   const boundary = getStepBoundaryState(activeStepIndex, steps.length);
   const progress = computeVisitedProgress(visitedStepIndices, steps.length);
 
-  // Reset reading pane scroll to top whenever step or active view changes
+  useEffect(() => {
+    onContentScrollContainer?.(contentScrollRef.current);
+    return () => onContentScrollContainer?.(null);
+  }, [onContentScrollContainer]);
+
+  // Reset reading pane scroll to top whenever active view changes (or step changes in single-step mode)
   useEffect(() => {
     const contentEl = contentScrollRef.current;
     if (contentEl && contentEl.scrollTop > 0) {
       contentEl.scrollTo({ top: 0, behavior: 'smooth' });
     }
-  }, [boundary.currentIndex, activeViewId]);
+  }, [activeViewId]);
+
+  useEffect(() => {
+    if (preserveScrollOnStepChange) return;
+    const contentEl = contentScrollRef.current;
+    if (contentEl && contentEl.scrollTop > 0) {
+      contentEl.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }, [boundary.currentIndex, preserveScrollOnStepChange]);
 
   // Keep active step visible inside the pinned desktop sidebar without scrolling outer viewport
   useEffect(() => {
@@ -190,15 +214,30 @@ export const FocusedLessonLayout: React.FC<FocusedLessonLayoutProps> = ({
           <h3 className="text-sm font-semibold text-[var(--cpai-text)]">
             {isFa ? sidebarTitleFa : sidebarTitleEn}
           </h3>
-          <span className="text-xs text-[var(--cpai-muted)] tabular-nums">
-            {steps.length > 0
-              ? isFa
-                ? `${formatStepNumber(steps.length, 'fa')} ${stepUnitFa}`
-                : `${steps.length} ${stepUnitEn}`
-              : isFa
-              ? `۰ ${stepUnitFa}`
-              : `0 ${stepUnitEn}`}
-          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <span className="text-xs text-[var(--cpai-muted)] tabular-nums">
+              {steps.length > 0
+                ? isFa
+                  ? `${formatStepNumber(steps.length, 'fa')} ${stepUnitFa}`
+                  : `${steps.length} ${stepUnitEn}`
+                : isFa
+                ? `۰ ${stepUnitFa}`
+                : `0 ${stepUnitEn}`}
+            </span>
+            {!closeOnSelect && (
+              <button
+                type="button"
+                data-testid="desktop-step-sidebar-collapse-btn"
+                onClick={() => setIsDesktopSidebarCollapsed(true)}
+                aria-expanded={true}
+                title={isFa ? 'جمع‌کردن فهرست گام‌ها برای فضای بیشتر' : 'Collapse steps sidebar'}
+                aria-label={isFa ? 'جمع‌کردن فهرست گام‌ها' : 'Collapse steps sidebar'}
+                className="p-1 rounded-lg border border-transparent hover:border-[var(--cpai-border)] hover:bg-[var(--cpai-surface-subtle)] text-[var(--cpai-muted)] hover:text-[var(--cpai-primary-strong)] transition-colors cursor-pointer"
+              >
+                <PanelRightClose aria-hidden="true" className="w-4 h-4" />
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Real progress bar (viewed steps for lessons, or completed count for exercises) */}
@@ -307,23 +346,52 @@ export const FocusedLessonLayout: React.FC<FocusedLessonLayoutProps> = ({
     </div>
   );
 
-  const hasHeaderControls = Boolean(
-    headerAction ||
-      (views && views.length > 1 && onSelectView) ||
-      (isStepListVisible && steps.length > 0)
-  );
+  const hasHeaderControls = true;
+  const currentStepItem = steps[boundary.currentIndex];
+  const resolvedPinnedStepHeader =
+    pinnedStepHeader !== undefined
+      ? pinnedStepHeader
+      : isStepListVisible && currentStepItem
+      ? (
+          <div className="flex items-center justify-between gap-3 flex-wrap">
+            <div className="min-w-0 space-y-0.5 flex-1">
+              <div className="flex items-center gap-2 text-[11px] text-[var(--cpai-muted)] flex-wrap tabular-nums">
+                <span className="font-bold text-[var(--cpai-primary-strong)] px-2 py-0.5 rounded-md bg-[var(--cpai-primary-soft)]">
+                  {isFa
+                    ? `${stepUnitFa} ${formatStepNumber(boundary.stepNumber, 'fa')} از ${formatStepNumber(boundary.totalSteps, 'fa')}`
+                    : `Step ${boundary.stepNumber} of ${boundary.totalSteps}`}
+                </span>
+                {currentStepItem.category && (
+                  <>
+                    <span aria-hidden="true">·</span>
+                    <span className="truncate">{currentStepItem.category}</span>
+                  </>
+                )}
+              </div>
+              <h3 className="text-sm sm:text-[17px] font-bold text-[var(--cpai-text)] leading-snug truncate">
+                {currentStepItem.title}
+              </h3>
+            </div>
+            {currentStepItem.subtitle && (
+              <p className="hidden xl:block text-xs text-[var(--cpai-muted)] max-w-md truncate">
+                {currentStepItem.subtitle}
+              </p>
+            )}
+          </div>
+        )
+      : null;
 
   return (
     <section
       data-focused-reader-root="true"
       data-testid="cpai-focused-reader"
-      className="cpai-focused-reader rounded-2xl bg-[var(--cpai-bg)] border border-[var(--cpai-border)] p-3 sm:p-4 lg:p-5 flex flex-col gap-3.5 lg:gap-4"
+      className="cpai-focused-reader rounded-2xl bg-[var(--cpai-bg)] border border-[var(--cpai-border)] p-2.5 sm:p-3.5 lg:p-4 flex flex-col gap-3"
     >
-      {/* Pinned Module Top Strip: Full header pinned on desktop; compact controls bar sticks flush on mobile */}
+      {/* Pinned Module Top Strip: Remains visible at top across all modes */}
       <header
         data-testid="focused-module-header"
         data-spotlight-ignore="true"
-        className="contents lg:flex lg:flex-row lg:items-center lg:justify-between lg:gap-3 lg:shrink-0 lg:pb-3.5 lg:border-b lg:border-[var(--cpai-border)]"
+        className="flex flex-col md:flex-row md:items-center md:justify-between gap-2.5 md:gap-3 shrink-0 pb-2.5 md:pb-3 border-b border-[var(--cpai-border)]"
       >
         <div className="min-w-0 space-y-1">
           <div className="flex items-center gap-2 text-xs text-[var(--cpai-muted)] flex-wrap">
@@ -350,13 +418,13 @@ export const FocusedLessonLayout: React.FC<FocusedLessonLayoutProps> = ({
                 : `${steps.length} ${stepUnitEn}`}
             </span>
             {moduleSubtitle && (
-              <>
-                <span aria-hidden="true" className="hidden sm:inline">·</span>
-                <span className="basis-full sm:basis-auto">{moduleSubtitle}</span>
-              </>
+              <span data-testid="focused-module-subtitle" className="hidden sm:inline-flex items-center gap-2 min-w-0">
+                <span aria-hidden="true">·</span>
+                <span className="truncate max-w-[540px]">{moduleSubtitle}</span>
+              </span>
             )}
           </div>
-          <h2 className="text-lg sm:text-xl font-bold text-[var(--cpai-text)] leading-snug">
+          <h2 className="text-base sm:text-lg font-bold text-[var(--cpai-text)] leading-snug truncate">
             {moduleTitle}
           </h2>
         </div>
@@ -364,8 +432,16 @@ export const FocusedLessonLayout: React.FC<FocusedLessonLayoutProps> = ({
         {hasHeaderControls && (
           <div
             data-testid="focused-module-controls"
-            className="sticky top-0 z-20 lg:static -mx-3 px-3 py-2 sm:-mx-4 sm:px-4 lg:mx-0 lg:px-0 lg:py-0 bg-[var(--cpai-bg)] lg:bg-transparent border-y border-[var(--cpai-border)] lg:border-0 flex items-center gap-2 flex-wrap shrink-0"
+            className="sticky top-0 z-20 lg:static -mx-2.5 px-2.5 py-2 sm:-mx-3.5 sm:px-3.5 lg:mx-0 lg:px-0 lg:py-0 bg-[var(--cpai-bg)] lg:bg-transparent border-y border-[var(--cpai-border)] lg:border-0 flex items-center justify-between lg:justify-end gap-2 flex-wrap shrink-0"
           >
+            {/* Logo-only Tool Launcher for Every Module Header */}
+            <ModuleToolLogosStrip
+              lang={lang}
+              moduleKey={moduleCode}
+              moduleTitle={moduleTitle}
+              compact
+            />
+
             {headerAction}
 
             {/* Segmented Mode Switcher (Lesson | Comparison | Lab & Sandbox) */}
@@ -385,7 +461,7 @@ export const FocusedLessonLayout: React.FC<FocusedLessonLayoutProps> = ({
                       aria-selected={selected}
                       data-testid={`focused-view-tab-${view.id}`}
                       onClick={() => onSelectView(view.id)}
-                      className={`min-h-[40px] px-2 sm:px-3.5 py-1.5 rounded-lg text-[11.5px] sm:text-[13px] leading-snug text-center transition-colors sm:whitespace-nowrap ${
+                      className={`min-h-[36px] px-2 sm:px-3 py-1 rounded-lg text-[11.5px] sm:text-[12.5px] leading-snug text-center transition-colors sm:whitespace-nowrap ${
                         selected
                           ? 'bg-[var(--cpai-surface)] text-[var(--cpai-primary-strong)] font-semibold shadow-2xs border border-[var(--cpai-border)]'
                           : 'text-[var(--cpai-muted)] hover:text-[var(--cpai-text)] font-normal border border-transparent'
@@ -398,6 +474,25 @@ export const FocusedLessonLayout: React.FC<FocusedLessonLayoutProps> = ({
               </div>
             )}
 
+            {/* Desktop Expand Step Sidebar Trigger (shown only when collapsed) */}
+            {isStepListVisible && steps.length > 0 && isDesktopSidebarCollapsed && (
+              <button
+                type="button"
+                onClick={() => setIsDesktopSidebarCollapsed(false)}
+                aria-expanded={false}
+                data-testid="desktop-step-sidebar-expand-btn"
+                title={isFa ? 'باز کردن فهرست گام‌های درس' : 'Expand lesson steps sidebar'}
+                className="hidden lg:inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-xs font-semibold text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary-strong)] transition-colors whitespace-nowrap cursor-pointer"
+              >
+                <PanelRightOpen aria-hidden="true" className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
+                <span>
+                  {isFa
+                    ? `فهرست ${stepUnitFa === 'گام' ? 'گام‌ها' : `${stepUnitFa}‌ها`} (${formatStepNumber(boundary.stepNumber, 'fa')} از ${formatStepNumber(steps.length, 'fa')})`
+                    : `${sidebarTitleEn} (${boundary.stepNumber}/${steps.length})`}
+                </span>
+              </button>
+            )}
+
             {/* Mobile / Tablet Step Drawer Trigger (< lg) */}
             {isStepListVisible && steps.length > 0 && (
               <button
@@ -407,7 +502,7 @@ export const FocusedLessonLayout: React.FC<FocusedLessonLayoutProps> = ({
                 aria-expanded={isMobileDrawerOpen}
                 aria-controls="cpai-mobile-step-drawer"
                 data-testid="mobile-step-drawer-trigger"
-                className="lg:hidden inline-flex items-center gap-2 min-h-[40px] px-3 py-1.5 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-xs sm:text-sm font-medium text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] transition-colors whitespace-nowrap"
+                className="lg:hidden inline-flex items-center gap-2 min-h-[36px] px-3 py-1 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-xs font-medium text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] transition-colors whitespace-nowrap"
               >
                 <List aria-hidden="true" className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
                 <span>
@@ -421,29 +516,56 @@ export const FocusedLessonLayout: React.FC<FocusedLessonLayoutProps> = ({
         )}
       </header>
 
-      {/* Main Content Layout: Pinned Right Sidebar on Desktop + Independently Scrollable Reading Pane */}
+      {/* Main Content Layout: Pinned Right Sidebar on Desktop + Pinned Card Frame with Inner Scrollbar */}
       <div
         data-testid="focused-reader-body"
-        className="flex flex-col lg:flex-row items-start gap-5 flex-1 min-h-0"
+        className="flex flex-col lg:flex-row items-stretch gap-3.5 lg:gap-4 flex-1 min-h-0 overflow-hidden"
       >
-        {isStepListVisible && (
+        {isStepListVisible && !isDesktopSidebarCollapsed && (
           <aside
             aria-label={isFa ? 'فهرست گام‌های ماژول' : 'Module steps'}
             data-testid="desktop-step-sidebar"
-            className="hidden lg:flex lg:flex-col w-[308px] xl:w-[330px] shrink-0 rounded-xl bg-[var(--cpai-surface)] border border-[var(--cpai-border)] p-4 sticky top-2 max-h-[calc(100vh-240px)] overflow-hidden"
+            className="hidden lg:flex lg:flex-col w-[280px] xl:w-[308px] shrink-0 rounded-xl bg-[var(--cpai-surface)] border border-[var(--cpai-border)] p-3.5 overflow-hidden"
           >
             {renderStepListItems(false)}
           </aside>
         )}
 
-        <div
-          ref={contentScrollRef}
-          data-testid="focused-content-scroll"
-          className="flex-1 min-w-0 w-full scroll-smooth lg:pe-1 lg:pb-1"
-        >
-          <div className="w-full max-w-[904px] mx-auto rounded-xl bg-[var(--cpai-surface)] border border-[var(--cpai-border)] p-4 sm:p-6 lg:p-7">
-            {children}
+        <div className="flex-1 min-w-0 h-full min-h-0 flex flex-col rounded-xl bg-[var(--cpai-surface)] border border-[var(--cpai-border)] overflow-hidden shadow-2xs">
+          {resolvedPinnedStepHeader && (
+            <div
+              data-testid="focused-pinned-step-header"
+              data-spotlight-ignore="true"
+              className="shrink-0 px-4 sm:px-6 py-2.5 border-b border-[var(--cpai-border)] bg-[var(--cpai-surface)] z-10"
+            >
+              {resolvedPinnedStepHeader}
+            </div>
+          )}
+
+          <div
+            ref={contentScrollRef}
+            data-testid="focused-content-scroll"
+            className="flex-1 min-h-0 w-full overflow-y-auto overscroll-contain scroll-smooth p-4 sm:p-6"
+          >
+            <div
+              data-testid="focused-content-zoom-inner"
+              className={`w-full mx-auto cpai-module-zoom-target ${
+                isDesktopSidebarCollapsed ? 'max-w-[1160px]' : 'max-w-[960px]'
+              }`}
+            >
+              {children}
+            </div>
           </div>
+
+          {pinnedCardFooter && (
+            <div
+              data-testid="focused-pinned-card-footer"
+              data-spotlight-ignore="true"
+              className="shrink-0 px-4 sm:px-6 py-2.5 border-t border-[var(--cpai-border)] bg-[var(--cpai-surface)] z-10"
+            >
+              {pinnedCardFooter}
+            </div>
+          )}
         </div>
       </div>
 

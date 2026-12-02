@@ -105,31 +105,7 @@ export const HrArtifactsCanvasWorkshop: React.FC<HrArtifactsCanvasWorkshopProps>
       >
         {activeView === 'apps' ? (
           <article className="space-y-6">
-            {/* Step Header */}
-            <header className="pb-4 border-b border-[var(--cpai-border)] space-y-2">
-              <div className="flex items-center gap-2 text-xs text-[var(--cpai-muted)] flex-wrap tabular-nums">
-                <span className="font-semibold text-[var(--cpai-primary-strong)]">
-                  {isFa
-                    ? `تمرین ${formatStepNumber(boundary.stepNumber, 'fa')} از ${formatStepNumber(boundary.totalSteps, 'fa')}`
-                    : `Exercise ${boundary.stepNumber} of ${boundary.totalSteps}`}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>{isFa ? activeEx.badgeFa : activeEx.badgeEn}</span>
-                {activeEx.targetTools.map((tool, tIdx) => (
-                  <React.Fragment key={tIdx}>
-                    <span aria-hidden="true">·</span>
-                    <span dir="ltr" className="font-mono text-[var(--cpai-text)]">
-                      {tool}
-                    </span>
-                  </React.Fragment>
-                ))}
-              </div>
-              <h3 className="text-lg sm:text-[22px] font-bold text-[var(--cpai-text)] leading-snug">
-                {isFa ? activeEx.titleFa : activeEx.titleEn}
-              </h3>
-            </header>
-
-            {/* Objective */}
+            {/* Objective (Exercise header permanently pinned above in FocusedLessonLayout) */}
             <div className="rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] p-4 sm:p-5 text-[15px] sm:text-[16px] leading-[1.8] text-[var(--cpai-text)]">
               <strong className="font-semibold text-[var(--cpai-primary-strong)]">
                 {isFa ? 'هدف تمرین: ' : 'Exercise Objective: '}

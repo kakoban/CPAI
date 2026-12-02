@@ -1,12 +1,27 @@
+import {
+  dispatchOpenModuleTool,
+  findToolByUrl
+} from '../data/moduleToolsRegistry';
+
 /**
- * Opens an external AI workspace (ChatGPT, Claude, Gemini, NotebookLM) in a docked
- * side companion window on the right side of the screen.
+ * Routes external AI / workspace tools into the in-platform side/overlay Tool Dock
+ * first so native Presentation Fullscreen is preserved cleanly.
+ * Pass `forcePopout: true` only when the user explicitly requests an external popup window.
  */
 export function openAiCompanionWindow(
   url: string,
-  targetName: string = 'ai_companion'
+  targetName: string = 'ai_companion',
+  forcePopout: boolean = false
 ): Window | null {
   if (typeof window === 'undefined') return null;
+
+  if (!forcePopout) {
+    const matchedTool = findToolByUrl(url);
+    if (matchedTool) {
+      dispatchOpenModuleTool(matchedTool);
+      return null;
+    }
+  }
 
   const availW = window.screen.availWidth || window.innerWidth || 1366;
   const availH = window.screen.availHeight || window.innerHeight || 768;

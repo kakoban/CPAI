@@ -2026,10 +2026,16 @@ app.post(['/api/admin/sessions/unlock-all', '/admin/sessions/unlock-all'], async
 // Weekday Cohort Classification & Curriculum Progress Endpoints
 // -------------------------------------------------------------
 const CANONICAL_ORBIT_MODULE_IDS = [
-  's1_demo',
-  's1_drive',
-  's1_markdown',
-  's1_github',
+  's1_ws_intro',
+  's1_office_evm',
+  's1_drive_archive',
+  's1_sheets_forms',
+  's1_calendar_docs',
+  's1_apps_script',
+  's2_markdown_mermaid',
+  's2_git_dcc',
+  's2_static_deploy',
+  's2_github_ops',
   'prompt_definition',
   'prompting',
   'tools',
@@ -3201,6 +3207,94 @@ app.post(['/api/admin/community-links', '/admin/community-links'], async (req, r
     return res.json({
       success: true,
       config: sanitized,
+      warning: 'Saved locally (DB fallback)'
+    });
+  }
+});
+
+const ORBIT_SESSION_ORDER_KEY = 'orbit_session_order_v1';
+const CANONICAL_ORBIT_SESSION_ORDER = ['s1', 's_dcc', 's2', 's_nlm', 's3', 's4', 's_db', 's5'] as const;
+let memoryOrbitSessionOrder: string[] | null = null;
+
+function sanitizeServerOrbitSessionOrder(raw: unknown): string[] {
+  const allowed = new Set<string>(CANONICAL_ORBIT_SESSION_ORDER);
+  const seen = new Set<string>();
+  const cleaned: string[] = [];
+
+  if (Array.isArray(raw)) {
+    for (const item of raw) {
+      if (typeof item !== 'string' || !allowed.has(item) || seen.has(item)) continue;
+      seen.add(item);
+      cleaned.push(item);
+    }
+  }
+  for (const id of CANONICAL_ORBIT_SESSION_ORDER) {
+    if (!seen.has(id)) {
+      seen.add(id);
+      cleaned.push(id);
+    }
+  }
+  return cleaned;
+}
+
+app.get(['/api/orbit-order', '/orbit-order'], async (_req, res) => {
+  await ensurePlatformSettingsTable().catch(() => {});
+  try {
+    const result = await pool.query(
+      'SELECT setting_value, updated_at FROM platform_settings WHERE setting_key = $1 LIMIT 1;',
+      [ORBIT_SESSION_ORDER_KEY]
+    );
+    if (result.rows.length > 0) {
+      const val = result.rows[0].setting_value || {};
+      const order = sanitizeServerOrbitSessionOrder(val.order ?? val);
+      memoryOrbitSessionOrder = order;
+      return res.json({
+        order,
+        updatedAt: result.rows[0].updated_at || val.updatedAt || null
+      });
+    }
+    return res.json({
+      order: memoryOrbitSessionOrder || [...CANONICAL_ORBIT_SESSION_ORDER],
+      updatedAt: null
+    });
+  } catch {
+    return res.json({
+      order: memoryOrbitSessionOrder || [...CANONICAL_ORBIT_SESSION_ORDER],
+      updatedAt: null
+    });
+  }
+});
+
+app.post(['/api/admin/orbit-order', '/admin/orbit-order'], async (req, res) => {
+  await ensurePlatformSettingsTable().catch(() => {});
+  if (!verifyAdmin(req)) {
+    return res.status(403).json({ error: 'دسترسی غیرمجاز. تنها ادمین می‌تواند ترتیب بخش‌های مدار را تغییر دهد.' });
+  }
+
+  const order = sanitizeServerOrbitSessionOrder(req.body?.order ?? req.body);
+  memoryOrbitSessionOrder = order;
+  const payload = { order, updatedAt: new Date().toISOString() };
+
+  try {
+    await pool.query(
+      `INSERT INTO platform_settings (setting_key, setting_value, updated_at)
+       VALUES ($1, $2::jsonb, NOW())
+       ON CONFLICT (setting_key) DO UPDATE
+       SET setting_value = EXCLUDED.setting_value,
+           updated_at = NOW();`,
+      [ORBIT_SESSION_ORDER_KEY, JSON.stringify(payload)]
+    );
+    return res.json({
+      success: true,
+      order,
+      updatedAt: payload.updatedAt
+    });
+  } catch (err: any) {
+    console.warn('Error saving orbit session order to DB (using memory fallback):', err?.message || err);
+    return res.json({
+      success: true,
+      order,
+      updatedAt: payload.updatedAt,
       warning: 'Saved locally (DB fallback)'
     });
   }

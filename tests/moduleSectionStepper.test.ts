@@ -60,23 +60,23 @@ test('computeIntraModulePrevAction never exits module boundary', () => {
 
 test('resolveNextOrbitTargetAfterModule rotates circular orbit to the next session when module finishes', () => {
   const sessions = [
-    { id: 's1', modules: [{ id: 's1_demo' }, { id: 's1_markdown' }] },
+    { id: 's1', modules: [{ id: 's1_ws_intro' }, { id: 's1_drive_archive' }] },
     { id: 's2', modules: [{ id: 'hr_workshop' }, { id: 'notebooklm' }] }
   ];
 
-  assert.deepEqual(resolveNextOrbitTargetAfterModule(sessions, 's1_demo'), {
+  assert.deepEqual(resolveNextOrbitTargetAfterModule(sessions, 's1_ws_intro'), {
     nextSessionId: 's1',
-    nextModuleId: 's1_markdown',
+    nextModuleId: 's1_drive_archive',
     isCourseEnd: false
   });
-  assert.deepEqual(resolveNextOrbitTargetAfterModule(sessions, 's1_markdown'), {
+  assert.deepEqual(resolveNextOrbitTargetAfterModule(sessions, 's1_drive_archive'), {
     nextSessionId: 's2',
     nextModuleId: 'hr_workshop',
     isCourseEnd: false
   });
   assert.deepEqual(resolveNextOrbitTargetAfterModule(sessions, 'notebooklm'), {
     nextSessionId: 's1',
-    nextModuleId: 's1_demo',
+    nextModuleId: 's1_ws_intro',
     isCourseEnd: true
   });
 });

@@ -1,8 +1,15 @@
 import React from 'react';
 import { Play } from 'lucide-react';
 import { Language } from '../../types/cpmai';
+import {
+  DisciplineId,
+  EngineeringRoleId,
+  IndustryTrackId
+} from '../../types/industryTrack';
+import { getWorkspaceAdaptation } from '../../utils/workspaceContextAdaptation';
 import { FocusedModuleDeck, FocusedModuleDeckStep } from '../learning/FocusedModuleDeck';
 import { CopyableCodeBox, CopyableCodeChip } from '../learning/RichTextAndCode';
+import { ActiveContextBanner } from '../session1/ActiveContextBanner';
 
 interface Session5OrchestrationModuleProps {
   lang: Language;
@@ -11,6 +18,10 @@ interface Session5OrchestrationModuleProps {
   copyToClipboard: (text: string, id: string) => void;
   copiedId: string | null;
   onLoadToSandbox: (promptText: string) => void;
+  industryTrack?: IndustryTrackId;
+  disciplineId?: DisciplineId;
+  roleId?: EngineeringRoleId;
+  onOpenDisciplineModal?: () => void;
 }
 
 export const Session5OrchestrationModule: React.FC<Session5OrchestrationModuleProps> = ({
@@ -19,9 +30,15 @@ export const Session5OrchestrationModule: React.FC<Session5OrchestrationModulePr
   orchestrationPrompt,
   copyToClipboard,
   copiedId,
-  onLoadToSandbox
+  onLoadToSandbox,
+  industryTrack = 'CIVIL_INFRA',
+  disciplineId,
+  roleId = 'technical_engineer',
+  onOpenDisciplineModal
 }) => {
   const isFa = lang === 'fa';
+  const ctx = getWorkspaceAdaptation(industryTrack, disciplineId, roleId);
+  const effectivePrompt = ctx.masterOrchestrationPrompt || orchestrationPrompt;
   const isCopied = copiedId === 's5_orchestration_prompt';
 
   const steps: FocusedModuleDeckStep[] = [
@@ -30,16 +47,20 @@ export const Session5OrchestrationModule: React.FC<Session5OrchestrationModulePr
       title: isFa ? 'ورودی خام: Google Drive یا پوشه هارد' : 'Raw Input: Google Drive / Local Folder',
       category: isFa ? 'مرحله ۱ زنجیره' : 'Pipeline Stage 1',
       subtitle: isFa
-        ? 'آماده‌سازی پرونده‌های پروژه در مخزن فایل استاندارد'
+        ? `آماده‌سازی پرونده‌های ${ctx.disciplineShortFa} در ${ctx.profile.rootFolderName}`
         : 'Preparing project status files in a structured folder or Drive',
       content: (
         <div className="space-y-4 text-[16px] sm:text-[17px] leading-[1.85] text-[var(--cpai-text)]">
+          <ActiveContextBanner lang={lang} ctx={ctx} onOpenDisciplineModal={onOpenDisciplineModal} />
           <p>
             {isFa ? (
               <>
-                در شروع زنجیره ارکستراسیون پایان دوره، فایل وضعیت کارگاه (
-                <strong className="font-semibold text-[var(--cpai-primary-strong)]">{trackLabelFa}</strong>)
-                در پوشه محلی پروژه یا فضای Google Drive قرار می‌گیرد.
+                در شروع زنجیره ارکستراسیون پایان دوره، فایل‌های «
+                <strong className="font-semibold text-[var(--cpai-primary-strong)]">
+                  {ctx.profile.orgUnitFa || trackLabelFa}
+                </strong>
+                » (از جمله <CopyableCodeChip value={ctx.cleanCsvFileName} /> و گزارش‌های {ctx.profile.sourceANameFa}) در پوشه{' '}
+                <CopyableCodeChip value={ctx.profile.rootFolderName} /> یا Google Drive قرار می‌گیرند.
               </>
             ) : (
               'At the start of the end-to-end capstone workflow, raw project files live in your local project folder or Google Drive.'
@@ -161,20 +182,24 @@ export const Session5OrchestrationModule: React.FC<Session5OrchestrationModulePr
           </p>
 
           <CopyableCodeBox
-            code={orchestrationPrompt}
-            title={isFa ? 'پرامپت جامع ارکستراسیون پایان دوره' : 'Capstone Master Orchestration Prompt'}
+            code={effectivePrompt}
+            title={
+              isFa
+                ? `پرامپت جامع ارکستراسیون (${ctx.disciplineShortFa} · ${ctx.roleShortFa})`
+                : 'Capstone Master Orchestration Prompt'
+            }
             badge="PROMPT"
             variant="prompt"
             dir="rtl"
             lang={lang}
             copied={isCopied}
-            onCopy={() => copyToClipboard(orchestrationPrompt, 's5_orchestration_prompt')}
+            onCopy={() => copyToClipboard(effectivePrompt, 's5_orchestration_prompt')}
             copyLabel={isFa ? 'کپی پرامپت جامع ارکستراسیون' : 'Copy Master Prompt'}
             copiedLabel={isFa ? 'پرامپت ارکستراسیون کپی شد!' : 'Copied!'}
             extraActions={
               <button
                 type="button"
-                onClick={() => onLoadToSandbox(orchestrationPrompt)}
+                onClick={() => onLoadToSandbox(effectivePrompt)}
                 className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-xs font-medium text-[var(--cpai-primary-strong)] hover:border-[var(--cpai-primary)] transition-colors cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
@@ -182,6 +207,27 @@ export const Session5OrchestrationModule: React.FC<Session5OrchestrationModulePr
               </button>
             }
           />
+
+          {isFa && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs sm:text-sm pt-1">
+              <div className="p-4 rounded-[var(--cpai-radius)] bg-emerald-500/10 border border-emerald-500/30 space-y-1.5">
+                <div className="font-bold text-emerald-800 dark:text-emerald-300">
+                  نمونه واقعی ROI سازمانی: صرفه‌جویی ۵۰ ساعت در هفته بدون یک خط کدنویسی
+                </div>
+                <p className="text-[var(--cpai-text)] leading-relaxed">
+                  یک ایجنت ممیزی در تسک‌بورد (مثلاً وقتی تسک یا User Story از To-Do وارد حالت بررسی می‌شود) با چک‌لیست چک می‌کند که آیا نیاز کوچک و شفاف است و آیا به کارشناس اجرایی دیکته بی‌مورد نشده؟ اگر ۱۰ تیم هفته‌ای ۱۰ تسک بزنند، ۱۰۰ بررسی ۳۰ دقیقه‌ای معادل <strong>۵۰ ساعت کار تخصصی در هفته</strong> آزاد می‌شود!
+                </p>
+              </div>
+              <div className="p-4 rounded-[var(--cpai-radius)] bg-amber-500/10 border border-amber-500/30 space-y-1.5">
+                <div className="font-bold text-amber-800 dark:text-amber-300">
+                  واقعیت استقرار در سازمان: صبر برای پذیرش ابزار جدید توسط تیم
+                </div>
+                <p className="text-[var(--cpai-text)] leading-relaxed">
+                  انتظار نداشته باشید همه همکاران از فردا ابزارهای جدید را بپذیرند! در تجربه‌های واقعی مدیریتی، حتی ابزارهای ساده‌ای مثل تایپ صوتی (Whisper) که سرعت دستورنویسی را چند برابر می‌کنند، گاهی ۴ ماه زمان می‌برد تا اولین همکار حاضر به امتحان کردنشان شود. از یک پروژه پایلوت کوچک با خروجی قابل‌لمس شروع کنید.
+                </p>
+              </div>
+            </div>
+          )}
         </div>
       ),
       takeaway: isFa
@@ -194,7 +240,7 @@ export const Session5OrchestrationModule: React.FC<Session5OrchestrationModulePr
     <FocusedModuleDeck
       lang={lang}
       testId="session5-orchestration-module"
-      moduleCode={isFa ? 'ماژول ۵-۱' : 'Module 5-1'}
+      moduleCode={isFa ? 'ماژول ۶-۱' : 'Module 6-1'}
       moduleTitle={
         isFa
           ? 'پروژه جامع پایان دوره (End-to-End Engineering Workflow)'
@@ -233,15 +279,25 @@ export const Session5VibeCodingModule: React.FC<Session5VibeCodingModuleProps> =
             «تا امروز در محیط چت (Claude و Gemini) تک‌فایل‌ها و مینی‌اپلیکیشن‌ها را ساختید، با Skills به آن‌ها روش کار دادید و با MCP به فایل‌ها و گیت‌هاب وصل شدید. در دوره{' '}
             <strong className="font-bold text-[var(--cpai-primary-strong)]">Vibe Coding</strong>، ما همین مغز هوش مصنوعی، همین MCPها، همین Skills و همین GitHub را به داخل یک محیط توسعه حرفه‌ای (IDE) می‌بریم تا به‌جای یک صفحه داشبورد، یک نرم‌افزار کامل تحت وب یا دسکتاپ چندصفحه‌ای با دیتابیس واقعی بسازیم؛ بدون اینکه خودتان درگیر سینتکس کدنویسی شوید.»
           </blockquote>
+          {isFa && (
+            <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5 text-sm">
+              <div className="font-bold text-[#1f5163] dark:text-[#6fb3c6]">
+                استعاره کلیدی: «کارآموز در اتاق جداگانه» در برابر «کارآموز پشت میز شما»
+              </div>
+              <p className="text-[var(--cpai-muted)] leading-relaxed">
+                کار با پنجره چت معمولی مثل کارآموزی است که در اتاق دیگری نشسته و شما هر بار برگه کاغذی از زیر در برایش می‌فرستید تا خلاصه کند و برگرداند. اما ابزارهایی مثل Claude Code یا محیط Vibe Coding مثل همان کارآموز باهوش کنار میز خودتان هستند که مستقیم فایل‌ها را باز می‌کنند، کد را تست می‌گیرند، ۵ تسک ارزیابی موازی اجرا می‌کنند و نتیجه نهایی را تحویل می‌دهند!
+              </p>
+            </div>
+          )}
         </div>
       ),
       takeaway: isFa
-        ? 'تمام مفاهیمی که در این ۵ جلسه آموختید (Markdown، Skills، Artifacts، MCP و دیتابیس) دقیقاً زیرساخت اصلی ورود به Vibe Coding هستند.'
-        : 'Everything learned across these 5 sessions directly powers full-stack Vibe Coding workflows.'
+        ? 'تمام مفاهیمی که در این ۶ جلسه آموختید (Workspace، GitHub DCC، Skills، Artifacts، MCP و دیتابیس) دقیقاً زیرساخت اصلی ورود به Vibe Coding هستند.'
+        : 'Everything learned across these 6 sessions directly powers full-stack Vibe Coding workflows.'
     },
     {
       id: 's5-4-legacy-github-mcp',
-      title: isFa ? 'میراث جلسه ۱ و ۴: GitHub + MCP' : 'Legacy of Sessions 1 & 4: GitHub + MCP',
+      title: isFa ? 'میراث جلسه ۲ و ۵: GitHub DCC + MCP' : 'Legacy of Sessions 2 & 5: GitHub + MCP',
       category: isFa ? 'معماری مخزن و اتصال' : 'Repo & Integration',
       subtitle: isFa
         ? 'مخزن کد واقعی با Commit و Branch مستقیم توسط ایجنت'
@@ -261,7 +317,7 @@ export const Session5VibeCodingModule: React.FC<Session5VibeCodingModuleProps> =
     },
     {
       id: 's5-4-legacy-artifacts',
-      title: isFa ? 'میراث جلسه ۲: Artifacts → Components' : 'Legacy of Session 2: Artifacts → Components',
+      title: isFa ? 'میراث جلسه ۳: Artifacts → Components' : 'Legacy of Session 3: Artifacts → Components',
       category: isFa ? 'معماری رابط کاربری' : 'UI Component Architecture',
       subtitle: isFa
         ? 'تبدیل تک‌صفحه‌های React ساخته‌شده در Artifacts به کامپوننت‌های ماژولار'
@@ -281,7 +337,7 @@ export const Session5VibeCodingModule: React.FC<Session5VibeCodingModuleProps> =
     },
     {
       id: 's5-4-legacy-skills',
-      title: isFa ? 'میراث جلسه ۳: SKILL.md → CLAUDE.md' : 'Legacy of Session 3: SKILL.md → CLAUDE.md',
+      title: isFa ? 'میراث جلسه ۴: SKILL.md → CLAUDE.md' : 'Legacy of Session 4: SKILL.md → CLAUDE.md',
       category: isFa ? 'استانداردسازی ایجنت' : 'Agent Governance',
       subtitle: isFa
         ? 'انتقال مهارت‌های استاندارد به پوشه .claude/skills پروژه'
@@ -311,7 +367,7 @@ export const Session5VibeCodingModule: React.FC<Session5VibeCodingModuleProps> =
     <FocusedModuleDeck
       lang={lang}
       testId="session5-vibecoding-module"
-      moduleCode={isFa ? 'ماژول ۵-۳' : 'Module 5-3'}
+      moduleCode={isFa ? 'ماژول ۶-۳' : 'Module 6-3'}
       moduleTitle={
         isFa
           ? 'پل ورود به Vibe Coding؛ فردا قرار است چه کار کنیم؟'

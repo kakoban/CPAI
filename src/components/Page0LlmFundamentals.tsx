@@ -44,6 +44,10 @@ import {
   VolumeX,
   ChevronUp,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  ArrowUpDown,
+  GripVertical,
   LayoutGrid,
   GitBranch,
   FolderTree,
@@ -56,6 +60,8 @@ import {
   Compass,
   List as ListIcon,
   Maximize2,
+  ZoomIn,
+  ZoomOut,
   PanelRightClose,
   PanelRightOpen,
   ClipboardCheck,
@@ -67,11 +73,17 @@ import { createPortal } from 'react-dom';
 import { SectionSpotlightZoom } from './common/SectionSpotlightZoom';
 import { getDatasetsForTrack } from '../data/engineering_sample_datasets';
 import {
+  DEFAULT_ORBIT_SESSION_ORDER,
   computeOrbitNodePosition,
   computeOrbitStepDeg,
   getTopOrbitIndex,
-  normalizeOrbitDeg
+  moveOrbitSessionInOrder,
+  normalizeOrbitDeg,
+  sanitizeOrbitSessionOrder,
+  sortSessionsByOrbitOrder,
+  stepOrbitSessionInOrder
 } from '../utils/orbitLayout';
+import { lmsApi } from '../services/lmsApi';
 import { getContractsForTrack } from '../data/engineering_sample_contracts';
 import { Page0EngineeringMasterclass } from './Page0EngineeringMasterclass';
 import { NotebookLmWorkshop } from './NotebookLmWorkshop';
@@ -82,12 +94,24 @@ import { SecurityGuardrailsModule } from './safety/SecurityGuardrailsModule';
 import { ObsidianBrainSkillsWorkshop } from './obsidian/ObsidianBrainSkillsWorkshop';
 import { DatabaseCrudWorkshop } from './DatabaseCrudWorkshop';
 import { Session5OrchestrationModule, Session5VibeCodingModule } from './session5/Session5Capstones';
+import { Session1MicrosoftOfficeModule } from './session1/Session1MicrosoftOfficeModule';
 import {
-  Session1DemoModule,
-  Session1DriveModule,
-  Session1GithubModule,
-  Session1MarkdownModule
-} from './session1/Session1Modules';
+  Session1WsIntroModule,
+  Session1DriveArchiveModule,
+  Session1SheetsFormsModule,
+  Session1CalendarDocsModule,
+  Session1AppsScriptModule
+} from './session1/Session1GoogleWorkspaceModules';
+import {
+  getWorkspaceAdaptation,
+  resolveEffectiveDisciplineForTrack
+} from '../utils/workspaceContextAdaptation';
+import {
+  Session2MarkdownMermaidModule,
+  Session2GitDccModule,
+  Session2StaticDeployModule,
+  Session2GithubOpsModule
+} from './session2/Session2GithubDccModules';
 import { ContractsAndGemsModule } from './session3/ContractsAndGemsModule';
 import {
   Session2PromptDefinitionModule,
@@ -156,11 +180,14 @@ interface Page0Props {
   roleId?: EngineeringRoleId;
   isAdmin?: boolean;
   isPresentationMode?: boolean;
+  presentationZoom?: number;
+  onStepPresentationZoom?: (delta: number) => void;
   currentUser?: UserProfile | null;
   onOpenAuth?: () => void;
   onOpenAiTutor?: () => void;
   aiQuota?: AiQuotaState | null;
   onModuleViewportLockChange?: (locked: boolean) => void;
+  onOrbitEntryVisibleChange?: (visible: boolean) => void;
   activeCohort?: CohortScheduleRecord | null;
   onOpenDashboard?: () => void;
   onOpenDisciplineModal?: () => void;
@@ -422,7 +449,7 @@ const renderOtherLlmLogo = (id: OtherLlmPlatform['id']) => {
   }
 };
 
-type OrbitSessionId = 's1' | 's2' | 's_nlm' | 's3' | 's4' | 's_db' | 's5';
+type OrbitSessionId = 's1' | 's_dcc' | 's2' | 's_nlm' | 's3' | 's4' | 's_db' | 's5';
 
 interface OrbitSessionNode {
   id: OrbitSessionId;
@@ -448,11 +475,17 @@ interface OrbitRoadmapHubProps {
   onRestoreWidget?: () => void;
   cohortHighlights?: OrbitCohortHighlights | null;
   onOpenModule?: (moduleId: string) => void;
+  isReorderMode?: boolean;
+  onToggleReorderMode?: () => void;
+  reorderSaveStatus?: 'idle' | 'saving' | 'saved' | 'error';
+  onMoveSessionOrder?: (sourceId: OrbitSessionId, targetIndex: number) => void;
+  onStepSessionOrder?: (sourceId: OrbitSessionId, delta: -1 | 1) => void;
+  onResetSessionOrder?: () => void;
 }
 
-const ORBIT_W = 840;
-const ORBIT_H = 690;
-const ORBIT_R = 260;
+const ORBIT_W = 960;
+const ORBIT_H = 740;
+const ORBIT_R = 288;
 const ORBIT_RING_R = 94;
 const ORBIT_RING_C = 2 * Math.PI * ORBIT_RING_R;
 
@@ -475,19 +508,27 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
   widgetHidden,
   onRestoreWidget,
   cohortHighlights,
-  onOpenModule
+  onOpenModule,
+  isReorderMode = false,
+  onToggleReorderMode,
+  reorderSaveStatus = 'idle',
+  onMoveSessionOrder,
+  onStepSessionOrder,
+  onResetSessionOrder
 }) => {
   const count = sessions.length;
   const stepDeg = computeOrbitStepDeg(count);
   const baseAngles = sessions.map((_, i) => i * stepDeg);
   const stageW = ORBIT_W;
-  const stageH = compactSplit ? ORBIT_H : 650;
-  const stageR = compactSplit ? ORBIT_R : 248;
+  const stageH = compactSplit ? ORBIT_H : 735;
+  const stageR = compactSplit ? ORBIT_R : 284;
   const CX = stageW / 2;
   const CY = stageH / 2;
 
   const [rotation, setRotation] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [draggedSessionId, setDraggedSessionId] = useState<OrbitSessionId | null>(null);
+  const [dragOverSessionId, setDragOverSessionId] = useState<OrbitSessionId | null>(null);
   const [stageScale, setStageScale] = useState(1);
   const rotationRef = useRef(0);
   const rafRef = useRef<number | null>(null);
@@ -518,14 +559,14 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
       if (availW <= 0) return;
 
       const rect = outer.getBoundingClientRect();
-      // Measure top offset relative to initial scroll=0 viewport so the entire orbit + controls fit above the fold on load
+      // Measure top offset relative to initial scroll=0 viewport so the entire orbit, controls & bottom footer fit cleanly at 100% zoom
       const initialTop = Math.max(0, rect.top + window.scrollY);
-      const reservedBelow = 76; // rotation controls (~40px) + container padding & breathing room
-      const availH = Math.max(290, window.innerHeight - initialTop - reservedBelow);
+      const reservedBelow = 112; // rotation controls (~40px) + compact footer (~40px) + padding
+  const availH = Math.max(260, window.innerHeight - initialTop - reservedBelow);
 
       const scaleByW = availW / stageW;
       const scaleByH = availH / stageH;
-      const next = Math.max(0.48, Math.min(1, scaleByW, scaleByH));
+      const next = Math.max(0.45, Math.min(1, scaleByW, scaleByH));
       setStageScale((prev) => (Math.abs(prev - next) < 0.005 ? prev : next));
     };
 
@@ -585,15 +626,16 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
 
   const indexAtTop = (rot: number) => getTopOrbitIndex(rot, count);
 
-  // Keep the active session spun to 12 o'clock (also when it changes from elsewhere, e.g. the pager).
+  // Keep the active session spun to 12 o'clock (paused during admin reorder so nudged cards visibly move slots).
   useEffect(() => {
+    if (isReorderMode) return;
     const idx = sessions.findIndex((s) => s.id === activeSessionId);
     if (idx < 0) return;
     const desired = -baseAngles[idx];
     const cur = rotationRef.current;
     animateTo(cur + normalizeOrbitDeg(desired - cur));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSessionId]);
+  }, [activeSessionId, isReorderMode, sessions]);
 
   const settleAt = (target: number) => {
     animateTo(target);
@@ -618,6 +660,7 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isAdmin && isReorderMode) return;
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     suppressClickRef.current = false;
     dragRef.current = {
@@ -720,12 +763,12 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
         >
           {lang === 'fa' ? (
             <>
-              <span style={{ unicodeBidi: 'isolate' }}>۲۰ ساعت</span>
+              <span style={{ unicodeBidi: 'isolate' }}>۲۵ ساعت</span>
               <span aria-hidden="true" className="opacity-60">·</span>
               <span style={{ unicodeBidi: 'isolate' }}>{totalModules.toLocaleString('fa-IR')} ماژول</span>
             </>
           ) : (
-            <span>20h · {totalModules} modules</span>
+            <span>25h · {totalModules} modules</span>
           )}
         </span>
         <span dir="ltr" className={`font-mono font-bold text-emerald-600 tabular-nums ${size === 'compact' ? 'text-[9px]' : 'text-[10px]'}`}>
@@ -750,7 +793,7 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
     </div>
   );
 
-  const renderCard = (sess: OrbitSessionNode) => {
+  const renderCard = (sess: OrbitSessionNode, slotIdx: number) => {
     const isSessActive = activeSessionId === sess.id;
     const isCompleted = !!completedSessions[sess.id];
     const sessionHighlight = cohortHighlights?.bySession?.[sess.id];
@@ -759,26 +802,81 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
     const isCohortPartiallyReviewed = !!sessionHighlight?.isPartiallyReviewedByAdmin;
     const isEffectiveDone = isCompleted || isCohortFullyReviewed;
     const assignedNums = sessionHighlight?.nextModules?.map((m) => m.num).join('، ') || '';
+    const canReorderCard = isAdmin && isReorderMode;
+    const isDraggedCard = draggedSessionId === sess.id;
+    const isDropTarget = dragOverSessionId === sess.id && draggedSessionId !== sess.id;
 
     return (
       <div
         role="button"
         tabIndex={0}
+        draggable={canReorderCard}
         data-testid={`orbit-node-${sess.id}`}
         data-cohort-current={isCohortCurrent ? 'true' : 'false'}
         data-cohort-reviewed={isCohortFullyReviewed ? 'true' : 'false'}
+        data-orbit-slot={slotIdx}
+        onDragStart={(e) => {
+          if (!canReorderCard) return;
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', sess.id);
+          setDraggedSessionId(sess.id);
+        }}
+        onDragOver={(e) => {
+          if (!canReorderCard) return;
+          e.preventDefault();
+          e.dataTransfer.dropEffect = 'move';
+          if (dragOverSessionId !== sess.id) {
+            setDragOverSessionId(sess.id);
+          }
+        }}
+        onDragLeave={() => {
+          if (dragOverSessionId === sess.id) {
+            setDragOverSessionId(null);
+          }
+        }}
+        onDrop={(e) => {
+          if (!canReorderCard) return;
+          e.preventDefault();
+          e.stopPropagation();
+          const sourceId = (draggedSessionId || e.dataTransfer.getData('text/plain')) as OrbitSessionId;
+          setDraggedSessionId(null);
+          setDragOverSessionId(null);
+          if (sourceId && sourceId !== sess.id) {
+            onMoveSessionOrder?.(sourceId, slotIdx);
+          }
+        }}
+        onDragEnd={() => {
+          setDraggedSessionId(null);
+          setDragOverSessionId(null);
+        }}
         onClick={() => {
           if (suppressClickRef.current) return;
+          if (canReorderCard) {
+            onSelectSession(sess.id);
+            return;
+          }
           onOpenSession(sess.id);
         }}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
+            if (canReorderCard) {
+              onSelectSession(sess.id);
+              return;
+            }
             onOpenSession(sess.id);
           }
         }}
         dir="rtl"
-        className={`rounded-2xl border text-right transition-[background,box-shadow,transform,border-color] duration-200 cursor-pointer flex flex-col select-none w-full overflow-hidden ${
+        className={`rounded-2xl border text-right transition-[background,box-shadow,transform,border-color,opacity] duration-200 flex flex-col select-none w-full overflow-hidden ${
+          canReorderCard ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'
+        } ${
+          isDraggedCard ? 'opacity-50 scale-95' : ''
+        } ${
+          isDropTarget
+            ? 'ring-4 ring-amber-400 border-amber-500 scale-[1.03] shadow-xl'
+            : ''
+        } ${
           compactSplit ? 'p-2 gap-1' : 'p-3 gap-1.5'
         } ${
           isSessActive
@@ -800,6 +898,54 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
             : 'bg-white dark:bg-[#201729] text-[#261a1d] dark:text-[#faedf3] border-[#ecdcd8] dark:border-[#382645] shadow-xs hover:shadow-md hover:border-[#e0533c]/50'
         }`}
       >
+        {canReorderCard && (
+          <div
+            onClick={(e) => e.stopPropagation()}
+            onPointerDown={(e) => e.stopPropagation()}
+            className={`flex items-center justify-between gap-1 rounded-lg px-1.5 py-0.5 text-[10px] font-black border ${
+              isSessActive
+                ? 'bg-black/25 border-white/30 text-white'
+                : 'bg-amber-50 dark:bg-amber-950/50 border-amber-300/80 dark:border-amber-700/70 text-amber-900 dark:text-amber-100'
+            }`}
+          >
+            <div className="flex items-center gap-1 min-w-0">
+              <GripVertical className="w-3.5 h-3.5 shrink-0 opacity-85" />
+              <span>
+                {lang === 'fa' ? `جایگاه ${(slotIdx + 1).toLocaleString('fa-IR')}` : `#${slotIdx + 1}`}
+              </span>
+            </div>
+            <div className="flex items-center gap-0.5 shrink-0">
+              <button
+                type="button"
+                data-testid={`orbit-move-prev-${sess.id}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onStepSessionOrder?.(sess.id, -1);
+                }}
+                title={lang === 'fa' ? 'انتقال یک پله به عقب' : 'Move backward'}
+                className={`p-0.5 rounded transition-colors cursor-pointer ${
+                  isSessActive ? 'hover:bg-white/25' : 'hover:bg-amber-200/80 dark:hover:bg-amber-800/70'
+                }`}
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                data-testid={`orbit-move-next-${sess.id}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onStepSessionOrder?.(sess.id, 1);
+                }}
+                title={lang === 'fa' ? 'انتقال یک پله به جلو' : 'Move forward'}
+                className={`p-0.5 rounded transition-colors cursor-pointer ${
+                  isSessActive ? 'hover:bg-white/25' : 'hover:bg-amber-200/80 dark:hover:bg-amber-800/70'
+                }`}
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+        )}
         {isCohortCurrent && cohortHighlights && (
           <div className="flex items-center justify-between gap-1 min-w-0">
             <span
@@ -928,12 +1074,69 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
         compactSplit ? 'p-1.5 sm:p-2' : 'p-2.5 sm:p-3'
       }`}
     >
+      {/* Admin Orbit Section Reordering Banner */}
+      {isAdmin && isReorderMode && !compactSplit && (
+        <div
+          data-testid="orbit-reorder-admin-banner"
+          className="mb-3 rounded-2xl border border-amber-300 dark:border-amber-700/80 bg-gradient-to-l from-amber-50 via-white to-orange-50/70 dark:from-amber-950/45 dark:via-[#23192b] dark:to-orange-950/35 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xs"
+        >
+          <div className="flex items-center gap-2 min-w-0 text-xs">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-500 text-white font-black text-[10.5px] shrink-0">
+              <ArrowUpDown className="w-3.5 h-3.5 shrink-0" />
+              <span>{lang === 'fa' ? 'حالت ویرایش ترتیب بخش‌ها' : 'Admin Reorder Mode'}</span>
+            </span>
+            <span className="font-semibold text-slate-700 dark:text-slate-200 leading-relaxed">
+              {lang === 'fa'
+                ? 'باکس‌های پیرامون را بکشید و روی باکس دیگر رها کنید (Drag & Drop) یا از دکمه‌های ◀ و ▶ داخل هر باکس استفاده کنید؛ ترتیب جدید خودکار برای همه ذخیره می‌شود.'
+                : 'Drag cards onto another slot or use the arrow buttons to reorder sessions; changes save automatically for all learners.'}
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            {reorderSaveStatus === 'saving' && (
+              <span className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+                {lang === 'fa' ? 'در حال ذخیره...' : 'Saving...'}
+              </span>
+            )}
+            {reorderSaveStatus === 'saved' && (
+              <span className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
+                {lang === 'fa' ? '✓ ترتیب ذخیره شد' : '✓ Saved'}
+              </span>
+            )}
+            {reorderSaveStatus === 'error' && (
+              <span className="text-[11px] font-bold text-rose-700 dark:text-rose-300">
+                {lang === 'fa' ? 'ذخیره محلی (خطای سرور)' : 'Saved locally'}
+              </span>
+            )}
+            {onResetSessionOrder && (
+              <button
+                type="button"
+                data-testid="orbit-reorder-reset-btn"
+                onClick={onResetSessionOrder}
+                className="px-2.5 py-1 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-[#1a1222] hover:bg-amber-50 text-amber-900 dark:text-amber-200 text-[11px] font-bold flex items-center gap-1 cursor-pointer transition-colors"
+              >
+                <RotateCcw className="w-3 h-3" />
+                <span>{lang === 'fa' ? 'بازگردانی پیش‌فرض' : 'Reset Default'}</span>
+              </button>
+            )}
+            {onToggleReorderMode && (
+              <button
+                type="button"
+                onClick={onToggleReorderMode}
+                className="px-2.5 py-1 rounded-xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-[11px] font-extrabold cursor-pointer transition-colors"
+              >
+                {lang === 'fa' ? 'پایان ویرایش' : 'Done'}
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Contextual Today / Current-Week Cohort Banner Directly Inside Orbit Hub */}
       {cohortHighlights && !compactSplit && (
         <div
           data-testid="orbit-cohort-today-banner"
           data-is-class-day={cohortHighlights.isClassDayToday ? 'true' : 'false'}
-          className={`mb-3 rounded-2xl border px-3.5 py-2.5 flex flex-col gap-2 transition-colors ${
+          className={`mb-2 rounded-xl border px-3 py-1.5 flex flex-col gap-1 transition-colors ${
             cohortHighlights.isClassDayToday
               ? 'bg-gradient-to-l from-amber-50 via-white to-emerald-50/70 dark:from-amber-950/35 dark:via-[#211728] dark:to-emerald-950/25 border-amber-300 dark:border-amber-700/70 shadow-xs'
               : 'bg-white/90 dark:bg-[#22172b]/90 border-[#ecd7dc] dark:border-[#3d2a4c]'
@@ -1110,11 +1313,11 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
                 style={{
                   left: `${(x / stageW) * 100}%`,
                   top: `${(y / stageH) * 100}%`,
-                  width: compactSplit ? '25.5%' : '22.8%',
+                  width: compactSplit ? '22.5%' : '19.8%',
                   transform: 'translate(-50%, -50%)'
                 }}
               >
-                {renderCard(sess)}
+                {renderCard(sess, i)}
               </div>
             );
           })}
@@ -1133,7 +1336,11 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
             <span>{lang === 'fa' ? 'جلسه قبل' : 'Previous'}</span>
           </button>
           <span className="text-[10px] text-[#755e66] dark:text-[#ad99ab]">
-            {lang === 'fa'
+            {isAdmin && isReorderMode
+              ? lang === 'fa'
+                ? 'حالت چیدمان فعال است: باکس‌های پیرامون را بکشید و رها کنید یا با ◀ و ▶ جابه‌جا کنید'
+                : 'Reorder mode active: drag boxes onto another slot or use arrow buttons'
+              : lang === 'fa'
               ? 'مدار را با ماوس بچرخانید؛ با کلیک روی هر جلسه، محتوای آن باز می‌شود'
               : 'Drag to rotate; click a session to open its content'}
           </span>
@@ -1167,7 +1374,7 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
             className="absolute right-1.5 top-2 bottom-2 w-0.5 bg-gradient-to-b from-[#e0533c]/60 to-[#c026d3]/30 rounded-full"
             aria-hidden="true"
           />
-          {sessions.map((sess) => {
+          {sessions.map((sess, i) => {
             const isActive = activeSessionId === sess.id;
             const isDone = !!completedSessions[sess.id];
             return (
@@ -1178,7 +1385,7 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
                   }`}
                   aria-hidden="true"
                 />
-                {renderCard(sess)}
+                {renderCard(sess, i)}
               </div>
             );
           })}
@@ -1218,12 +1425,22 @@ interface FloatingOrbitWidgetProps {
   onClose: () => void;
 }
 
-const WIDGET_SIZE = 148;
-const WIDGET_NODE_R = 52;
-const WIDGET_RING_R = 70;
+const WIDGET_SIZE = 156;
+const WIDGET_NODE_R = 55;
+const WIDGET_RING_R = 74;
 const WIDGET_RING_C = 2 * Math.PI * WIDGET_RING_R;
 const WIDGET_POS_KEY = 'cpmai_orbit_widget_pos_v1';
-const WIDGET_FA_DIGITS = ['۱', '۲', '۳', '۴', '۵', '۶', '۷'];
+const WIDGET_FA_DIGITS = ['۱', '۲', '۳', '۴', '۵', '۶', '۷', '۸'];
+const ORBIT_WIDGET_GLYPHS: Record<OrbitSessionId, { fa: string; en: string }> = {
+  s1: { fa: '۱', en: '1' },
+  s_dcc: { fa: '۲', en: '2' },
+  s2: { fa: '۳', en: '3' },
+  s_nlm: { fa: 'N', en: 'N' },
+  s3: { fa: '۴', en: '4' },
+  s4: { fa: '۵', en: '5' },
+  s_db: { fa: 'D', en: 'D' },
+  s5: { fa: '۶', en: '6' }
+};
 
 const clampWidgetPos = (x: number, y: number) => {
   const maxX = Math.max(8, window.innerWidth - WIDGET_SIZE - 8);
@@ -1297,7 +1514,7 @@ const FloatingOrbitWidget: React.FC<FloatingOrbitWidgetProps> = ({
     rotationRef.current = next;
     setRotation(next);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeSessionId, sessions.length]);
+  }, [activeSessionId, sessions]);
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
     if (e.pointerType === 'mouse' && e.button !== 0) return;
@@ -1438,14 +1655,7 @@ const FloatingOrbitWidget: React.FC<FloatingOrbitWidgetProps> = ({
             const isActive = sess.id === activeSessionId;
             const isDone = !!completedSessions[sess.id];
             const nodeGlyph =
-              sess.id === 's_nlm'
-                ? 'N'
-                : sess.id === 's_db'
-                ? 'D'
-                : (() => {
-                    const num = Number(sess.id.replace('s', ''));
-                    return Number.isFinite(num) && num > 0 ? digit(num - 1) : digit(i);
-                  })();
+              ORBIT_WIDGET_GLYPHS[sess.id]?.[lang === 'fa' ? 'fa' : 'en'] || digit(i);
             return (
               <button
                 key={sess.id}
@@ -1505,7 +1715,7 @@ const FloatingOrbitWidget: React.FC<FloatingOrbitWidgetProps> = ({
               ? 'NotebookLM'
               : activeSess?.id === 's_db'
               ? 'Database Lab'
-              : `Session ${activeSess?.id.replace('s', '') || activeIdx + 1}`}
+              : `Session ${ORBIT_WIDGET_GLYPHS[activeSess?.id || 's1']?.en || activeIdx + 1}`}
           </span>
         </button>
       </div>
@@ -1594,41 +1804,50 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
   roleId = 'technical_engineer',
   isAdmin = false,
   isPresentationMode = false,
+  presentationZoom = 1,
+  onStepPresentationZoom,
   currentUser = null,
   onOpenAuth,
   onOpenAiTutor,
   aiQuota = null,
   onModuleViewportLockChange,
+  onOrbitEntryVisibleChange,
   activeCohort = null,
   onOpenDashboard,
   onOpenDisciplineModal,
   hideMethodologyCta = false,
   externalModuleJump = null
 }) => {
-  const effectiveDiscipline: DisciplineId =
-    disciplineId ||
-    (industryTrack === 'ENERGY_PETRO'
-      ? 'petro_process_safety'
-      : industryTrack === 'GENERAL_EVERYDAY'
-      ? 'general_household_finance'
-      : industryTrack === 'PAYA_SAMAN_PARS'
-      ? 'paya_portfolio_pmo'
-      : 'civil_tbm_tunnel');
+  const effectiveDiscipline: DisciplineId = resolveEffectiveDisciplineForTrack(
+    industryTrack || 'CIVIL_INFRA',
+    disciplineId
+  );
+  const workspaceAdaptation = getWorkspaceAdaptation(
+    industryTrack || 'CIVIL_INFRA',
+    effectiveDiscipline,
+    roleId
+  );
 
   const trackDatasets = getDatasetsForTrack(industryTrack);
   const trackContracts = getContractsForTrack(industryTrack);
   const sessionCurriculum = getSessionCurriculumForTrack(industryTrack);
 
   const discMeta = getDisciplineMetadata(effectiveDiscipline);
-  const disciplinePromptPair = getDisciplinePromptShowcase(effectiveDiscipline);
+  const disciplinePromptPair = getDisciplinePromptShowcase(effectiveDiscipline, roleId);
   const [activeSessionId, setActiveSessionId] = useState<OrbitSessionId>('s1');
   const [activeTab, setActiveTab] = useState<
     | null
     | 'all'
-    | 's1_demo'
-    | 's1_drive'
-    | 's1_markdown'
-    | 's1_github'
+    | 's1_ws_intro'
+    | 's1_office_evm'
+    | 's1_drive_archive'
+    | 's1_sheets_forms'
+    | 's1_calendar_docs'
+    | 's1_apps_script'
+    | 's2_markdown_mermaid'
+    | 's2_git_dcc'
+    | 's2_static_deploy'
+    | 's2_github_ops'
     | 'prompt_definition'
     | 'prompting'
     | 'tools'
@@ -1647,7 +1866,79 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
     | 'masterclass'
     | 's5_database_crud'
     | 's5_vibecoding'
-  >('s1_demo');
+  >('s1_ws_intro');
+  const [orbitSessionOrder, setOrbitSessionOrder] = useState<string[]>(() => {
+    try {
+      const cached = localStorage.getItem('cpmai_orbit_session_order_v1');
+      if (cached) return sanitizeOrbitSessionOrder(JSON.parse(cached));
+    } catch {
+      // ignore storage error
+    }
+    return [...DEFAULT_ORBIT_SESSION_ORDER];
+  });
+  const [isOrbitReorderMode, setIsOrbitReorderMode] = useState<boolean>(false);
+  const [orbitReorderSaveStatus, setOrbitReorderSaveStatus] = useState<
+    'idle' | 'saving' | 'saved' | 'error'
+  >('idle');
+
+  useEffect(() => {
+    let active = true;
+    lmsApi.fetchOrbitSessionOrder().then((serverOrder) => {
+      if (active && Array.isArray(serverOrder) && serverOrder.length > 0) {
+        setOrbitSessionOrder(sanitizeOrbitSessionOrder(serverOrder));
+      }
+    });
+    const onOrderUpdated = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ order?: string[] }>).detail;
+      if (detail?.order) {
+        setOrbitSessionOrder(sanitizeOrbitSessionOrder(detail.order));
+      }
+    };
+    window.addEventListener('cpmai_orbit_order_updated', onOrderUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener('cpmai_orbit_order_updated', onOrderUpdated);
+    };
+  }, []);
+
+  const persistOrbitOrder = async (nextRawOrder: string[]) => {
+    const cleanOrder = sanitizeOrbitSessionOrder(nextRawOrder);
+    playTactileSound('thock');
+    setOrbitSessionOrder(cleanOrder);
+    try {
+      localStorage.setItem('cpmai_orbit_session_order_v1', JSON.stringify(cleanOrder));
+    } catch {
+      // ignore storage error
+    }
+    if (!isAdmin) return;
+    setOrbitReorderSaveStatus('saving');
+    const result = await lmsApi.saveAdminOrbitSessionOrder(cleanOrder);
+    if (result.success) {
+      if (result.order) {
+        setOrbitSessionOrder(sanitizeOrbitSessionOrder(result.order));
+      }
+      setOrbitReorderSaveStatus('saved');
+    } else {
+      setOrbitReorderSaveStatus('error');
+    }
+  };
+
+  const handleMoveSessionOrder = (sourceId: OrbitSessionId, targetIndex: number) => {
+    if (!isAdmin) return;
+    const next = moveOrbitSessionInOrder(orbitSessionOrder, sourceId, targetIndex);
+    void persistOrbitOrder(next);
+  };
+
+  const handleStepSessionOrder = (sourceId: OrbitSessionId, delta: -1 | 1) => {
+    if (!isAdmin) return;
+    const next = stepOrbitSessionInOrder(orbitSessionOrder, sourceId, delta);
+    void persistOrbitOrder(next);
+  };
+
+  const handleResetSessionOrder = () => {
+    if (!isAdmin) return;
+    void persistOrbitOrder([...DEFAULT_ORBIT_SESSION_ORDER]);
+  };
   const selectedOrgCohort = activeCohort;
   const orbitCohortHighlights = useMemo(
     () => computeOrbitCohortHighlights(selectedOrgCohort),
@@ -1945,65 +2236,129 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
     modules: SessionModuleMeta[];
   }
 
-  const FIVE_SESSIONS: CurriculumSessionGroup[] = [
+  const BASE_SESSIONS: CurriculumSessionGroup[] = [
     {
       id: 's1' as const,
       numFa: 'جلسه ۱',
-      hoursFa: '۴ ساعت',
-      titleFa: 'زیرساخت داده: Drive، Markdown و GitHub',
-      titleEn: 'Session 1: Data Infrastructure (Drive, Markdown & GitHub)',
-      metaphorFa: `${activeTrackMetaphor.driveFa} · ${activeTrackMetaphor.githubFa}`,
+      hoursFa: '۵ ساعت',
+      titleFa: 'ترکیب هوشمند مایکروسافت و گوگل؛ از اکسل و VBA تا ورک‌اسپیس',
+      titleEn: 'Session 1: Smart Mix of Microsoft Office (Excel/VBA/Python) & Google Workspace',
+      metaphorFa: `مخاطب فعال: ${workspaceAdaptation.disciplineShortFa} (${workspaceAdaptation.roleShortFa}) · مایکروسافت: اکسل EVM، ماکرو VBA (ChrW)، JS آفلاین و پایتون docx/pptx · گوگل: ${workspaceAdaptation.profile.rootFolderName}، IMPORTRANGE/QUERY و Apps Script + پرامپت AI`,
       modules: [
         {
-          id: 's1_demo' as const,
+          id: 's1_ws_intro' as const,
           sessionId: 's1' as const,
           num: '۱-۱',
-          titleFa: 'دموی ۱۵ دقیقه‌ای خروجی نهایی دوره',
-          subFa: 'چشم‌انداز خط تولید اتوماتیک جلسه ۵',
-          titleEn: '15-Min End-to-End Demo',
-          subEn: 'Vision of Session 5 Pipeline'
+          titleFa: 'دموی ۱۵ دقیقه‌ای خروجی نهایی و معماری ترکیبی آفیس و گوگل',
+          subFa: `چشم‌انداز خط تولید اتوماتیک در ${workspaceAdaptation.disciplineShortFa} + پرامپت AI (۳۰ دقیقه)`,
+          titleEn: '15-Min Final Demo & Office + Workspace Architecture',
+          subEn: 'Automated Pipeline Vision & Office + Google Tool Roles (30 min)'
         },
         {
-          id: 's1_drive' as const,
+          id: 's1_office_evm' as const,
           sessionId: 's1' as const,
           num: '۱-۲',
-          titleFa: 'گوگل درایو و استانداردسازی جداول',
-          subFa: 'حذف سلول‌های Merge و ساختار ماشین‌خوان',
-          titleEn: 'Google Drive & Clean Tables',
-          subEn: 'Machine-Readable Docs & Sheets'
+          titleFa: 'خودکارسازی اکسل و آفیس (EVM، ماکرو VBA، جاوااسکریپت و پایتون + AI)',
+          subFa: 'فرمول‌های PV/EV/CPI/SPI/TCPI، یونیکد فارسی ChrW، JS آفلاین، python-docx/pptx و ۱۱ تمرین (۷۵ دقیقه)',
+          titleEn: 'Excel & Office EVM Automation (VBA, JS, Python + AI)',
+          subEn: '5-Package EVM, Persian Unicode VBA, Offline HTML+JS, Python & 11 Exercises (75 min)'
         },
         {
-          id: 's1_markdown' as const,
+          id: 's1_drive_archive' as const,
           sessionId: 's1' as const,
           num: '۱-۳',
-          titleFa: 'زبان Markdown؛ زبان مشترک مهندس و AI',
-          subFa: 'چرا فایل Word پر از نویز است؟ (.md)',
-          titleEn: 'Markdown (.md) Standard',
-          subEn: 'Zero-Noise Format for LLMs & Git'
+          titleFa: 'گوگل درایو؛ معماری آرشیو و همگام‌سازی',
+          subFa: `درختواره استاندارد «${workspaceAdaptation.profile.rootFolderName}»، دسترسی‌ها، نسخه‌بندی و پرامپت AI (۵۰ دقیقه)`,
+          titleEn: 'Google Drive: Archive & Desktop Sync',
+          subEn: 'Shared Drives, Permissions, Versions & Sync (50 min)'
         },
         {
-          id: 's1_github' as const,
+          id: 's1_sheets_forms' as const,
           sessionId: 's1' as const,
           num: '۱-۴',
-          titleFa: 'گیت‌هاب به زبان دفتر فنی و DCC',
-          subFa: 'Repo · Commit (Rev) · Branch & PR',
-          titleEn: 'GitHub as Engineering DCC',
-          subEn: 'Repo, Commit, Branch & Pull Request'
+          titleFa: 'گوگل شیت و فرمز؛ از اکسل جزیره‌ای تا دیتابیس ماشین‌خوان',
+          subFa: `تمیزسازی جدول ${workspaceAdaptation.disciplineShortFa}، فرم ورود داده، IMPORTRANGE + QUERY و پرامپت AI (۶۰ دقیقه)`,
+          titleEn: 'Google Sheets & Forms: Machine-Readable DB',
+          subEn: 'Flat Table, Data Validation, IMPORTRANGE, QUERY & Forms (60 min)'
+        },
+        {
+          id: 's1_calendar_docs' as const,
+          sessionId: 's1' as const,
+          num: '۱-۵',
+          titleFa: 'کلندر، جیمیل، داکس و اسلایدز؛ دفتر کار یکپارچه',
+          subFa: `نمودارهای زنده برای ${workspaceAdaptation.roleShortFa}، Smart Chips (@) و فیلتر Gmail + پرامپت AI (۴۵ دقیقه)`,
+          titleEn: 'Calendar, Gmail, Docs & Slides Connected Office',
+          subEn: 'Live Slides Charts, Smart Chips, Milestones & Gmail Filters (45 min)'
+        },
+        {
+          id: 's1_apps_script' as const,
+          sessionId: 's1' as const,
+          num: '۱-۶',
+          titleFa: 'گوگل اپس‌اسکریپت (Apps Script)؛ اتوماسیون با AI',
+          subFa: `پوشه‌ساز خودکار و ایمیل/تقویم هشدار «${workspaceAdaptation.profile.menuNameFa}» بدون کدنویسی دستی (۵۵ دقیقه)`,
+          titleEn: 'Google Apps Script Automation with AI',
+          subEn: 'Custom Sheet Menus, Drive Folders, Email/Calendar Triggers (55 min)'
+        }
+      ]
+    },
+    {
+      id: 's_dcc' as const,
+      numFa: 'جلسه ۲',
+      hoursFa: '۴ ساعت',
+      titleFa: 'مستندسازی ماشین‌خوان، گیت‌هاب (DCC) و دیپلوی استاتیک',
+      titleEn: 'Session 2: Machine-Readable Docs, GitHub (DCC) & Static Deploy',
+      metaphorFa: `Markdown: زبان بدون نویز AI برای ${workspaceAdaptation.disciplineShortFa} · GitHub: مخزن ${workspaceAdaptation.profile.repoSlug} (سطح ${workspaceAdaptation.roleShortFa}) · Static Deploy: انتشار آنلاین داشبورد · Issues & Releases: مدیریت موارد و نسخه‌ها`,
+      modules: [
+        {
+          id: 's2_markdown_mermaid' as const,
+          sessionId: 's_dcc' as const,
+          num: '۲-۱',
+          titleFa: 'زبان Markdown؛ زبان مشترک مهندس، AI و وب',
+          subFa: 'چرا فایل Word پر از نویز است؟ مستندسازی ساختاری و نمودارسازی (۴۵ دقیقه)',
+          titleEn: 'Markdown (.md) & Mermaid Diagrams',
+          subEn: '.md Structure, Mermaid Workflows & README.md (45 min)'
+        },
+        {
+          id: 's2_git_dcc' as const,
+          sessionId: 's_dcc' as const,
+          num: '۲-۲',
+          titleFa: 'گیت و گیت‌هاب به زبان دفتر فنی و DCC',
+          subFa: 'Repo (بایگانی) · Commit (ثبت Rev) · Branch & PR (ممیزی تغییر) (۶۵ دقیقه)',
+          titleEn: 'Git & GitHub as Engineering DCC',
+          subEn: 'Repo, Commit, Diff, Branch, Pull Request & GitHub Desktop (65 min)'
+        },
+        {
+          id: 's2_static_deploy' as const,
+          sessionId: 's_dcc' as const,
+          num: '۲-۳',
+          titleFa: 'دیپلوی پروژه‌های استاتیک (انتشار آنلاین بدون سرور)',
+          subFa: 'تبدیل خروجی‌های HTML/داشبورد AI به لینک زنده روی وب (۶۵ دقیقه)',
+          titleEn: 'Static Project Deployment (Pages, Vercel & Netlify)',
+          subEn: 'HTML Portals, GitHub Pages, Vercel/Netlify & Auto-Deploy (65 min)'
+        },
+        {
+          id: 's2_github_ops' as const,
+          sessionId: 's_dcc' as const,
+          num: '۲-۴',
+          titleFa: 'سایر کاربردهای گیت‌هاب در سطح پروژه‌های استاتیک',
+          subFa: 'پانچ‌لیست (Issues)، فریز نسخه (Releases)، الگوها و امنیت (۶۵ دقیقه)',
+          titleEn: 'GitHub Issues, Releases, Templates & Security',
+          subEn: 'Kanban Issues, ZIP Releases, Templates, Wiki & .gitignore (65 min)'
         }
       ]
     },
     {
       id: 's2' as const,
-      numFa: 'جلسه ۲',
+      numFa: 'جلسه ۳',
       hoursFa: '۴ ساعت',
       titleFa: 'کالبدشکافی LLMها، پرامپت‌نویسی و میز کار',
-      titleEn: 'Session 2: LLMs, RCTO Prompting, Gems, Projects & Artifacts',
+      titleEn: 'Session 3: LLMs, RCTO Prompting, Gems, Projects & Artifacts',
       metaphorFa: 'استخدام «مشاوران مقیم» (Gems/Projects) و ساخت «ابزارهای محاسباتی و داشبورد» (Artifacts/Canvas)',
       modules: [
         {
           id: 'prompt_definition' as const,
           sessionId: 's2' as const,
-          num: '۲-۱',
+          num: '۳-۱',
           titleFa: 'پرامپت چیست؟ (تعریف و آناتومی)',
           subFa: 'ورودی دقیق ← خروجی دقیق · Zero-Shot تا مهندسی پرامپت',
           titleEn: 'What is a Prompt? (Anatomy)',
@@ -2012,7 +2367,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
         {
           id: 'prompting' as const,
           sessionId: 's2' as const,
-          num: '۲-۲',
+          num: '۳-۲',
           titleFa: 'فرمول طلایی مهندسی پرامپت (RCTO)',
           subFa: 'چارچوب ۴ مرحله‌ای Role, Context, Task, Output',
           titleEn: 'RCTO Prompt Framework',
@@ -2021,7 +2376,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
         {
           id: 'tools' as const,
           sessionId: 's2' as const,
-          num: '۲-۳',
+          num: '۳-۳',
           titleFa: 'غول‌های هوش مصنوعی و LLMهای مطرح',
           subFa: 'ChatGPT · Claude · Gemini · DeepSeek · Qwen و ...',
           titleEn: 'AI Giants & Leading LLMs',
@@ -2030,7 +2385,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
         {
           id: 'prompts_library' as const,
           sessionId: 's2' as const,
-          num: '۲-۴',
+          num: '۳-۴',
           titleFa: 'کتابخانه پرامپت‌های آماده دیسیپلین‌ها',
           subFa: 'پرامپت‌های تخصصی و روزمره قابل کپی',
           titleEn: 'Ready Prompt Library',
@@ -2039,7 +2394,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
         {
           id: 'advanced_features' as const,
           sessionId: 's2' as const,
-          num: '۲-۵',
+          num: '۳-۵',
           titleFa: 'میز کار هوشمند: Gems و Projects',
           subFa: 'ساخت مشاور مقیم با دانش پایه اختصاصی',
           titleEn: 'Gems & Claude Projects',
@@ -2048,7 +2403,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
         {
           id: 'engineering_dashboards' as const,
           sessionId: 's2' as const,
-          num: '۲-۶',
+          num: '۳-۶',
           titleFa: 'ساخت داشبورد و ابزار در Artifacts و Canvas',
           subFa: 'تولید نرم‌افزار و نمودار بدون کدنویسی',
           titleEn: 'Artifacts & Canvas Lab',
@@ -2086,16 +2441,16 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
     },
     {
       id: 's3' as const,
-      numFa: 'جلسه ۳',
+      numFa: 'جلسه ۴',
       hoursFa: '۴ ساعت',
       titleFa: 'ممیزی قراردادها و معماری مهارت‌ها (AI Skills)',
-      titleEn: 'Session 3: Contract Claims Audit & AI Skills (SKILL.md)',
+      titleEn: 'Session 4: Contract Claims Audit & AI Skills (SKILL.md)',
       metaphorFa: `${activeTrackMetaphor.skillFa} · اتصال دانش قراردادی به دستورالعمل گام‌به‌گام و مخزن GitHub`,
       modules: [
         {
           id: 'contracts_and_gems' as const,
           sessionId: 's3' as const,
-          num: '۳-۱',
+          num: '۴-۱',
           titleFa: 'کارگاه ممیزی قراردادها و ادعاها',
           subFa: 'نشریه ۴۳۱۱، فیدیک و سیستم‌های خبره',
           titleEn: 'Contracts & Claims Lab',
@@ -2104,7 +2459,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
         {
           id: 'skills_lab' as const,
           sessionId: 's3' as const,
-          num: '۳-۲',
+          num: '۴-۲',
           titleFa: 'معماری AI Skills (استاندارد SKILL.md)',
           subFa: 'ساخت مهارت دائمی در Claude و اتصال در Gemini',
           titleEn: 'AI Skills (SKILL.md) Lab',
@@ -2114,16 +2469,16 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
     },
     {
       id: 's4' as const,
-      numFa: 'جلسه ۴',
+      numFa: 'جلسه ۵',
       hoursFa: '۴ ساعت',
       titleFa: 'انقلاب MCP، امنیت و مغز دوم Obsidian',
-      titleEn: 'Session 4: MCP Piping, Connectors, Security & Obsidian Second Brain',
+      titleEn: 'Session 5: MCP Piping, Connectors, Security & Obsidian Second Brain',
       metaphorFa: `${activeTrackMetaphor.mcpFa} · پایان دوران کپی-پیست دستی`,
       modules: [
         {
           id: 'mcp_lab' as const,
           sessionId: 's4' as const,
-          num: '۴-۱',
+          num: '۵-۱',
           titleFa: 'پروتکل MCP و سرورهای ابری آماده (Remote MCP)',
           subFa: 'اتصال با لینک · بدون کامند پرومپت · ۱۱ سرور ابری کلود',
           titleEn: 'Cloud Remote MCP Servers',
@@ -2132,7 +2487,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
         {
           id: 'connectors' as const,
           sessionId: 's4' as const,
-          num: '۴-۲',
+          num: '۵-۲',
           titleFa: 'کانکتورهای گوگل، Slack و Workspace',
           subFa: 'اتصال زنده به ایمیل، درایو و تقویم',
           titleEn: 'Workspace & Tool Connectors',
@@ -2141,7 +2496,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
         {
           id: 'safety' as const,
           sessionId: 's4' as const,
-          num: '۴-۳',
+          num: '۵-۳',
           titleFa: 'خطوط قرمز امنیتی، حفاظت از توکن و توهم',
           subFa: 'امنیت PAT گیت‌هاب، دسترسی پوشه و Human-in-the-Loop',
           titleEn: 'Security & Token Guardrails',
@@ -2150,7 +2505,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
         {
           id: 'obsidian_brain' as const,
           sessionId: 's4' as const,
-          num: '۴-۴',
+          num: '۵-۴',
           titleFa: 'مغز دوم Obsidian + اتصال Claude و Hermes',
           subFa: 'حافظه دائمی رایگان روی هارد شخصی',
           titleEn: 'Obsidian Second Brain',
@@ -2180,16 +2535,16 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
     },
     {
       id: 's5' as const,
-      numFa: 'جلسه ۵',
+      numFa: 'جلسه ۶',
       hoursFa: '۴ ساعت',
       titleFa: 'ارکستراسیون کامل و پل ورود به Vibe Coding',
-      titleEn: 'Session 5: Full Orchestration, Masterclass & Bridge to Vibe Coding',
+      titleEn: 'Session 6: Full Orchestration, Masterclass & Bridge to Vibe Coding',
       metaphorFa: 'خط تولید تمام‌اتوماتیک: خواندن داده با MCP ← پردازش با Skill ← ساخت داشبورد Artifact ← ثبت در GitHub',
       modules: [
         {
           id: 's5_orchestration' as const,
           sessionId: 's5' as const,
-          num: '۵-۱',
+          num: '۶-۱',
           titleFa: 'پروژه جامع End-to-End (ترکیب تمام ابزارها)',
           subFa: 'Drive + MCP + Skill + Artifact + GitHub Pages',
           titleEn: 'End-to-End Capstone Project',
@@ -2198,7 +2553,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
         {
           id: 'masterclass' as const,
           sessionId: 's5' as const,
-          num: '۵-۲',
+          num: '۶-۲',
           titleFa: 'مسترکلاس مهندسی پیشرفته با LLM',
           subFa: 'تکنیک‌های پیشرفته استدلال و تحلیل فنی',
           titleEn: 'Advanced Engineering Masterclass',
@@ -2207,7 +2562,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
         {
           id: 's5_vibecoding' as const,
           sessionId: 's5' as const,
-          num: '۵-۳',
+          num: '۶-۳',
           titleFa: 'پل ورود به Vibe Coding؛ فردا چه می‌کنیم؟',
           subFa: 'انتقال مغز AI، اسکیل‌ها و MCP به محیط IDE حرفه‌ای',
           titleEn: 'Bridge to Vibe Coding',
@@ -2216,6 +2571,12 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
       ]
     }
   ];
+
+  const FIVE_SESSIONS = useMemo(
+    () => sortSessionsByOrbitOrder(BASE_SESSIONS, orbitSessionOrder),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [orbitSessionOrder, activeTrackMetaphor, effectiveDiscipline, roleId, lang]
+  );
 
   const MODULE_NAV_ITEMS = FIVE_SESSIONS.flatMap((s) => s.modules);
 
@@ -2345,27 +2706,39 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
 
   const isSingleModuleScrollLocked =
     activeTab !== 'all' && !isOrbitHubView && activeTab !== null;
+  const isOrbitEntryVisible = activeTab !== 'all' && isOrbitHubView;
+  const isPage0FrameLocked =
+    isOrbitEntryVisible || isSingleModuleScrollLocked;
 
-  // Lock outer document/body scroll whenever a single module is open so ONLY the inner module container scrolls
+  // Lock outer document/body scroll across normal desktop, fullscreen & Presentation Mode so ONLY inner container scrolls
   useEffect(() => {
-    onModuleViewportLockChange?.(isSingleModuleScrollLocked);
+    onModuleViewportLockChange?.(isPage0FrameLocked);
+    onOrbitEntryVisibleChange?.(isOrbitEntryVisible);
     if (typeof document === 'undefined' || typeof window === 'undefined') return;
 
-    if (isSingleModuleScrollLocked) {
-      document.documentElement.style.overflow = 'hidden';
-      document.body.style.overflow = 'hidden';
-      window.scrollTo({ top: 0 });
-    } else {
-      document.documentElement.style.overflow = '';
-      document.body.style.overflow = '';
-    }
+    const syncDesktopOverflowLock = () => {
+      const shouldLock = isPage0FrameLocked && (window.innerWidth >= 768 || isPresentationMode);
+      if (shouldLock) {
+        document.documentElement.style.overflow = 'hidden';
+        document.body.style.overflow = 'hidden';
+        if (window.scrollY > 0) window.scrollTo({ top: 0 });
+      } else {
+        document.documentElement.style.overflow = '';
+        document.body.style.overflow = '';
+      }
+    };
+
+    syncDesktopOverflowLock();
+    window.addEventListener('resize', syncDesktopOverflowLock);
 
     return () => {
+      window.removeEventListener('resize', syncDesktopOverflowLock);
       document.documentElement.style.overflow = '';
       document.body.style.overflow = '';
       onModuleViewportLockChange?.(false);
+      onOrbitEntryVisibleChange?.(false);
     };
-  }, [isSingleModuleScrollLocked, onModuleViewportLockChange]);
+  }, [isPage0FrameLocked, isOrbitEntryVisible, isPresentationMode, onModuleViewportLockChange, onOrbitEntryVisibleChange]);
 
   const computeCurrentModuleAnchors = React.useCallback((): ModuleTopicAnchor[] => {
     const container = getActiveScrollContainer();
@@ -2488,7 +2861,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
     playTactileSound('success');
     const nextOrbitTarget = resolveNextOrbitTargetAfterModule(
       FIVE_SESSIONS,
-      activeTab && activeTab !== 'all' ? activeTab : 's1_demo'
+      activeTab && activeTab !== 'all' ? activeTab : 's1_ws_intro'
     );
     setActiveSessionId(nextOrbitTarget.nextSessionId as OrbitSessionId);
     setIsSpotlightPickMode(false);
@@ -2540,6 +2913,17 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
     lastExternalJumpNonceRef.current = externalModuleJump.nonce;
     handleTabClick(externalModuleJump.moduleId as typeof activeTab, undefined, true);
   }, [externalModuleJump]);
+
+  React.useEffect(() => {
+    const handleBuiltInTool = (evt: Event) => {
+      const detail = (evt as CustomEvent<{ action?: string }>).detail;
+      if (detail?.action === 'prompt_sandbox') {
+        setIsSandboxOpen(true);
+      }
+    };
+    window.addEventListener('cpmai:open-built-in-tool', handleBuiltInTool);
+    return () => window.removeEventListener('cpmai:open-built-in-tool', handleBuiltInTool);
+  }, []);
 
   React.useEffect(() => {
     const nextDs = getDatasetsForTrack(industryTrack);
@@ -2682,6 +3066,58 @@ Draft a concise 2-3 paragraph follow-up email:
 - Clear Call to Action (CTA): Propose a brief 10-minute touchpoint if anything needs clarifying.
 - Provide 2 compelling Subject Line variations.`,
       targetTools: ['ChatGPT', 'Claude', 'Gemini']
+    },
+    {
+      id: 'project_charter_redflags',
+      titleFa: 'تهیه منشور پروژه (Project Charter) با پرچم قرمز و ترکیب کارگاه کارفرما',
+      titleEn: '1-Page Project Charter with Red-Flag Gaps & Stakeholder Questions',
+      categoryFa: 'مدیریت پروژه و نیازمندی‌ها',
+      categoryEn: 'PM & Requirements',
+      descriptionFa: 'تدوین منشور یک‌صفحه‌ای (یا تبدیل متن کارگاه کارفرما به نیازمندی‌ها) با پرچم‌گذاری ابهامات برای جلسه بعد.',
+      descriptionEn: 'Generate a 1-page charter or structured specs from client transcripts with explicit red-flag missing-info markers.',
+      promptFa: `[Role] تو تحلیلگر ارشد کسب‌وکار (Business Analyst) و مدیر پروژه باتجربه هستی.
+[Context] در ادامه متن یادداشت جلسه کارفرما / راهنمای نگارش نیازمندی‌های سازمان ما آورده شده است:
+[متن ضبط جلسه ۳ ساعته کارفرما یا خلاصه آن + در صورت نیاز راهنمای سازمانی را اینجا بگذارید]
+
+[Task]
+۱. یک منشور پروژه (Project Charter) یک‌صفحه‌ای شامل هدف، محدوده (Scope)، اقلام خارج از محدوده، ذی‌نفعان کلیدی و ریسک‌های اولیه بنویس.
+۲. در هر بخشی که اطلاعات دقیق در متن نیست، عدد حدس نزن و با علامت [پرچم قرمز: اطلاعات ناقص] مشخص کن.
+۳. در پایان، فهرست ۵ سوال دقیق و اولویت‌دار را بنویس که در جلسه بعدی باید از کارفرما بپرسیم تا پرچم‌های قرمز برطرف شوند.`,
+      promptEn: `[Role] You are a seasoned Business Analyst and Project Manager.
+[Context] Below is our meeting transcript/company requirements standard:
+[Paste client workshop transcript and optional company requirements guide]
+
+[Task]
+1. Draft a crisp 1-page Project Charter (Objectives, In-Scope, Out-of-Scope, Key Stakeholders, Initial Risks).
+2. Never invent missing facts—mark every gap explicitly with [RED FLAG: Missing Information].
+3. Generate the top 5 clarifying stakeholder questions for our next session to close all red flags.`,
+      targetTools: ['Claude', 'Gemini', 'ChatGPT']
+    },
+    {
+      id: 'schedule_4step_breakdown',
+      titleFa: 'خرد کردن «تهیه زمان‌بندی پروژه» در ۴ گام متوالی AI',
+      titleEn: '4-Step Project Schedule Builder (List, Sequence, Duration, Availability)',
+      categoryFa: 'برنامه‌ریزی و زمان‌بندی',
+      categoryEn: 'Scheduling & Planning',
+      descriptionFa: 'شکستن یکباره خواستن زمان‌بندی به ۴ مرحله دقیق: فهرست کارها ← توالی ← مدت ← بررسی دسترس‌پذیری تیم.',
+      descriptionEn: 'Break schedule drafting into 4 structured passes instead of one vague prompt.',
+      promptFa: `[Role] تو برنامه‌ریز ارشد پروژه (Planning Engineer) هستی.
+[Context] پروژه [نام پروژه] را با محدوده [توضیح کوتاه محدوده و محدودیت نفرات] پیش رو داریم.
+
+[Task] به جای تولید یکباره جدول نهایی، دقیقاً در ۴ مرحله متوالی پیش برو (پس از مرحله ۱ و ۲ منتظر تایید من بمان یا بخش‌ها را تفکیک‌شده تحویل بده):
+گام ۱: فهرست‌کردن تمام بسته‌های کاری و فعالیت‌های ضروری (WBS List).
+گام ۲: تعیین روابط پیش‌نیاز و توالی منطقی اجرای فعالیت‌ها (Sequencing).
+گام ۳: برآورد خوش‌بینانه، واقع‌بینانه و محتاطانه مدت‌زمان هر بخش.
+گام ۴: انطباق زمان‌بندی با دسترس‌پذیری واقعی نفرات کلیدی تیم (بررسی تعطیلات و تداخل کاری هم‌زمان) و معرفی گلوگاه‌های مسیر بحرانی.`,
+      promptEn: `[Role] You are a Senior Planning Engineer.
+[Context] Project [Name], Scope [Brief scope & resource constraints].
+
+[Task] Break schedule creation into 4 explicit steps instead of one generic output:
+Step 1: List all required deliverables and activities cleanly.
+Step 2: Sequence logical dependencies (FS/SS).
+Step 3: Estimate duration ranges (Optimistic / Realistic / Pessimistic).
+Step 4: Cross-check against real team member availability and flag critical bottlenecks.`,
+      targetTools: ['Claude', 'ChatGPT', 'Gemini']
     },
     {
       id: 'project_wbs',
@@ -3402,7 +3838,7 @@ Tasks:
           </div>
         </div>
 
-        {/* Circular 5-Session Orbit Hub */}
+        {/* Circular Orbit Hub */}
         <OrbitRoadmapHub
           lang={lang}
           sessions={FIVE_SESSIONS}
@@ -3418,6 +3854,12 @@ Tasks:
           onRestoreWidget={() => setIsOrbitWidgetHidden(false)}
           cohortHighlights={orbitCohortHighlights}
           onOpenModule={(moduleId) => handleTabClick(moduleId as typeof activeTab, undefined, true)}
+          isReorderMode={!!isAdmin && isOrbitReorderMode}
+          onToggleReorderMode={() => setIsOrbitReorderMode((prev) => !prev)}
+          reorderSaveStatus={orbitReorderSaveStatus}
+          onMoveSessionOrder={handleMoveSessionOrder}
+          onStepSessionOrder={handleStepSessionOrder}
+          onResetSessionOrder={handleResetSessionOrder}
         />
 
         {/* Track-Adaptive Metaphor Strip for Active Session */}
@@ -3436,7 +3878,7 @@ Tasks:
           </div>
           {!isSplitCockpit && (
             <span className="text-[11px] font-mono text-slate-500 dark:text-slate-400 shrink-0" dir="ltr">
-              Drive → GitHub → LLMs → Skills &amp; MCP → Database → Vibe Coding
+              Workspace → GitHub DCC → LLMs → Skills &amp; MCP → Database → Vibe Coding
             </span>
           )}
         </div>
@@ -3465,8 +3907,10 @@ Tasks:
   return (
     <div
       className={
-        isSingleModuleScrollLocked
-          ? 'flex-1 min-h-0 h-full flex flex-col overflow-hidden animate-fadeIn text-[#1c2830] dark:text-[#e8ebe9]'
+        isPage0FrameLocked
+          ? isPresentationMode
+            ? 'flex-1 min-h-0 h-full flex flex-col overflow-hidden animate-fadeIn text-[#1c2830] dark:text-[#e8ebe9]'
+            : 'md:flex-1 md:min-h-0 md:h-full md:flex md:flex-col md:overflow-hidden space-y-3 md:space-y-0 animate-fadeIn text-[#1c2830] dark:text-[#e8ebe9]'
           : 'space-y-4 animate-fadeIn text-[#1c2830] dark:text-[#e8ebe9] pb-6'
       }
       onClickCapture={(e) => {
@@ -3477,8 +3921,8 @@ Tasks:
         }
       }}
     >
-      {/* Unified Compact Studio Entry Header (Hidden inside Single-Module Locked View & Presentation Stage) */}
-      {!isPresentationMode && !isSingleModuleScrollLocked && (
+      {/* Unified Compact Studio Entry Header (Hidden inside Orbit Entry Desktop, Single-Module Locked View & Presentation Stage) */}
+      {!isPresentationMode && !isSingleModuleScrollLocked && !isOrbitEntryVisible && (
         <header
           data-testid="page0-entry-header"
           className={`rounded-2xl bg-white dark:bg-[#131c24] border border-slate-200 dark:border-slate-800 shadow-xs ${
@@ -3510,7 +3954,7 @@ Tasks:
                     {lang === 'fa' ? 'ماژول پیش‌نیاز · کارگاه مهندسی AI' : 'Prerequisite Studio · Applied AI Engineering'}
                   </span>
                   <span aria-hidden="true">·</span>
-                  <span>{lang === 'fa' ? '۲۰ ساعت (۵ جلسه ۴ ساعته)' : '20 Hours (5 × 4h Sessions)'}</span>
+                  <span>{lang === 'fa' ? '۲۵ ساعت (۸ بخش در مدار)' : '25 Hours (8 Orbit Sections)'}</span>
                   <span aria-hidden="true">·</span>
                   <span>{lang === 'fa' ? `مسیر فعال: ${activeTrackMetaphor.trackLabelFa}` : activeTrackMetaphor.trackLabelFa}</span>
                 </div>
@@ -3524,8 +3968,8 @@ Tasks:
               {!isSplitCockpit && (
                 <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-1">
                   {lang === 'fa'
-                    ? 'از زیرساخت Drive و GitHub و فرمول پرامپت‌نویسی RCTO تا ساخت مشاوران مقیم، NotebookLM، استاندارد SKILL.md و اتصال زنده با MCP پیش از ورود به کتاب‌کار CPMAI.'
-                    : 'A calm, structured path from Drive & GitHub and RCTO prompting to NotebookLM, SKILL.md, MCP pipelines, and CPMAI.'}
+                    ? 'از ترکیب هوشمند آفیس مایکروسافت (اکسل EVM، ماکرو VBA و پایتون)، گوگل ورک‌اسپیس و گیت‌هاب (DCC) تا پرامپت‌نویسی RCTO، NotebookLM، استاندارد SKILL.md و اتصال زنده با MCP پیش از ورود به کتاب‌کار CPMAI.'
+                    : 'From Microsoft Office (Excel EVM, VBA & Python), Google Workspace & Apps Script, Markdown & GitHub DCC to RCTO prompting, NotebookLM, SKILL.md, MCP pipelines, and CPMAI.'}
                 </p>
               )}
             </div>
@@ -3534,7 +3978,7 @@ Tasks:
             <div className="flex flex-wrap items-center gap-2 shrink-0">
               <button
                 type="button"
-                onClick={() => handleTabClick('s1_demo', undefined, true)}
+                onClick={() => handleTabClick('s1_ws_intro', undefined, true)}
                 className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1f5163] hover:bg-[#163c4a] text-white font-bold text-xs shadow-xs transition-all cursor-pointer whitespace-nowrap"
               >
                 <Play className="w-3.5 h-3.5 fill-white shrink-0" />
@@ -3554,32 +3998,28 @@ Tasks:
         </header>
       )}
 
-      {/* 100%-ZOOM FULL-CANVAS ORBIT HUB (Entry Stage & On-Demand Map) OR FULL-WIDTH LESSON COCKPIT */}
+      {/* 100%-ZOOM FULL-CANVAS ORBIT HUB (Fits Desktop 100dvh Cleanly with Compact Bottom Footer) OR FULL-WIDTH LESSON COCKPIT */}
       {isSplitCockpit && isOrbitHubView ? (
         <section
           ref={navPillsRef}
           data-testid="page0-orbit-entry-hub"
-          className="rounded-2xl bg-white dark:bg-[#131c24] border border-slate-200 dark:border-slate-800 shadow-xs p-3 sm:p-4 space-y-3 animate-fadeIn"
+          className="lg:flex-1 lg:min-h-0 flex flex-col rounded-2xl bg-white dark:bg-[#131c24] border border-slate-200 dark:border-slate-800 shadow-xs p-2.5 sm:p-3 gap-2 animate-fadeIn lg:overflow-hidden"
         >
-          {/* Orbit Hub Top Control Strip */}
-          <div dir="rtl" className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-200/80 dark:border-slate-800">
-            <div className="space-y-0.5 min-w-0">
-              <h2 className="text-sm sm:text-base font-black text-slate-900 dark:text-white flex items-center gap-2">
-                <Compass className="w-4 h-4 text-[#1f5163] dark:text-[#6fb3c6] shrink-0" />
-                <span>
-                  {lang === 'fa'
-                    ? 'نقشه راه دایره‌ای دوره، کارگاه NotebookLM و پایگاه داده'
-                    : 'Circular Course Roadmap, NotebookLM & Database Hub'}
-                </span>
-              </h2>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
+          {/* Orbit Hub Top Control Strip (Merged Entry Actions to Keep Everything Above Fold at 100% Zoom) */}
+          <div dir="rtl" className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
+            <div className="flex items-center gap-2 min-w-0 flex-wrap">
+              <Compass className="w-4 h-4 text-[#1f5163] dark:text-[#6fb3c6] shrink-0" />
+              <h2 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
                 {lang === 'fa'
-                  ? 'جلسه مورد نظر را از روی مدار انتخاب کنید و روی اولین ماژول کلیک کنید تا آموزش با نمای ۱۰۰٪ تمام‌عرض آغاز شود.'
-                  : 'Select a session on the orbit and click any module to launch full-width 100% teaching.'}
-              </p>
+                  ? 'نقشه راه دایره‌ای دوره، کارگاه NotebookLM و پایگاه داده'
+                  : 'Circular Course Roadmap, NotebookLM & Database Hub'}
+              </h2>
+              <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10.5px] font-bold text-[#1f5163] dark:text-[#6fb3c6] whitespace-nowrap">
+                {lang === 'fa' ? `۲۵ ساعت · ${activeTrackMetaphor.trackLabelFa}` : activeTrackMetaphor.trackLabelFa}
+              </span>
             </div>
 
-            <div className="flex items-center gap-2 flex-wrap shrink-0">
+            <div className="flex items-center gap-1.5 flex-wrap shrink-0">
               {hasLaunchedLesson && currentModuleMeta && (
                 <button
                   type="button"
@@ -3589,7 +4029,7 @@ Tasks:
                     setIsOrbitHubView(false);
                     setIsOrbitPaneCollapsed(true);
                   }}
-                  className="px-3 py-1.5 rounded-xl bg-[#1f5163] hover:bg-[#163c4a] text-white text-xs font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-xl bg-[#1f5163] hover:bg-[#163c4a] text-white text-[11px] font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <BookOpen className="w-3.5 h-3.5 shrink-0" />
                   <span>
@@ -3600,40 +4040,79 @@ Tasks:
                 </button>
               )}
 
+              <button
+                type="button"
+                onClick={() => handleTabClick('s1_ws_intro', undefined, true)}
+                className="px-2.5 py-1 rounded-xl bg-[#1f5163] hover:bg-[#163c4a] text-white font-bold text-[11px] flex items-center gap-1 shadow-xs transition-all cursor-pointer whitespace-nowrap"
+              >
+                <Play className="w-3 h-3 fill-white shrink-0" />
+                <span>{lang === 'fa' ? 'شروع از جلسه ۱' : 'Start Session 1'}</span>
+              </button>
+
+              {onOpenQuiz && (
+                <button
+                  type="button"
+                  onClick={onOpenQuiz}
+                  className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Target className="w-3.5 h-3.5 text-[#15803d] dark:text-[#4ade80] shrink-0" />
+                  <span>{lang === 'fa' ? 'آزمون سطح‌سنجی' : 'Quiz'}</span>
+                </button>
+              )}
+
               {onOpenDashboard && (
                 <button
                   type="button"
                   data-testid="orbit-open-dashboard-btn"
                   onClick={onOpenDashboard}
-                  className="px-3 py-1.5 rounded-xl bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-xs font-bold flex items-center gap-1.5 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-2.5 py-1 rounded-xl bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-[11px] font-bold flex items-center gap-1 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
                 >
                   <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
-                  <span>{lang === 'fa' ? 'داشبورد من و نقشه راه' : 'My Dashboard'}</span>
+                  <span>{lang === 'fa' ? 'داشبورد من' : 'My Dashboard'}</span>
+                </button>
+              )}
+
+              {isAdmin && (
+                <button
+                  type="button"
+                  data-testid="orbit-reorder-toggle-btn"
+                  onClick={() => {
+                    playTactileSound('switch');
+                    setIsOrbitReorderMode((prev) => !prev);
+                  }}
+                  className={`px-2.5 py-1 rounded-xl border text-[11px] font-extrabold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                    isOrbitReorderMode
+                      ? 'bg-amber-500 border-amber-500 text-white shadow-xs'
+                      : 'border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/30 hover:bg-amber-100 text-amber-900 dark:text-amber-200'
+                  }`}
+                >
+                  <ArrowUpDown className="w-3.5 h-3.5 shrink-0" />
+                  <span>
+                    {isOrbitReorderMode
+                      ? lang === 'fa'
+                        ? 'پایان چیدمان'
+                        : 'Done Reordering'
+                      : lang === 'fa'
+                      ? 'تغییر ترتیب بخش‌ها'
+                      : 'Reorder Sections'}
+                  </span>
                 </button>
               )}
 
               <button
                 type="button"
-                onClick={(e) => handleTabClick('s1_demo', e, true)}
-                className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-[#1f5163]/50 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                {lang === 'fa' ? 'دموی ۱۵ دقیقه‌ای' : '15m Demo'}
-              </button>
-
-              <button
-                type="button"
                 onClick={(e) => handleTabClick('all', e, false)}
-                className="px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-[#1f5163]/50 text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+                className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-[#1f5163]/50 text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
               >
-                {lang === 'fa' ? 'نمایش یکجای تمام جلسه‌ها' : 'Show All Sessions'}
+                {lang === 'fa' ? 'نمایش یکجا' : 'Show All'}
               </button>
             </div>
           </div>
 
           {/* Balanced 100%-Scale 2-Column Entry Stage: Full Circular Orbit + Active Session Modules */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-center">
+          <div className="lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch lg:overflow-hidden">
             {/* Full-Scale Uncropped Circular Orbit (Right in RTL) */}
-            <div className="lg:col-span-7">
+            <div className="lg:col-span-7 lg:min-h-0 flex flex-col justify-center overflow-hidden">
               <OrbitRoadmapHub
                 lang={lang}
                 sessions={FIVE_SESSIONS}
@@ -3648,34 +4127,39 @@ Tasks:
                 widgetHidden={false}
                 cohortHighlights={orbitCohortHighlights}
                 onOpenModule={(moduleId) => handleTabClick(moduleId as typeof activeTab, undefined, true)}
+                isReorderMode={!!isAdmin && isOrbitReorderMode}
+                onToggleReorderMode={() => setIsOrbitReorderMode((prev) => !prev)}
+                reorderSaveStatus={orbitReorderSaveStatus}
+                onMoveSessionOrder={handleMoveSessionOrder}
+                onStepSessionOrder={handleStepSessionOrder}
+                onResetSessionOrder={handleResetSessionOrder}
               />
             </div>
 
-            {/* Active Session Modules Selector (Left in RTL beside Orbit — uncluttered, full focus) */}
-            <div className="lg:col-span-5 flex flex-col gap-3.5 h-full">
-              <div className="flex-1 flex flex-col justify-between gap-4 rounded-2xl bg-slate-50/80 dark:bg-[#0f171e] border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5">
-                <div className="space-y-3.5">
-                  <div className="space-y-1 pb-3 border-b border-slate-200/80 dark:border-slate-800">
-                    <div className="flex items-center justify-between gap-2 text-xs">
-                      <span className="font-extrabold text-[#1f5163] dark:text-[#6fb3c6]">
-                        {lang === 'fa' ? `${activeSessionObj.numFa} · ${activeSessionObj.hoursFa}` : activeSessionObj.numFa}
-                      </span>
-                      <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
-                        {lang === 'fa'
-                          ? `${activeSessionObj.modules.length.toLocaleString('fa-IR')} ماژول آموزشی`
-                          : `${activeSessionObj.modules.length} Modules`}
-                      </span>
-                    </div>
-                    <h3 className="text-base font-black text-slate-900 dark:text-white leading-snug">
-                      {lang === 'fa' ? activeSessionObj.titleFa : activeSessionObj.titleEn}
-                    </h3>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed">
-                      {activeSessionObj.metaphorFa}
-                    </p>
+            {/* Active Session Modules Selector (Left in RTL beside Orbit — fits height cleanly with inner list scroll if needed) */}
+            <div className="lg:col-span-5 lg:min-h-0 flex flex-col h-full overflow-hidden">
+              <div className="flex-1 min-h-0 flex flex-col justify-between gap-2.5 rounded-2xl bg-slate-50/80 dark:bg-[#0f171e] border border-slate-200/90 dark:border-slate-800 p-3 sm:p-3.5 overflow-hidden">
+                <div className="shrink-0 space-y-0.5 pb-2 border-b border-slate-200/80 dark:border-slate-800">
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span className="font-extrabold text-[#1f5163] dark:text-[#6fb3c6]">
+                      {lang === 'fa' ? `${activeSessionObj.numFa} · ${activeSessionObj.hoursFa}` : activeSessionObj.numFa}
+                    </span>
+                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                      {lang === 'fa'
+                        ? `${activeSessionObj.modules.length.toLocaleString('fa-IR')} ماژول آموزشی`
+                        : `${activeSessionObj.modules.length} Modules`}
+                    </span>
                   </div>
+                  <h3 className="text-sm sm:text-[15px] font-black text-slate-900 dark:text-white leading-snug">
+                    {lang === 'fa' ? activeSessionObj.titleFa : activeSessionObj.titleEn}
+                  </h3>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
+                    {activeSessionObj.metaphorFa}
+                  </p>
+                </div>
 
-                  {/* Clickable Full-Detail Module Cards */}
-                  <div className="space-y-2">
+                {/* Clickable Full-Detail Module Cards */}
+                <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto space-y-1.5 pe-0.5">
                     {activeSessionObj.modules.map((item) => {
                       const isSelected = hasLaunchedLesson && activeTab === item.id;
                       const isDone = isModuleCompleted(item.id, activeSessionObj.id);
@@ -3691,7 +4175,7 @@ Tasks:
                             type="button"
                             data-testid={`orbit-entry-module-${item.id}`}
                             onClick={(e) => handleTabClick(item.id, e, true)}
-                            className={`flex-1 min-w-0 group rounded-xl px-3 py-2.5 text-right border transition-all duration-150 cursor-pointer flex items-center gap-2.5 ${
+                            className={`flex-1 min-w-0 group rounded-xl px-2.5 py-2 text-right border transition-all duration-150 cursor-pointer flex items-center gap-2 ${
                               isSelected
                                 ? 'bg-[#1f5163] text-white border-[#1f5163] shadow-sm'
                                 : isCohortNext
@@ -3703,7 +4187,7 @@ Tasks:
                           >
                             <span
                               dir="ltr"
-                              className={`px-2 py-0.5 rounded-lg font-mono text-xs font-extrabold tabular-nums shrink-0 ${
+                              className={`px-1.5 py-0.5 rounded-md font-mono text-[11px] font-extrabold tabular-nums shrink-0 ${
                                 isSelected
                                   ? 'bg-white/20 text-white'
                                   : isCohortNext
@@ -3717,7 +4201,7 @@ Tasks:
                             </span>
                             <div className="min-w-0 flex-1">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-xs sm:text-[13px] font-extrabold leading-snug truncate">
+                                <span className="text-xs font-extrabold leading-snug truncate">
                                   {lang === 'fa' ? item.titleFa : item.titleEn}
                                 </span>
                                 {isCohortNext && !isSelected && (
@@ -3740,7 +4224,7 @@ Tasks:
                                 )}
                               </div>
                               <div
-                                className={`text-[11px] truncate mt-0.5 ${
+                                className={`text-[10.5px] truncate mt-0.5 ${
                                   isSelected ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'
                                 }`}
                               >
@@ -3780,21 +4264,20 @@ Tasks:
                     );
                   })}
                 </div>
-              </div>
 
-              <button
-                type="button"
-                data-testid="orbit-entry-start-session-btn"
-                onClick={(e) => handleTabClick(activeSessionObj.modules[0].id, e, true)}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#1f5163] hover:bg-[#163c4a] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
-              >
-                <Play className="w-3.5 h-3.5 fill-white shrink-0" />
-                <span>
-                  {lang === 'fa'
-                    ? `شروع آموزش ${activeSessionObj.numFa} با نمای ۱۰۰٪`
-                    : `Start ${activeSessionObj.numFa} at 100% View`}
-                </span>
-              </button>
+                <button
+                  type="button"
+                  data-testid="orbit-entry-start-session-btn"
+                  onClick={(e) => handleTabClick(activeSessionObj.modules[0].id, e, true)}
+                  className="shrink-0 w-full py-2 px-4 rounded-xl bg-[#1f5163] hover:bg-[#163c4a] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+                >
+                  <Play className="w-3.5 h-3.5 fill-white shrink-0" />
+                  <span>
+                    {lang === 'fa'
+                      ? `شروع آموزش ${activeSessionObj.numFa} با نمای ۱۰۰٪`
+                      : `Start ${activeSessionObj.numFa} at 100% View`}
+                  </span>
+                </button>
               </div>
             </div>
           </div>
@@ -3830,9 +4313,9 @@ Tasks:
             <div className="flex items-center gap-1.5 flex-wrap">
               <button
                 type="button"
-                onClick={(e) => handleTabClick('s1_demo', e, false)}
+                onClick={(e) => handleTabClick('s1_ws_intro', e, false)}
                 className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
-                  activeTab === 's1_demo'
+                  activeTab === 's1_ws_intro'
                     ? 'bg-[#1f5163]/10 dark:bg-[#6fb3c6]/15 border-[#1f5163]/40 text-[#1f5163] dark:text-[#6fb3c6]'
                     : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#1f5163]/40'
                 }`}
@@ -3860,7 +4343,7 @@ Tasks:
                 type="button"
                 onClick={(e) => {
                   if (activeTab === 'all') {
-                    setActiveTab('s1_demo');
+                    setActiveTab('s1_ws_intro');
                     setIsOrbitHubView(true);
                     setIsOrbitPaneCollapsed(true);
                   } else {
@@ -3910,12 +4393,14 @@ Tasks:
               : 'space-y-6'
           }
         >
-          {/* Pinned Top Module Context Strip (Non-scrolling Toolbar in Split View) */}
+          {/* Pinned Top Module Context Strip (Non-scrolling Toolbar in Split View; streamlined in Presentation Mode) */}
           {isSplitCockpit && currentModuleMeta && (
             <div
               data-testid="page0-pane-header"
               data-spotlight-ignore="true"
-              className="relative shrink-0 z-30 px-2.5 sm:px-3.5 py-1.5 bg-white/95 dark:bg-[#131c24]/95 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2"
+              className={`relative shrink-0 z-30 bg-white/95 dark:bg-[#131c24]/95 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 ${
+                isPresentationMode ? 'px-2.5 py-1' : 'px-2.5 sm:px-3.5 py-1.5'
+              }`}
             >
               <div className="flex items-center gap-2 min-w-0">
                 <div className="relative shrink-0">
@@ -3990,11 +4475,13 @@ Tasks:
                 >
                   {currentModuleMeta.num}
                 </span>
-                <div className="min-w-0 max-w-[180px] sm:max-w-[260px] 2xl:max-w-[380px]">
-                  <div className="text-[11.5px] font-extrabold text-slate-800 dark:text-slate-100 truncate">
-                    {lang === 'fa' ? currentModuleMeta.titleFa : currentModuleMeta.titleEn}
+                {!isPresentationMode && (
+                  <div className="min-w-0 max-w-[180px] sm:max-w-[260px] 2xl:max-w-[380px]">
+                    <div className="text-[11.5px] font-extrabold text-slate-800 dark:text-slate-100 truncate">
+                      {lang === 'fa' ? currentModuleMeta.titleFa : currentModuleMeta.titleEn}
+                    </div>
                   </div>
-                </div>
+                )}
               </div>
 
               <div className="flex items-center gap-1.5 shrink-0 flex-wrap xl:flex-nowrap">
@@ -4209,7 +4696,9 @@ Tasks:
             data-testid="page0-content-scroll"
             className={
               isSplitCockpit
-                ? `flex-1 min-h-0 overflow-y-auto p-3 sm:p-4 scroll-smooth space-y-4 ${activeTab !== null ? 'cpai-split-stage' : ''}`
+                ? `flex-1 min-h-0 overflow-y-auto scroll-smooth space-y-4 ${
+                    isPresentationMode ? 'p-1 sm:p-1.5' : 'p-3 sm:p-4'
+                  } ${activeTab !== null ? 'cpai-split-stage' : ''}`
                 : 'space-y-6'
             }
           >
@@ -4290,245 +4779,329 @@ Tasks:
         );
       })() || (
         <>
-      {/* ===================================================================== */}
-      {/* SESSION 1 MODULES: DATA INFRASTRUCTURE (DRIVE, MARKDOWN, GITHUB DCC)  */}
-      {/* ===================================================================== */}
-      {(activeTab === 'all' || activeTab === 's1_demo') && (
-        <Session1DemoModule lang={lang} activeTrackMetaphor={activeTrackMetaphor} />
-      )}
+          {FIVE_SESSIONS.map((sess) => (
+            <React.Fragment key={sess.id}>
+              {sess.id === 's1' && (
+                <>
+                  {(activeTab === 'all' || activeTab === 's1_ws_intro') && (
+                    <Session1WsIntroModule
+                      lang={lang}
+                      industryTrack={industryTrack}
+                      disciplineId={effectiveDiscipline}
+                      roleId={roleId}
+                      activeTrackMetaphor={activeTrackMetaphor}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      onOpenDisciplineModal={onOpenDisciplineModal}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 's1_office_evm') && (
+                    <Session1MicrosoftOfficeModule
+                      lang={lang}
+                      industryTrack={industryTrack}
+                      disciplineId={effectiveDiscipline}
+                      roleId={roleId}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      onOpenDisciplineModal={onOpenDisciplineModal}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 's1_drive_archive') && (
+                    <Session1DriveArchiveModule
+                      lang={lang}
+                      industryTrack={industryTrack}
+                      disciplineId={effectiveDiscipline}
+                      roleId={roleId}
+                      activeTrackMetaphor={activeTrackMetaphor}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      onOpenDisciplineModal={onOpenDisciplineModal}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 's1_sheets_forms') && (
+                    <Session1SheetsFormsModule
+                      lang={lang}
+                      industryTrack={industryTrack}
+                      disciplineId={effectiveDiscipline}
+                      roleId={roleId}
+                      cleanCsvContent={workspaceAdaptation.cleanCsvContent}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      onOpenDisciplineModal={onOpenDisciplineModal}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 's1_calendar_docs') && (
+                    <Session1CalendarDocsModule
+                      lang={lang}
+                      industryTrack={industryTrack}
+                      disciplineId={effectiveDiscipline}
+                      roleId={roleId}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      onOpenDisciplineModal={onOpenDisciplineModal}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 's1_apps_script') && (
+                    <Session1AppsScriptModule
+                      lang={lang}
+                      industryTrack={industryTrack}
+                      disciplineId={effectiveDiscipline}
+                      roleId={roleId}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      onOpenDisciplineModal={onOpenDisciplineModal}
+                    />
+                  )}
+                </>
+              )}
 
-      {(activeTab === 'all' || activeTab === 's1_drive') && (
-        <Session1DriveModule
-          lang={lang}
-          activeTrackMetaphor={activeTrackMetaphor}
-          cleanCsvContent={sessionCurriculum.cleanCsvContent}
-          downloadTextFile={downloadTextFile}
-          copyToClipboard={copyToClipboard}
-          copiedId={copiedId}
-          onLoadToSandbox={loadPromptToSandbox}
-        />
-      )}
+              {sess.id === 's_dcc' && (
+                <>
+                  {(activeTab === 'all' || activeTab === 's2_markdown_mermaid') && (
+                    <Session2MarkdownMermaidModule
+                      lang={lang}
+                      industryTrack={industryTrack}
+                      disciplineId={effectiveDiscipline}
+                      roleId={roleId}
+                      readmeMd={workspaceAdaptation.readmeMd}
+                      downloadTextFile={downloadTextFile}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      onOpenDisciplineModal={onOpenDisciplineModal}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 's2_git_dcc') && (
+                    <Session2GitDccModule
+                      lang={lang}
+                      industryTrack={industryTrack}
+                      disciplineId={effectiveDiscipline}
+                      roleId={roleId}
+                      activeTrackMetaphor={activeTrackMetaphor}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      onOpenDisciplineModal={onOpenDisciplineModal}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 's2_static_deploy') && (
+                    <Session2StaticDeployModule
+                      lang={lang}
+                      industryTrack={industryTrack}
+                      disciplineId={effectiveDiscipline}
+                      roleId={roleId}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      onOpenDisciplineModal={onOpenDisciplineModal}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 's2_github_ops') && (
+                    <Session2GithubOpsModule
+                      lang={lang}
+                      industryTrack={industryTrack}
+                      disciplineId={effectiveDiscipline}
+                      roleId={roleId}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      onOpenDisciplineModal={onOpenDisciplineModal}
+                    />
+                  )}
+                </>
+              )}
 
-      {(activeTab === 'all' || activeTab === 's1_markdown') && (
-        <Session1MarkdownModule
-          lang={lang}
-          readmeMd={sessionCurriculum.readmeMd}
-          downloadTextFile={downloadTextFile}
-          copyToClipboard={copyToClipboard}
-          copiedId={copiedId}
-        />
-      )}
+              {sess.id === 's2' && (
+                <>
+                  {(activeTab === 'all' || activeTab === 'prompt_definition') && (
+                    <Session2PromptDefinitionModule
+                      lang={lang}
+                      loadPromptToSandbox={loadPromptToSandbox}
+                      onGoToRcto={() => handleTabClick('prompting', undefined, true)}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 'prompting') && (
+                    <Session2RctoPromptingModule
+                      lang={lang}
+                      activeRctoPillars={activeRctoPillars}
+                      discMeta={discMeta}
+                      disciplinePromptPair={disciplinePromptPair}
+                      copiedId={copiedId}
+                      copyToClipboard={copyToClipboard}
+                      loadPromptToSandbox={loadPromptToSandbox}
+                      industryTrack={industryTrack}
+                      disciplineId={effectiveDiscipline}
+                      roleId={roleId}
+                      onOpenDisciplineModal={onOpenDisciplineModal}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 'tools') && (
+                    <Session2AiToolsModule
+                      lang={lang}
+                      otherPlatforms={OTHER_LLM_PLATFORMS}
+                      renderOtherLogo={renderOtherLlmLogo}
+                      openCompanionWindow={openCompanionWindow}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 'prompts_library') && (
+                    <Session2PromptLibraryModule
+                      lang={lang}
+                      promptLibrary={PROMPT_LIBRARY}
+                      copiedId={copiedId}
+                      copyToClipboard={copyToClipboard}
+                      loadPromptToSandbox={loadPromptToSandbox}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 'advanced_features') && (
+                    <Session2AdvancedFeaturesModule lang={lang} />
+                  )}
+                  {(activeTab === 'all' || activeTab === 'engineering_dashboards') && (
+                    <Session2EngineeringDashboardsModule
+                      lang={lang}
+                      industryTrack={industryTrack}
+                      trackDatasets={trackDatasets}
+                      selectedDatasetId={selectedDatasetId}
+                      onSelectDatasetId={setSelectedDatasetId}
+                      downloadTextFile={downloadTextFile}
+                      copyToClipboard={copyToClipboard}
+                      loadPromptToSandbox={loadPromptToSandbox}
+                      openCompanionWindow={openCompanionWindow}
+                    />
+                  )}
+                </>
+              )}
 
-      {(activeTab === 'all' || activeTab === 's1_github') && (
-        <Session1GithubModule lang={lang} activeTrackMetaphor={activeTrackMetaphor} />
-      )}
+              {sess.id === 's_nlm' && (
+                <>
+                  {(activeTab === 'all' || activeTab === 'notebooklm') && (
+                    <NotebookLmWorkshop
+                      lang={lang}
+                      industryTrack={industryTrack}
+                      disciplineId={effectiveDiscipline}
+                      roleId={roleId}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      copyToClipboard={copyToClipboard}
+                      copiedId={copiedId}
+                      onOpenHrToolsWorkshop={() => handleTabClick('hr_interactive_tools', undefined, true)}
+                      onOpenDisciplineModal={onOpenDisciplineModal}
+                      openCompanionWindow={openCompanionWindow}
+                      isPresentationMode={isPresentationMode}
+                      isSplitCockpit={isSplitCockpit}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 'hr_interactive_tools') && (
+                    <HrArtifactsCanvasWorkshop
+                      lang={lang}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      copyToClipboard={copyToClipboard}
+                      copiedId={copiedId}
+                    />
+                  )}
+                </>
+              )}
 
-      {/* SECTION 2-1: WHAT IS A PROMPT? (DEFINITION & ANATOMY) */}
-      {(activeTab === 'all' || activeTab === 'prompt_definition') && (
-        <Session2PromptDefinitionModule
-          lang={lang}
-          loadPromptToSandbox={loadPromptToSandbox}
-          onGoToRcto={() => handleTabClick('prompting', undefined, true)}
-        />
-      )}
+              {sess.id === 's3' && (
+                <>
+                  {(activeTab === 'all' || activeTab === 'contracts_and_gems') && (
+                    <ContractsAndGemsModule
+                      lang={lang}
+                      industryTrack={industryTrack}
+                      trackContracts={trackContracts}
+                      selectedContractId={selectedContractId}
+                      onSelectContractId={setSelectedContractId}
+                      downloadTextFile={downloadTextFile}
+                      copyToClipboard={copyToClipboard}
+                      copiedId={copiedId}
+                      loadPromptToSandbox={loadPromptToSandbox}
+                      openCompanionWindow={openCompanionWindow}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 'skills_lab') && (
+                    <ObsidianBrainSkillsWorkshop
+                      lang={lang}
+                      copyToClipboard={copyToClipboard}
+                      copiedId={copiedId}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      mode="agent_skills"
+                    />
+                  )}
+                </>
+              )}
 
-      {(activeTab === 'all' || activeTab === 'prompting') && (
-        <Session2RctoPromptingModule
-          lang={lang}
-          activeRctoPillars={activeRctoPillars}
-          discMeta={discMeta}
-          disciplinePromptPair={disciplinePromptPair}
-          copiedId={copiedId}
-          copyToClipboard={copyToClipboard}
-          loadPromptToSandbox={loadPromptToSandbox}
-        />
-      )}
+              {sess.id === 's4' && (
+                <>
+                  {(activeTab === 'all' || activeTab === 'mcp_lab') && (
+                    <div className="space-y-4">
+                      <div className="shrink-0 mx-3 mt-3 lg:mx-0 lg:mt-0 p-3.5 sm:p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                        <div className="space-y-1">
+                          <b className="text-cyan-800 dark:text-cyan-300 block">
+                            ☁️ آمادگی جلسه ۵ (اتصال مستقیم ابری — بدون نصب و بدون کامند پرومپت):
+                          </b>
+                          <p className="text-[#261a1d] dark:text-[#faedf3]">
+                            ۱) داشتن حساب فعال در <code>claude.ai</code> (رایگان یا Pro) · ۲) آشنایی با مسیر <code>Settings → Connectors → Add custom connector</code> · ۳) کپی لینک سرور از «جعبه ابزار سرورهای ابری» و تست فوری با DeepWiki یا Canva.
+                          </p>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-lg bg-cyan-600 text-white font-black text-[10px] shrink-0 self-start sm:self-center">
+                          Remote Cloud MCP
+                        </span>
+                      </div>
+                      <ObsidianBrainSkillsWorkshop
+                        lang={lang}
+                        copyToClipboard={copyToClipboard}
+                        copiedId={copiedId}
+                        onLoadToSandbox={loadPromptToSandbox}
+                        mode="mcp_protocol"
+                      />
+                    </div>
+                  )}
+                  {(activeTab === 'all' || activeTab === 'connectors') && (
+                    <ClaudeEnterpriseConnectors
+                      lang={lang}
+                      copyToClipboard={copyToClipboard}
+                      copiedId={copiedId}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 'safety') && (
+                    <SecurityGuardrailsModule lang={lang} />
+                  )}
+                  {(activeTab === 'all' || activeTab === 'obsidian_brain') && (
+                    <ObsidianBrainSkillsWorkshop
+                      lang={lang}
+                      copyToClipboard={copyToClipboard}
+                      copiedId={copiedId}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      mode="obsidian_vault"
+                    />
+                  )}
+                </>
+              )}
 
-      {(activeTab === 'all' || activeTab === 'tools') && (
-        <Session2AiToolsModule
-          lang={lang}
-          otherPlatforms={OTHER_LLM_PLATFORMS}
-          renderOtherLogo={renderOtherLlmLogo}
-          openCompanionWindow={openCompanionWindow}
-        />
-      )}
+              {sess.id === 's_db' && (activeTab === 'all' || activeTab === 's5_database_crud') && (
+                <DatabaseCrudWorkshop
+                  industryTrack={industryTrack}
+                  onLoadToSandbox={loadPromptToSandbox}
+                  copyToClipboard={copyToClipboard}
+                  copiedId={copiedId}
+                />
+              )}
 
-      {(activeTab === 'all' || activeTab === 'prompts_library') && (
-        <Session2PromptLibraryModule
-          lang={lang}
-          promptLibrary={PROMPT_LIBRARY}
-          copiedId={copiedId}
-          copyToClipboard={copyToClipboard}
-          loadPromptToSandbox={loadPromptToSandbox}
-        />
-      )}
-
-      {(activeTab === 'all' || activeTab === 'advanced_features') && (
-        <Session2AdvancedFeaturesModule lang={lang} />
-      )}
-
-      {(activeTab === 'all' || activeTab === 'engineering_dashboards') && (
-        <Session2EngineeringDashboardsModule
-          lang={lang}
-          industryTrack={industryTrack}
-          trackDatasets={trackDatasets}
-          selectedDatasetId={selectedDatasetId}
-          onSelectDatasetId={setSelectedDatasetId}
-          downloadTextFile={downloadTextFile}
-          copyToClipboard={copyToClipboard}
-          loadPromptToSandbox={loadPromptToSandbox}
-          openCompanionWindow={openCompanionWindow}
-        />
-      )}
-
-      {/* STANDALONE SECTION: GOOGLE NOTEBOOKLM MEGA-WORKSHOP */}
-      {(activeTab === 'all' || activeTab === 'notebooklm') && (
-        <NotebookLmWorkshop
-          lang={lang}
-          industryTrack={industryTrack}
-          disciplineId={effectiveDiscipline}
-          roleId={roleId}
-          onLoadToSandbox={loadPromptToSandbox}
-          copyToClipboard={copyToClipboard}
-          copiedId={copiedId}
-          onOpenHrToolsWorkshop={() => handleTabClick('hr_interactive_tools', undefined, true)}
-          onOpenDisciplineModal={onOpenDisciplineModal}
-          openCompanionWindow={openCompanionWindow}
-          isPresentationMode={isPresentationMode}
-          isSplitCockpit={isSplitCockpit}
-        />
-      )}
-
-      {/* POST-NOTEBOOKLM SECTION: INTERACTIVE HR & ADMIN TOOLS (NOTEBOOKLM + GEMINI + CLAUDE) */}
-      {(activeTab === 'all' || activeTab === 'hr_interactive_tools') && (
-        <HrArtifactsCanvasWorkshop
-          lang={lang}
-          onLoadToSandbox={loadPromptToSandbox}
-          copyToClipboard={copyToClipboard}
-          copiedId={copiedId}
-        />
-      )}
-
-      {/* SESSION 3 - MODULE 3-1: CONTRACTS & ASSISTANTS WORKSHOP (GEMS & PROJECTS) */}
-      {(activeTab === 'all' || activeTab === 'contracts_and_gems') && (
-        <ContractsAndGemsModule
-          lang={lang}
-          industryTrack={industryTrack}
-          trackContracts={trackContracts}
-          selectedContractId={selectedContractId}
-          onSelectContractId={setSelectedContractId}
-          downloadTextFile={downloadTextFile}
-          copyToClipboard={copyToClipboard}
-          copiedId={copiedId}
-          loadPromptToSandbox={loadPromptToSandbox}
-          openCompanionWindow={openCompanionWindow}
-        />
-      )}
-
-      {/* SESSION 3 - MODULE 3-3: AI SKILLS MASTERCLASS (SKILL.MD) */}
-      {(activeTab === 'all' || activeTab === 'skills_lab') && (
-        <ObsidianBrainSkillsWorkshop
-          lang={lang}
-          copyToClipboard={copyToClipboard}
-          copiedId={copiedId}
-          onLoadToSandbox={loadPromptToSandbox}
-          mode="agent_skills"
-        />
-      )}
-
-      {/* SESSION 4 - MODULE 4-1: MCP PROTOCOL & SERVERS LAB */}
-      {(activeTab === 'all' || activeTab === 'mcp_lab') && (
-        <div className="space-y-4">
-          {/* Pre-Session Cloud Remote MCP Readiness Banner (Zero CLI) */}
-          <div className="shrink-0 mx-3 mt-3 lg:mx-0 lg:mt-0 p-3.5 sm:p-4 rounded-2xl bg-cyan-500/10 border border-cyan-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
-            <div className="space-y-1">
-              <b className="text-cyan-800 dark:text-cyan-300 block">
-                ☁️ آمادگی جلسه ۴ (اتصال مستقیم ابری — بدون نصب و بدون کامند پرومپت):
-              </b>
-              <p className="text-[#261a1d] dark:text-[#faedf3]">
-                ۱) داشتن حساب فعال در <code>claude.ai</code> (رایگان یا Pro) · ۲) آشنایی با مسیر <code>Settings → Connectors → Add custom connector</code> · ۳) کپی لینک سرور از «جعبه ابزار سرورهای ابری» و تست فوری با DeepWiki یا Canva.
-              </p>
-            </div>
-            <span className="px-2.5 py-1 rounded-lg bg-cyan-600 text-white font-black text-[10px] shrink-0 self-start sm:self-center">
-              Remote Cloud MCP
-            </span>
-          </div>
-
-          <ObsidianBrainSkillsWorkshop
-            lang={lang}
-            copyToClipboard={copyToClipboard}
-            copiedId={copiedId}
-            onLoadToSandbox={loadPromptToSandbox}
-            mode="mcp_protocol"
-          />
-        </div>
-      )}
-
-      {/* SESSION 4 - MODULE 4-2: CLAUDE ENTERPRISE & GOOGLE CONNECTORS */}
-      {(activeTab === 'all' || activeTab === 'connectors') && (
-        <ClaudeEnterpriseConnectors
-          lang={lang}
-          copyToClipboard={copyToClipboard}
-          copiedId={copiedId}
-        />
-      )}
-
-      {/* SESSION 4 - MODULE 4-3: SAFETY GUARDRAILS, PAT SECURITY & HALLUCINATION DEFENSE */}
-      {(activeTab === 'all' || activeTab === 'safety') && (
-        <SecurityGuardrailsModule lang={lang} />
-      )}
-
-      {/* SESSION 4 - MODULE 4-4: OBSIDIAN SECOND BRAIN + CLAUDE & HERMES */}
-      {(activeTab === 'all' || activeTab === 'obsidian_brain') && (
-        <ObsidianBrainSkillsWorkshop
-          lang={lang}
-          copyToClipboard={copyToClipboard}
-          copiedId={copiedId}
-          onLoadToSandbox={loadPromptToSandbox}
-          mode="obsidian_vault"
-        />
-      )}
-
-      {/* ===================================================================== */}
-      {/* DEDICATED BRANCH BEFORE SESSION 5: DATABASE, SCHEMA & CRUD WORKSHOP   */}
-      {/* ===================================================================== */}
-      {(activeTab === 'all' || activeTab === 's5_database_crud') && (
-        <DatabaseCrudWorkshop
-          industryTrack={industryTrack}
-          onLoadToSandbox={loadPromptToSandbox}
-          copyToClipboard={copyToClipboard}
-          copiedId={copiedId}
-        />
-      )}
-
-      {/* ===================================================================== */}
-      {/* SESSION 5 MODULES: FULL ORCHESTRATION, MASTERCLASS & VIBE CODING      */}
-      {/* ===================================================================== */}
-      {(activeTab === 'all' || activeTab === 's5_orchestration') && (
-        <Session5OrchestrationModule
-          lang={lang}
-          trackLabelFa={activeTrackMetaphor.trackLabelFa}
-          orchestrationPrompt={sessionCurriculum.s5CapstoneSlides[1].codeSnippet || ''}
-          copyToClipboard={copyToClipboard}
-          copiedId={copiedId}
-          onLoadToSandbox={loadPromptToSandbox}
-        />
-      )}
-
-      {/* SESSION 5 - MODULE 5-2: ADVANCED ENGINEERING MASTERCLASS */}
-      {(activeTab === 'all' || activeTab === 'masterclass') && (
-        <Page0EngineeringMasterclass
-          lang={lang}
-          onLoadToSandbox={loadPromptToSandbox}
-          copyToClipboard={copyToClipboard}
-          copiedId={copiedId}
-        />
-      )}
-
-      {/* SESSION 5 - MODULE 5-3: BRIDGE TO VIBE CODING */}
-      {(activeTab === 'all' || activeTab === 's5_vibecoding') && (
-        <Session5VibeCodingModule lang={lang} />
-      )}
+              {sess.id === 's5' && (
+                <>
+                  {(activeTab === 'all' || activeTab === 's5_orchestration') && (
+                    <Session5OrchestrationModule
+                      lang={lang}
+                      trackLabelFa={activeTrackMetaphor.trackLabelFa}
+                      orchestrationPrompt={workspaceAdaptation.masterOrchestrationPrompt}
+                      copyToClipboard={copyToClipboard}
+                      copiedId={copiedId}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      industryTrack={industryTrack}
+                      disciplineId={effectiveDiscipline}
+                      roleId={roleId}
+                      onOpenDisciplineModal={onOpenDisciplineModal}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 'masterclass') && (
+                    <Page0EngineeringMasterclass
+                      lang={lang}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      copyToClipboard={copyToClipboard}
+                      copiedId={copiedId}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 's5_vibecoding') && (
+                    <Session5VibeCodingModule lang={lang} />
+                  )}
+                </>
+              )}
+            </React.Fragment>
+          ))}
         </>
       )}
 
@@ -4626,8 +5199,8 @@ Tasks:
       )}
           </div>
 
-          {/* Docked Collapsible Prompt Sandbox Drawer (Split View Only) */}
-          {isSplitCockpit && renderPromptSandbox(true)}
+          {/* Docked Collapsible Prompt Sandbox Drawer (Hidden while collapsed in Presentation Mode to maximize slide area) */}
+          {isSplitCockpit && (!isPresentationMode || isSandboxOpen) && renderPromptSandbox(true)}
         </div>
       </div>
       )}

@@ -1416,35 +1416,78 @@ export interface DisciplinePromptPair {
   engineeredBreakdownEn: { role: string; context: string; task: string; output: string };
 }
 
-export function getDisciplinePromptShowcase(disciplineId: DisciplineId): DisciplinePromptPair {
+const PROMPT_ROLE_HINTS: Record<
+  EngineeringRoleId,
+  { fa: string; en: string; focusFa: string; focusEn: string; everydayFa: string }
+> = {
+  director: {
+    fa: 'مدیرعامل / مدیر ارشد تصمیم‌گیر',
+    en: 'Executive Director / C-Suite',
+    focusFa: 'تصمیم‌گیری کلان، ریسک مالی، جریان نقدینگی و اولویت‌بندی سبد پروژه‌ها',
+    focusEn: 'executive trade-offs, cashflow risk, and portfolio prioritization',
+    everydayFa: 'تصمیم‌گیر اصلی و مدیر بودجه و اولویت‌های خانواده'
+  },
+  lead_superintendent: {
+    fa: 'مدیر واحد / سرپرست ارشد هماهنگ‌کننده',
+    en: 'Unit Manager / Lead Superintendent',
+    focusFa: 'رفع گلوگاه‌های بین‌واحدی، کنترل تحویل‌شدنی‌ها و هم‌ترازی برنامه هفتگی',
+    focusEn: 'cross-team bottleneck removal, milestone compliance, and weekly alignment',
+    everydayFa: 'هماهنگ‌کننده برنامه هفتگی، خریدها و کارهای مشترک خانواده'
+  },
+  technical_engineer: {
+    fa: 'کارشناس ارشد فنی / تحلیلگر داده و قرارداد',
+    en: 'Senior Technical Analyst / Specialist',
+    focusFa: 'تحلیل دقیق اعداد، انحرافات استانداردها، کنترل مستندات و طراحی ساختاریافته',
+    focusEn: 'root-cause metrics, code/standard validation, and technical accuracy',
+    everydayFa: 'برنامه‌ریز دقیق جدول هزینه‌ها، چک‌لیست‌ها و مقایسه فنی گزینه‌ها'
+  },
+  site_operator: {
+    fa: 'مجری میدانی / اپراتور خط اول',
+    en: 'Field Executor / Frontline Operator',
+    focusFa: 'چک‌لیست عملی فوری، پیشگیری از خطای روزمره و دستور کار شفاف گام‌به‌گام',
+    focusEn: 'immediate actionable checklist, field error prevention, and shift clarity',
+    everydayFa: 'مجری اقدام روزانه با چک‌لیست ساده، کوتاه و بی‌درنگ'
+  }
+};
+
+export function getDisciplinePromptShowcase(
+  disciplineId: DisciplineId,
+  roleId?: EngineeringRoleId
+): DisciplinePromptPair {
   const meta = getDisciplineMetadata(disciplineId);
   const content = getDisciplineExampleContent(disciplineId);
+  const roleHint = roleId ? PROMPT_ROLE_HINTS[roleId] : undefined;
 
   // 0. PAYA SAMAN PARS HOLDING TRACK
   if (meta.trackId === 'PAYA_SAMAN_PARS') {
+    const roleLabelFa = roleHint ? roleHint.fa : 'متخصص و مدیر ارشد';
+    const roleLabelEn = roleHint ? roleHint.en : 'Senior Specialist';
+    const roleFocusFa = roleHint ? ` با تمرکز ویژه بر ${roleHint.focusFa}` : '';
+    const roleFocusEn = roleHint ? ` prioritizing ${roleHint.focusEn}` : '';
+
     return {
       weakPromptFa: `«یک گزارش درباره وضعیت ${meta.titleFa} در هلدینگ پایا سامان پارس بنویس.»`,
       weakPromptEn: `"Write a status update about ${meta.titleEn} at Paya Saman Pars Holding."`,
-      weakCritiqueFa: `ایراد پرامپت: فاقد جایگاه سازمانی در دو بال هلدینگ، بدون اشاره به شرکت‌های تابعه، مدل قراردادی (EPC/EPC+F/BOT/BLT) و شاخص‌های مشخص (${meta.performanceMetricsFa[0]}). خروجی کلی و غیرقابل استناد در جلسه ستاد است.`,
-      weakCritiqueEn: `Flaw: Lacks holding persona, subsidiary scope, contract model (EPC+F/BOT/BLT), and measurable KPIs (${meta.performanceMetricsEn[0]}). Unusable for executive board decisions.`,
-      engineeredPromptFa: `تو مدیر ارشد و متخصص در حوزه ${meta.titleFa} در هلدینگ پایا سامان پارس (${meta.groupFa || 'دو بال اجرایی'}) بر مبنای ${meta.governingStandardsFa[0]} هستی [Role].
+      weakCritiqueFa: `ایراد پرامپت: فاقد جایگاه سازمانی (${roleLabelFa}) در دو بال هلدینگ، بدون اشاره به شرکت‌های تابعه، مدل قراردادی (EPC/EPC+F/BOT/BLT) و شاخص‌های مشخص (${meta.performanceMetricsFa[0]}). خروجی کلی و غیرقابل استناد است.`,
+      weakCritiqueEn: `Flaw: Lacks holding persona (${roleLabelEn}), subsidiary scope, contract model (EPC+F/BOT/BLT), and measurable KPIs (${meta.performanceMetricsEn[0]}). Unusable for decisions.`,
+      engineeredPromptFa: `تو ${roleLabelFa} در حوزه ${meta.titleFa} در هلدینگ پایا سامان پارس (${meta.groupFa || 'دو بال اجرایی'}) بر مبنای ${meta.governingStandardsFa[0]} هستی [Role].
 زمینه مسئله و چالش اجرایی در کارگاه یا ستاد هلدینگ: ${content.businessProblemFa} [Context].
 شاخص‌های پایش و کنترل در اختیار تو شامل [${meta.performanceMetricsFa.join(' | ')}] است (با تفکیک فکت ثبت‌شده از اعداد نیازمند تکمیل).
-وظیفه تو این است که گلوگاه‌های اجرایی، مالی یا قراردادی را تحلیل کرده، هم‌افزایی شرکت‌های تابعه مرتبط را مشخص کنی و برنامه اقدام فوری تدوین نمایی [Task].
+وظیفه تو این است که گلوگاه‌های اجرایی، مالی یا قراردادی را${roleFocusFa} تحلیل کرده، هم‌افزایی شرکت‌های تابعه مرتبط را مشخص کنی و برنامه اقدام فوری تدوین نمایی [Task].
 خروجی باید در قالب یک جدول مدیریتی ۴ ستونه با عناوین [محور / پروژه یا شرکت تابعه | ریسک یا گلوگاه کلیدی | اثر بر دو بال و مدل قراردادی | اقدام اصلاحی با مسئول و زمان] بدون مقدمه‌چینی اضافی ارائه شود [Output].`,
-      engineeredPromptEn: `You are a Senior Specialist in ${meta.titleEn} at Paya Saman Pars Holding (${meta.groupEn || 'Dual-Wing Operations'}) adhering to ${meta.governingStandardsEn[0]} [Role].
+      engineeredPromptEn: `You are a ${roleLabelEn} in ${meta.titleEn} at Paya Saman Pars Holding (${meta.groupEn || 'Dual-Wing Operations'}) adhering to ${meta.governingStandardsEn[0]} [Role].
 Operational & Holding Context: ${content.businessProblemEn} [Context].
 Available control indicators include: [${meta.performanceMetricsEn.join(' | ')}] (strictly distinguishing verified facts from unpopulated portal fields).
-Your task is to diagnose execution/contractual bottlenecks, identify cross-subsidiary synergies, and prescribe concrete immediate actions [Task].
+Your task is to diagnose execution/contractual bottlenecks${roleFocusEn}, identify cross-subsidiary synergies, and prescribe concrete immediate actions [Task].
 Output format must be a crisp 4-column executive Markdown table: [Project / Subsidiary | Key Bottleneck | Contract & Wing Impact | Action Owner & Timeline] with zero preamble [Output].`,
       engineeredBreakdownFa: {
-        role: `متخصص ارشد ${meta.shortTitleFa} · هلدینگ پایا سامان پارس`,
+        role: `${roleLabelFa} ${meta.shortTitleFa} · هلدینگ پایا سامان پارس`,
         context: content.businessProblemFa.slice(0, 100) + '...',
-        task: `تحلیل گلوگاه‌های ${meta.performanceMetricsFa[0]} و هم‌افزایی دو بال و ۱۴ شرکت تابعه`,
+        task: `تحلیل گلوگاه‌های ${meta.performanceMetricsFa[0]}${roleFocusFa}`,
         output: `جدول ۴ ستونه: [پروژه/شرکت تابعه | ریسک کلیدی | اثر قراردادی | اقدام اصلاحی]`
       },
       engineeredBreakdownEn: {
-        role: `Senior Lead in ${meta.shortTitleEn} · Paya Saman Pars Holding`,
+        role: `${roleLabelEn} in ${meta.shortTitleEn} · Paya Saman Pars Holding`,
         context: content.businessProblemEn.slice(0, 100) + '...',
         task: `Diagnose ${meta.performanceMetricsEn[0]} bottlenecks across subsidiaries & contract models`,
         output: `4-column table: [Project / Subsidiary | Bottleneck | Contract Impact | Action Plan]`
@@ -1478,6 +1521,7 @@ Output format must be a crisp 4-column executive Markdown table: [Project / Subs
 
     const roleFa = generalRoleFaMap[disciplineId] || `مشاور و راهنمای هوشمند در زمینه ${meta.titleFa}`;
     const roleEn = generalRoleEnMap[disciplineId] || `Smart Lifestyle Advisor in ${meta.titleEn}`;
+    const everydayAngleFa = roleHint ? ` (مخاطب و سطح: ${roleHint.everydayFa})` : '';
 
     return {
       weakPromptFa: `«یک متن درباره ${meta.titleFa} برای من بنویس و چند توصیه کلی بده.»`,
@@ -1485,7 +1529,7 @@ Output format must be a crisp 4-column executive Markdown table: [Project / Subs
       weakCritiqueFa: `ایراد پرامپت: فاقد نقش مشخص، فاقد شرایط عینی زندگی، بدون اشاره به شاخص‌های ملموس (${meta.performanceMetricsFa[0]}) و با خروجی مبهم و توصیه‌ای تکراری.`,
       weakCritiqueEn: `Flaw: Lacks persona, family/real-life context, specific metrics (${meta.performanceMetricsEn[0]}), and actionable constraints. Yields superficial advice.`,
       engineeredPromptFa: `تو ${roleFa} هستی [Role].
-دغدغه و وضعیت فعلی در زندگی روزمره: ${content.businessProblemFa} [Context].
+دغدغه و وضعیت فعلی در زندگی روزمره${everydayAngleFa}: ${content.businessProblemFa} [Context].
 اطلاعات و شاخص‌های در دسترس خانواده بر اساس [${meta.performanceMetricsFa.join(' | ')}] است.
 وظیفه تو این است که با زبانی صمیمی، ملموس و خودمانی، راهکارهای عملی و بی‌درنگ برای حل این دغدغه تدوین کنی [Task].
 خروجی باید در قالب یک جدول کاربردی ۴ ستونه با عناوین [دغدغه اصلی | راهکار هوشمند روزمره | صرفه‌جویی زمان / هزینه | اقدام عملی مشخص برای امروز] بدون مقدمه‌چینی اضافی ارائه شود [Output].`,
@@ -1495,7 +1539,7 @@ Available lifestyle indicators include: [${meta.performanceMetricsEn.join(' | ')
 Your task is to craft practical, empathetic, and actionable everyday solutions [Task].
 Output format must be a structured 4-column Markdown table: [Core Concern | Smart Lifestyle Solution | Time / Cost Saved | Immediate Today Action] with zero preamble [Output].`,
       engineeredBreakdownFa: {
-        role: roleFa,
+        role: `${roleFa}${everydayAngleFa}`,
         context: content.businessProblemFa.slice(0, 100) + '...',
         task: `ارائه راهکارهای ملموس حل دغدغه بر پایه ${meta.performanceMetricsFa[0]}`,
         output: `جدول ۴ ستونه: [دغدغه اصلی | راهکار هوشمند | صرفه‌جویی | اقدام عملی]`
@@ -1511,29 +1555,33 @@ Output format must be a structured 4-column Markdown table: [Core Concern | Smar
 
   // 2. OIL, GAS & PETROCHEMICAL EPCC TRACK
   if (meta.trackId === 'ENERGY_PETRO') {
+    const roleLabelFa = roleHint ? roleHint.fa : 'مهندس ارشد فرآیند و هماهنگ‌کننده تخصصی';
+    const roleLabelEn = roleHint ? roleHint.en : 'Lead Process Engineer';
+    const roleFocusFa = roleHint ? ` با اولویت ${roleHint.focusFa}` : '';
+
     return {
       weakPromptFa: `«وضعیت واحد ${meta.titleFa} را تحلیل کن و یک گزارش کلی بده.»`,
       weakPromptEn: `"Analyze unit status in ${meta.titleEn} and give a generic summary."`,
-      weakCritiqueFa: `ایراد پرامپت: فاقد نقش تخصصی پالایشگاهی، بدون تلمتری DCS و بدون استانداردهای مرجع فرآیندی (${meta.governingStandardsFa[0]}). خروجی فاقد ارزش برای اتاق کنترل است.`,
-      weakCritiqueEn: `Flaw: Lacks plant engineering persona, DCS historian telemetry, reference codes (${meta.governingStandardsEn[0]}), and safety boundaries. Useless for CCR operators.`,
-      engineeredPromptFa: `تو مهندس ارشد فرآیند و هماهنگ‌کننده تخصصی در واحد ${meta.titleFa} بر مبنای استاندارد ${meta.governingStandardsFa[0]} هستی [Role].
+      weakCritiqueFa: `ایراد پرامپت: فاقد نقش تخصصی (${roleLabelFa})، بدون تلمتری DCS و بدون استانداردهای مرجع فرآیندی (${meta.governingStandardsFa[0]}). خروجی فاقد ارزش عملیاتی است.`,
+      weakCritiqueEn: `Flaw: Lacks plant persona (${roleLabelEn}), DCS historian telemetry, reference codes (${meta.governingStandardsEn[0]}), and safety boundaries. Useless for CCR operators.`,
+      engineeredPromptFa: `تو ${roleLabelFa} در واحد ${meta.titleFa} بر مبنای استاندارد ${meta.governingStandardsFa[0]} هستی [Role].
 در حال حاضر با چالش عملیاتی و ریسک ایمنی فرآیندی در پلنت روبرو هستیم: ${content.businessProblemFa} [Context].
 داده‌های بلادرنگ تلمتری سیستم DCS و سنسورهای صنعتی بر اساس شاخص‌های [${meta.performanceMetricsFa.join(' | ')}] در اختیار توست.
-وظیفه تو این است که ریشه افت راندمان یا ریسک شات‌دان را تحلیل کرده، انطباق با حدود ایمنی را ارزیابی و سناریوی بهینه را پیشنهاد دهی [Task].
+وظیفه تو این است که${roleFocusFa} ریشه افت راندمان یا ریسک شات‌دان را تحلیل کرده، انطباق با حدود ایمنی را ارزیابی و سناریوی بهینه را پیشنهاد دهی [Task].
 خروجی باید در یک ماتریس ایمنی فرآیندی ۴ ستونه با عناوین [تجهیز / تگ فرآیندی | حد مجاز عملیاتی (SOP/MAWP) | انحراف سنسوری DCS | دستور کار فوری اتاق کنترل و بهره‌برداری] بدون زیاده‌گویی استخراج شود [Output].`,
-      engineeredPromptEn: `You are a Lead Process Engineer and Unit Coordinator in ${meta.titleEn} adhering to ${meta.governingStandardsEn[0]} [Role].
+      engineeredPromptEn: `You are a ${roleLabelEn} in ${meta.titleEn} adhering to ${meta.governingStandardsEn[0]} [Role].
 Plant Operational Challenge: ${content.businessProblemEn} [Context].
 Input DCS telemetry encompasses continuous metrics: [${meta.performanceMetricsEn.join(' | ')}].
 Your task is to analyze hydraulic/thermal root anomalies, evaluate safety limits, and formulate operational mitigation protocols [Task].
 Output format must be a structured 4-column Process Safety Matrix: [Critical Tag / Equipment | Operating Limit (SOP/MAWP) | Observed DCS Deviation | CCR Action Directive] with zero preamble [Output].`,
       engineeredBreakdownFa: {
-        role: `مهندس ارشد فرآیند ${meta.shortTitleFa} (${meta.governingStandardsFa[0]})`,
+        role: `${roleLabelFa} در ${meta.shortTitleFa} (${meta.governingStandardsFa[0]})`,
         context: content.businessProblemFa.slice(0, 100) + '...',
-        task: `تحلیل ریشه انحرافات DCS در ${meta.performanceMetricsFa[0]} و تدوین سناریوی اصلاحی`,
+        task: `تحلیل ریشه انحرافات DCS در ${meta.performanceMetricsFa[0]}${roleFocusFa}`,
         output: `ماتریس ۴ ستونه: [تگ فرآیندی | حد مجاز عملیاتی | انحراف DCS | اقدام اتاق کنترل]`
       },
       engineeredBreakdownEn: {
-        role: `Lead Process Engineer in ${meta.shortTitleEn} (${meta.governingStandardsEn[0]})`,
+        role: `${roleLabelEn} in ${meta.shortTitleEn} (${meta.governingStandardsEn[0]})`,
         context: content.businessProblemEn.slice(0, 100) + '...',
         task: `Analyze root DCS deviations in ${meta.performanceMetricsEn[0]} and prescribe CCR actions`,
         output: `4-column matrix: [Process Tag | Operating Limit | DCS Deviation | CCR Directive]`
@@ -1542,32 +1590,36 @@ Output format must be a structured 4-column Process Safety Matrix: [Critical Tag
   }
 
   // 3. CIVIL & INFRASTRUCTURE TRACK (Default)
+  const roleLabelFa = roleHint ? roleHint.fa : 'مهندس ارشد و هماهنگ‌کننده تخصصی';
+  const roleLabelEn = roleHint ? roleHint.en : 'Lead Specialist';
+  const roleFocusFa = roleHint ? ` با تمرکز ویژه بر ${roleHint.focusFa}` : '';
+
   return {
     weakPromptFa: `«یک گزارش درباره وضعیت ${meta.titleFa} برای من بنویس.»`,
     weakPromptEn: `"Write a report and analysis about ${meta.titleEn}."`,
-    weakCritiqueFa: `ایراد پرامپت: فاقد نقش کارگاهی، فاقد داده‌های سنسوری و استانداردهای مرجع (${meta.governingStandardsFa[0]}) و بدون خروجی ساختاریافته. نتیجه متنی کلی و توهم‌آمیز خواهد بود.`,
-    weakCritiqueEn: `Flaw: Lacks site engineer persona, geotechnical metrics (${meta.performanceMetricsEn[0]}), reference standards, and contractual constraints. Yields generic textbook fluff.`,
-    engineeredPromptFa: `تو مهندس ارشد و هماهنگ‌کننده تخصصی در واحد ${meta.titleFa} بر مبنای استاندارد ${meta.governingStandardsFa[0]} هستی [Role].
-در حال حاضر با چالش کارگاهی و قراردادی در مگاپروژه روبرو هستیم: ${content.businessProblemFa} [Context].
-داده‌های میدانی، قرائت‌های ابزاردقیق و پارامترهای اجرایی بر اساس شاخص‌های [${meta.performanceMetricsFa.join(' | ')}] در اختیار توست.
-وظیفه تو این است که ریشه انحرافات ژئوتکنیکی/اجرایی را تحلیل کرده، ریسک‌های قراردادی و مالی را پیشگیری کنی و دستور کار مشخصی ارائه دهی [Task].
-خروجی باید در یک جدول ۴ ستونه با عناوین [عامل بحرانی کارگاه | حد مجاز استاندارد | انحراف اندازه‌گیری‌شده | اقدام اصلاحی کارگاه / دفتر فنی] بدون مقدمه و حاشیه استخراج شود [Output].`,
-    engineeredPromptEn: `You are a Lead Specialist in ${meta.titleEn} adhering to ${meta.governingStandardsEn[0]} [Role].
-Site Operational Context: ${content.businessProblemEn} [Context].
-Input site telemetry encompasses key metrics: [${meta.performanceMetricsEn.join(' | ')}].
-Your task is to analyze geotechnical/structural root causes and formulate risk mitigation protocols [Task].
-Output format must be a structured 4-column Markdown table: [Critical Anomaly | Engineering Limit | Current Deviation | Site Action Plan] with zero preamble [Output].`,
+    weakCritiqueFa: `ایراد پرامپت: فاقد جایگاه (${roleLabelFa})، فاقد داده‌های میدانی و استانداردهای مرجع (${meta.governingStandardsFa[0]}) و بدون خروجی ساختاریافته. نتیجه متنی کلی و غیرقابل استناد خواهد بود.`,
+    weakCritiqueEn: `Flaw: Lacks specialist persona (${roleLabelEn}), project metrics (${meta.performanceMetricsEn[0]}), reference standards, and contractual constraints. Yields generic textbook fluff.`,
+    engineeredPromptFa: `تو ${roleLabelFa} در واحد ${meta.titleFa} بر مبنای استاندارد ${meta.governingStandardsFa[0]} هستی [Role].
+در حال حاضر با چالش اجرایی و قراردادی زیر در پروژه روبرو هستیم: ${content.businessProblemFa} [Context].
+داده‌های میدانی و پارامترهای کنترل بر اساس شاخص‌های [${meta.performanceMetricsFa.join(' | ')}] در اختیار توست.
+وظیفه تو این است که${roleFocusFa} ریشه انحرافات را تحلیل کرده، ریسک‌های فنی و مالی را پیشگیری کنی و دستور کار مشخصی ارائه دهی [Task].
+خروجی باید در یک جدول ۴ ستونه با عناوین [عامل بحرانی | حد مجاز استاندارد | انحراف اندازه‌گیری‌شده | اقدام اصلاحی با مسئول و زمان] بدون مقدمه و حاشیه استخراج شود [Output].`,
+    engineeredPromptEn: `You are a ${roleLabelEn} in ${meta.titleEn} adhering to ${meta.governingStandardsEn[0]} [Role].
+Operational Context: ${content.businessProblemEn} [Context].
+Input telemetry encompasses key metrics: [${meta.performanceMetricsEn.join(' | ')}].
+Your task is to analyze root causes and formulate risk mitigation protocols [Task].
+Output format must be a structured 4-column Markdown table: [Critical Anomaly | Engineering Limit | Current Deviation | Action Plan] with zero preamble [Output].`,
     engineeredBreakdownFa: {
-      role: `مهندس ارشد ${meta.shortTitleFa} منطبق بر ${meta.governingStandardsFa[0]}`,
+      role: `${roleLabelFa} در ${meta.shortTitleFa} (${meta.governingStandardsFa[0]})`,
       context: content.businessProblemFa.slice(0, 100) + '...',
-      task: `واکاوی ریشه انحرافات ${meta.performanceMetricsFa[0]} و تدوین برنامه اقدام کارگاه`,
-      output: `جدول ۴ ستونه: [عامل بحرانی کارگاه | حد استاندارد | انحراف | اقدام اصلاحی]`
+      task: `واکاوی ریشه انحرافات ${meta.performanceMetricsFa[0]}${roleFocusFa}`,
+      output: `جدول ۴ ستونه: [عامل بحرانی | حد استاندارد | انحراف | اقدام اصلاحی]`
     },
     engineeredBreakdownEn: {
-      role: `Lead Specialist in ${meta.shortTitleEn} (${meta.governingStandardsEn[0]})`,
+      role: `${roleLabelEn} in ${meta.shortTitleEn} (${meta.governingStandardsEn[0]})`,
       context: content.businessProblemEn.slice(0, 100) + '...',
-      task: `Analyze root anomalies in ${meta.performanceMetricsEn[0]} and prescribe site actions`,
-      output: `4-column Markdown table: [Site Anomaly | Standard Limit | Deviation | Site Action Plan]`
+      task: `Analyze root anomalies in ${meta.performanceMetricsEn[0]} and prescribe action plans`,
+      output: `4-column Markdown table: [Anomaly | Standard Limit | Deviation | Action Plan]`
     }
   };
 }
