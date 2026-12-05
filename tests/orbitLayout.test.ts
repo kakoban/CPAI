@@ -5,6 +5,7 @@ import {
   computeOrbitStepDeg,
   computeOrbitNodePosition,
   getTopOrbitIndex,
+  moveOrbitSessionByDelta,
   moveOrbitSessionInOrder,
   normalizeOrbitDeg,
   sanitizeOrbitSessionOrder,
@@ -74,6 +75,14 @@ test('moveOrbitSessionInOrder and stepOrbitSessionInOrder support drag-and-drop 
   assert.deepEqual(moveOrbitSessionInOrder(start, 's_nlm', 1), ['s1', 's_nlm', 's_dcc', 's2', 's3']);
   assert.deepEqual(stepOrbitSessionInOrder(start, 's1', -1), ['s_dcc', 's2', 's_nlm', 's3', 's1']);
   assert.deepEqual(stepOrbitSessionInOrder(start, 's3', 1), ['s3', 's1', 's_dcc', 's2', 's_nlm']);
+});
+
+test('moveOrbitSessionByDelta moves items up/down cleanly for linear top-to-bottom tree mode', () => {
+  const start = ['s1', 's_dcc', 's2', 's3'];
+  assert.deepEqual(moveOrbitSessionByDelta(start, 's1', -1), start);
+  assert.deepEqual(moveOrbitSessionByDelta(start, 's3', 1), start);
+  assert.deepEqual(moveOrbitSessionByDelta(start, 's2', -1), ['s1', 's2', 's_dcc', 's3']);
+  assert.deepEqual(moveOrbitSessionByDelta(start, 's_dcc', 1), ['s1', 's2', 's_dcc', 's3']);
 });
 
 test('sortSessionsByOrbitOrder orders session objects cleanly by custom admin sequence', () => {

@@ -84,7 +84,7 @@ import {
   ModuleToolItem
 } from './data/moduleToolsRegistry';
 import { OWJ_LOGO, OWJ_LOGO_FALLBACK } from './data/logo';
-import { Clock, Moon, Sun, Globe, Copy, Printer, RotateCcw, Check, BookOpen, Layers, Award, DollarSign, TrendingUp, Brain, Cpu, Boxes, Split, Target, Gauge, ShieldCheck, Network, Workflow, Calendar, HardDrive, Cloud, Calculator, Bot, Server, Sparkles, Trophy, Lock, Unlock, GraduationCap, Menu, PanelLeftClose, Home, FileCode2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Maximize2, Minimize2, StickyNote, LayoutDashboard, Building2, ZoomIn, ZoomOut } from 'lucide-react';
+import { Clock, Moon, Sun, Globe, Copy, Printer, RotateCcw, Check, BookOpen, Layers, Award, DollarSign, TrendingUp, Brain, Cpu, Boxes, Split, Target, Gauge, ShieldCheck, Network, Workflow, Calendar, HardDrive, Cloud, Calculator, Bot, Server, Sparkles, Trophy, Lock, Unlock, GraduationCap, Menu, PanelLeftClose, Home, FileCode2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Maximize2, Minimize2, StickyNote, LayoutDashboard, Building2, ZoomIn, ZoomOut, SlidersHorizontal } from 'lucide-react';
 
 export type AppPage = 'landing' | 'quiz' | 'verify' | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21;
 
@@ -328,8 +328,31 @@ export default function App() {
   const [presentationZoom, setPresentationZoom] = useState<number>(1.05);
   const [isNativeFullscreen, setIsNativeFullscreen] = useState<boolean>(false);
   const [isPresenterNotesOpen, setIsPresenterNotesOpen] = useState<boolean>(false);
+  const [activePage0ModuleTitle, setActivePage0ModuleTitle] = useState<string>('');
+  const [isUtilityMenuOpen, setIsUtilityMenuOpen] = useState<boolean>(false);
+  const utilityMenuRef = React.useRef<HTMLDivElement | null>(null);
   const wasNativeFullscreenRef = React.useRef<boolean>(false);
   const suppressFullscreenExitRef = React.useRef<boolean>(false);
+
+  useEffect(() => {
+    if (!isUtilityMenuOpen) return;
+    const handleOutside = (e: PointerEvent) => {
+      if (utilityMenuRef.current && !utilityMenuRef.current.contains(e.target as Node)) {
+        setIsUtilityMenuOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsUtilityMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', handleOutside);
+    window.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('pointerdown', handleOutside);
+      window.removeEventListener('keydown', handleEsc);
+    };
+  }, [isUtilityMenuOpen]);
 
   const stepPresentationZoom = (delta: number) => {
     setPresentationZoom((prev) => Number(Math.min(1.6, Math.max(0.8, prev + delta)).toFixed(2)));
@@ -1440,6 +1463,162 @@ export default function App() {
     );
   }
 
+  const utilityDropdownNode = isUtilityMenuOpen && (
+    <div
+      data-testid="topbar-utility-menu"
+      dir={lang === 'fa' ? 'rtl' : 'ltr'}
+      className="absolute top-full end-0 mt-2 w-72 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[0_8px_24px_rgba(31,35,40,0.08)] p-4 space-y-3.5 z-50 text-[13px] text-[var(--cpai-text)]"
+    >
+      <div className="font-bold text-[14px] text-[var(--cpai-text)] pb-2 border-b border-[var(--cpai-border)]">
+        {lang === 'fa' ? 'تنظیمات و ابزارهای نمایش' : 'Display & View Controls'}
+      </div>
+
+      {isPresentationMode && (
+        <div
+          data-testid="presentation-zoom-controls"
+          className="flex items-center justify-between gap-2"
+          title={lang === 'fa' ? 'زوم کل ماژول در حالت ارائه' : 'Zoom Entire Module'}
+        >
+          <span className="text-[13px] font-medium text-[var(--cpai-muted)]">
+            {lang === 'fa' ? 'بزرگ‌نمایی' : 'Module Zoom'}
+          </span>
+          <div className="inline-flex items-center gap-1 p-1 rounded-[10px] border border-[var(--cpai-border)] bg-[var(--cpai-surface-subtle)]">
+            <button
+              type="button"
+              data-testid="presentation-zoom-out"
+              onClick={() => stepPresentationZoom(-0.1)}
+              disabled={presentationZoom <= 0.8}
+              className="p-1.5 rounded-lg text-[var(--cpai-text)] hover:bg-[var(--cpai-surface)] disabled:opacity-35 cursor-pointer"
+              title={lang === 'fa' ? 'کوچک‌نمایی' : 'Zoom out'}
+            >
+              <ZoomOut className="w-4 h-4" />
+            </button>
+            <button
+              type="button"
+              data-testid="presentation-zoom-reset"
+              onClick={() => setPresentationZoom(1.05)}
+              dir="ltr"
+              className="px-2 py-0.5 text-[13px] font-mono font-bold text-[var(--cpai-primary)] hover:bg-[var(--cpai-surface)] rounded-md cursor-pointer tabular-nums"
+              title={lang === 'fa' ? 'بازگشت به ۱۰۵٪' : 'Reset zoom to 105%'}
+            >
+              {Math.round(presentationZoom * 100)}%
+            </button>
+            <button
+              type="button"
+              data-testid="presentation-zoom-in"
+              onClick={() => stepPresentationZoom(0.1)}
+              disabled={presentationZoom >= 1.6}
+              className="p-1.5 rounded-lg text-[var(--cpai-text)] hover:bg-[var(--cpai-surface)] disabled:opacity-35 cursor-pointer"
+              title={lang === 'fa' ? 'بزرگ‌نمایی' : 'Zoom in'}
+            >
+              <ZoomIn className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          onClick={() => setLang((prev) => (prev === 'fa' ? 'en' : 'fa'))}
+          className="flex items-center justify-center gap-2 min-h-[38px] px-3 py-1.5 rounded-[10px] border border-[var(--cpai-border)] bg-[var(--cpai-bg)] hover:border-[var(--cpai-primary)] text-[13px] font-medium text-[var(--cpai-text)] transition-colors cursor-pointer"
+        >
+          <Globe className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
+          <span>{lang === 'fa' ? 'زبان: EN' : 'Language: فا'}</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
+          className="flex items-center justify-center gap-2 min-h-[38px] px-3 py-1.5 rounded-[10px] border border-[var(--cpai-border)] bg-[var(--cpai-bg)] hover:border-[var(--cpai-primary)] text-[13px] font-medium text-[var(--cpai-text)] transition-colors cursor-pointer"
+        >
+          {theme === 'dark' ? (
+            <>
+              <Sun className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
+              <span>{lang === 'fa' ? 'حالت روشن' : 'Light Mode'}</span>
+            </>
+          ) : (
+            <>
+              <Moon className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
+              <span>{lang === 'fa' ? 'حالت تاریک' : 'Dark Mode'}</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      <button
+        type="button"
+        onClick={() => {
+          try {
+            if (typeof document !== 'undefined') {
+              if (document.fullscreenElement) {
+                document.exitFullscreen?.().catch(() => {});
+              } else {
+                document.documentElement.requestFullscreen?.().catch(() => {});
+              }
+            }
+          } catch {}
+          setIsUtilityMenuOpen(false);
+        }}
+        className="w-full flex items-center justify-between gap-2 min-h-[38px] px-3 py-1.5 rounded-[10px] border border-[var(--cpai-border)] bg-[var(--cpai-bg)] hover:border-[var(--cpai-primary)] text-[13px] font-medium text-[var(--cpai-text)] transition-colors cursor-pointer"
+      >
+        <span className="flex items-center gap-2">
+          <Maximize2 className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
+          <span>
+            {isNativeFullscreen
+              ? lang === 'fa' ? 'خروج از تمام‌صفحه مرورگر' : 'Exit Browser Fullscreen'
+              : lang === 'fa' ? 'تمام‌صفحه مرورگر (F11)' : 'Browser Fullscreen'}
+          </span>
+        </span>
+      </button>
+
+      {isPresentationMode && (
+        <button
+          type="button"
+          onClick={() => {
+            setIsPresenterNotesOpen((prev) => !prev);
+            setIsUtilityMenuOpen(false);
+          }}
+          data-testid="presenter-notes-toggle"
+          aria-pressed={isPresenterNotesOpen}
+          className={`w-full flex items-center justify-between gap-2 min-h-[38px] px-3 py-1.5 rounded-[10px] border text-[13px] font-medium transition-colors cursor-pointer ${
+            isPresenterNotesOpen
+              ? 'bg-[var(--cpai-primary-soft)] border-[var(--cpai-primary)] text-[var(--cpai-primary-strong)]'
+              : 'bg-[var(--cpai-bg)] border-[var(--cpai-border)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)]'
+          }`}
+        >
+          <span className="flex items-center gap-2">
+            <StickyNote className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
+            <span>{lang === 'fa' ? 'یادداشت مدرس (N)' : 'Presenter Notes (N)'}</span>
+          </span>
+        </button>
+      )}
+
+      {isPresentationMode && activePopoutTools.length > 0 && (
+        <div className="pt-2 border-t border-[var(--cpai-border)] space-y-1.5">
+          <div className="text-[13px] font-semibold text-[var(--cpai-muted)]">
+            {lang === 'fa' ? 'پنجره‌های باز:' : 'Open Windows:'}
+          </div>
+          {activePopoutTools.map((pt) => (
+            <button
+              key={pt.id}
+              type="button"
+              data-testid={`bring-popout-front-${pt.id}`}
+              onClick={() => {
+                bringPopoutToFront(pt);
+                setIsUtilityMenuOpen(false);
+              }}
+              className="w-full inline-flex items-center gap-2 px-3 py-1.5 rounded-[10px] bg-[var(--cpai-primary-soft)] border border-[var(--cpai-primary)]/30 text-[var(--cpai-primary-strong)] text-[13px] font-medium cursor-pointer"
+            >
+              <ToolBrandLogo toolId={pt.id} className="w-4 h-4 shrink-0" />
+              <span>{lang === 'fa' ? `جلو آوردن ${pt.nameEn}` : pt.nameEn}</span>
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
   return (
     <div
       className={`${
@@ -1448,227 +1627,91 @@ export default function App() {
             ? 'h-[100dvh] overflow-hidden'
             : 'md:h-[100dvh] md:overflow-hidden min-h-[100dvh]'
           : 'min-h-[100dvh]'
-      } bg-transparent text-slate-900 dark:text-slate-100 transition-colors flex flex-col selection:bg-[#1f5163]/20 selection:text-[#1f5163] dark:selection:bg-[#6fb3c6]/20 dark:selection:text-[#6fb3c6]`}
+      } bg-[var(--cpai-bg)] text-[var(--cpai-text)] transition-colors flex flex-col selection:bg-[var(--cpai-primary-soft)] selection:text-[var(--cpai-primary)]`}
     >
       {/* OWJ Content Protection Shield (Anti-Copy, Anti-Print, Anti-Snipping with Smart Prompt Whitelist) */}
       <ContentProtectionShield lang={lang} isAdmin={isUserAdmin(currentUser)} />
 
       {/* Top Header Bar */}
-      <header className={`sticky top-0 z-40 w-full backdrop-blur-xl border-b transition-colors ${
-        isPresentationMode
-          ? 'bg-white/95 dark:bg-[#0b1117]/95 border-slate-200/70 dark:border-slate-800/80 shadow-xs'
-          : 'bg-white/90 dark:bg-[#0f1720]/90 border-slate-200/80 dark:border-slate-800/80 shadow-[0_1px_3px_rgba(0,0,0,0.02)]'
-      }`}>
+      <header className="sticky top-0 z-40 w-full bg-[var(--cpai-surface)] border-b border-[var(--cpai-border)] transition-colors">
         {isPresentationMode ? (
-          <div className="w-full px-3 sm:px-5 h-11 flex items-center justify-between gap-2 flex-nowrap overflow-x-hidden">
-            {/* Brand + Active Session Slide Label */}
-            <div className="flex items-center gap-3 min-w-0">
-              <div className="bg-[#ffffff] p-1 rounded-xl border border-black/[0.08] dark:border-white/[0.12] shadow-2xs shrink-0 flex items-center justify-center">
-                <img
-                  src={OWJ_LOGO}
-                  alt="OWJ"
-                  className="h-6 w-auto min-w-[32px] max-w-[64px] object-contain shrink-0"
-                  referrerPolicy="no-referrer"
-                  onError={(e) => {
-                    e.currentTarget.src = OWJ_LOGO_FALLBACK;
-                  }}
-                />
-              </div>
-              <div className="min-w-0 flex items-center gap-2">
-                <span className="px-2 py-0.5 rounded-md bg-[#1f5163]/10 dark:bg-[#6fb3c6]/15 text-[#1f5163] dark:text-[#6fb3c6] text-[11px] font-bold shrink-0">
-                  {lang === 'fa' ? 'حالت ارائه پرژکتور' : 'Presentation Mode'}
-                </span>
-                <span className="text-xs sm:text-sm font-bold text-slate-800 dark:text-slate-100 truncate">
-                  {page === 'quiz'
-                    ? (lang === 'fa' ? 'آزمون سطح‌سنجی هوش مصنوعی' : 'AI Readiness Placement Quiz')
-                    : typeof page === 'number'
-                    ? (lang === 'fa' ? WORKBOOK_SESSION_META[page]?.titleFa : WORKBOOK_SESSION_META[page]?.titleEn)
-                    : ''}
-                </span>
-              </div>
+          <div className="w-full px-4 sm:px-6 min-h-14 py-2 flex items-center justify-between gap-4 flex-nowrap">
+            {/* Module Title Only */}
+            <div className="min-w-0 flex-1">
+              <h1 className="text-[18px] sm:text-[20px] font-bold text-[var(--cpai-text)] whitespace-normal break-words leading-snug">
+                {page === 'quiz'
+                  ? (lang === 'fa' ? 'آزمون سطح‌سنجی هوش مصنوعی' : 'AI Readiness Placement Quiz')
+                  : page === 0
+                  ? (activePage0ModuleTitle || (lang === 'fa' ? WORKBOOK_SESSION_META[0].titleFa : WORKBOOK_SESSION_META[0].titleEn))
+                  : typeof page === 'number'
+                  ? (lang === 'fa' ? WORKBOOK_SESSION_META[page]?.titleFa : WORKBOOK_SESSION_META[page]?.titleEn)
+                  : ''}
+              </h1>
             </div>
 
-            {/* Streamlined Presenter Controls */}
-            <div className="flex items-center gap-2 shrink-0">
-              {/* Quick Bring-to-Front Chips for Any Open Side Tool Windows (Gemini, Claude, Sheets...) */}
-              {activePopoutTools.map((pt) => (
-                <button
-                  key={pt.id}
-                  type="button"
-                  data-testid={`bring-popout-front-${pt.id}`}
-                  onClick={() => bringPopoutToFront(pt)}
-                  className="inline-flex items-center gap-1.5 px-2 py-1 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-emerald-800 dark:text-emerald-200 text-[11px] font-extrabold transition-colors cursor-pointer shrink-0 whitespace-nowrap"
-                  title={lang === 'fa' ? `آوردن پنجره باز ${pt.nameEn} به جلو` : `Bring ${pt.nameEn} window to front`}
-                >
-                  <ToolBrandLogo toolId={pt.id} className="w-3.5 h-3.5 shrink-0" />
-                  <span>{lang === 'fa' ? `جلو آوردن ${pt.nameEn}` : pt.nameEn}</span>
-                </button>
-              ))}
-
-              {/* Full-Module Zoom Controls inside Presentation Mode */}
-              <div
-                data-testid="presentation-zoom-controls"
-                className="inline-flex items-center gap-0.5 px-1.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#18232e] shrink-0"
-                title={lang === 'fa' ? 'زوم کل ماژول در حالت ارائه' : 'Zoom Entire Module in Presentation Mode'}
-              >
+            {/* Small Utility Menu + Exit Presentation CTA Only */}
+            <div className="flex items-center gap-2.5 shrink-0">
+              <div ref={utilityMenuRef} className="relative">
                 <button
                   type="button"
-                  data-testid="presentation-zoom-out"
-                  onClick={() => stepPresentationZoom(-0.1)}
-                  disabled={presentationZoom <= 0.8}
-                  className="p-1 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 disabled:opacity-35 cursor-pointer"
-                  title={lang === 'fa' ? 'کوچک‌نمایی کل ماژول' : 'Zoom out module'}
+                  data-testid="presentation-utility-menu-btn"
+                  aria-expanded={isUtilityMenuOpen}
+                  aria-haspopup="menu"
+                  onClick={() => setIsUtilityMenuOpen((prev) => !prev)}
+                  className="inline-flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-bg)] hover:border-[var(--cpai-primary)] text-[13px] font-medium text-[var(--cpai-text)] transition-colors cursor-pointer whitespace-nowrap"
+                  title={lang === 'fa' ? 'تنظیمات نمایش (زوم، زبان، حالت تاریک، تمام‌صفحه)' : 'Display Tools (Zoom, Language, Theme, Fullscreen)'}
                 >
-                  <ZoomOut className="w-3.5 h-3.5" />
+                  <SlidersHorizontal className="w-4 h-4 text-[var(--cpai-muted)] shrink-0" />
+                  <span>{lang === 'fa' ? 'تنظیمات' : 'View'}</span>
                 </button>
-                <button
-                  type="button"
-                  data-testid="presentation-zoom-reset"
-                  onClick={() => setPresentationZoom(1.05)}
-                  dir="ltr"
-                  className="px-1.5 py-0.5 text-[11px] font-mono font-extrabold text-[#1f5163] dark:text-[#6fb3c6] hover:bg-slate-200/50 dark:hover:bg-slate-700/50 rounded cursor-pointer tabular-nums"
-                  title={lang === 'fa' ? 'بازگشت به زوم ۱۰۵٪' : 'Reset module zoom to 105%'}
-                >
-                  {Math.round(presentationZoom * 100)}%
-                </button>
-                <button
-                  type="button"
-                  data-testid="presentation-zoom-in"
-                  onClick={() => stepPresentationZoom(0.1)}
-                  disabled={presentationZoom >= 1.6}
-                  className="p-1 rounded-lg text-slate-700 dark:text-slate-200 hover:bg-slate-200/70 dark:hover:bg-slate-700/70 disabled:opacity-35 cursor-pointer"
-                  title={lang === 'fa' ? 'بزرگ‌نمایی کل ماژول' : 'Zoom in module'}
-                >
-                  <ZoomIn className="w-3.5 h-3.5" />
-                </button>
+                {utilityDropdownNode}
               </div>
-
-              {page !== 0 && (
-                <ModuleToolLogosStrip lang={lang} moduleKey="workbook" compact />
-              )}
-              {SHOW_CPMAI_METHODOLOGY && typeof page === 'number' && (
-                <div className="hidden sm:flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    disabled={page <= 0}
-                    onClick={() => page > 0 && navigateToPage((page - 1) as AppPage)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#18232e] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#1f5163] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                    title={lang === 'fa' ? 'جلسه قبل' : 'Previous Session'}
-                  >
-                    {lang === 'fa' ? <ChevronRight className="w-3.5 h-3.5" /> : <ChevronLeft className="w-3.5 h-3.5" />}
-                    <span>{lang === 'fa' ? 'قبلی' : 'Prev'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    disabled={page >= 21}
-                    onClick={() => page < 21 && navigateToPage((page + 1) as AppPage)}
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#18232e] text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-[#1f5163] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors"
-                    title={lang === 'fa' ? 'جلسه بعد' : 'Next Session'}
-                  >
-                    <span>{lang === 'fa' ? 'بعدی' : 'Next'}</span>
-                    {lang === 'fa' ? <ChevronLeft className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
-                  </button>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setIsPresenterNotesOpen((prev) => !prev)}
-                data-testid="presenter-notes-toggle"
-                aria-pressed={isPresenterNotesOpen}
-                className={`flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-xs font-bold transition-all border cursor-pointer shrink-0 whitespace-nowrap ${
-                  isPresenterNotesOpen
-                    ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/40'
-                    : 'bg-slate-50 dark:bg-[#18232e] text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700 hover:border-[#1f5163]'
-                }`}
-                title={lang === 'fa' ? 'نمایش / مخفی‌سازی یادداشت محرمانه مدرس (کلید N)' : 'Toggle Private Presenter Notes (N)'}
-              >
-                <StickyNote className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden md:inline">{lang === 'fa' ? 'یادداشت مدرس' : 'Presenter Notes'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setLang((prev) => (prev === 'fa' ? 'en' : 'fa'))}
-                className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#18232e] text-slate-800 dark:text-slate-100 hover:border-[#1f5163] transition-colors shrink-0 cursor-pointer"
-                title={lang === 'fa' ? 'تغییر زبان' : 'Switch Language'}
-              >
-                <Globe className="w-3.5 h-3.5 shrink-0" />
-                <span>{lang === 'fa' ? 'EN' : 'فا'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-                title="Theme"
-                className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#18232e] text-slate-800 dark:text-slate-100 hover:border-[#1f5163] shrink-0 cursor-pointer"
-              >
-                {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-              </button>
-
-              {!isNativeFullscreen && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    try {
-                      document.documentElement.requestFullscreen?.().catch(() => {});
-                    } catch {}
-                  }}
-                  className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#18232e] text-slate-700 dark:text-slate-200 hover:border-[#1f5163] text-xs font-semibold cursor-pointer shrink-0 whitespace-nowrap"
-                  title={lang === 'fa' ? 'بازگشت به تمام‌صفحه مرورگر (F11)' : 'Re-enter Browser Fullscreen'}
-                >
-                  <Maximize2 className="w-3.5 h-3.5 shrink-0" />
-                  <span>{lang === 'fa' ? 'تمام‌صفحه' : 'Fullscreen'}</span>
-                </button>
-              )}
 
               <button
                 type="button"
                 onClick={togglePresentationMode}
                 data-testid="presentation-mode-toggle"
                 aria-pressed={true}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all border bg-[#1f5163] hover:bg-[#163d4b] dark:bg-[#6fb3c6] dark:hover:bg-[#5ca3b8] text-white dark:text-[#0b1117] border-[#1f5163] dark:border-[#6fb3c6] shadow-xs cursor-pointer shrink-0 whitespace-nowrap"
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-[12px] text-[13.5px] font-semibold transition-colors bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F1417] cursor-pointer shrink-0 whitespace-nowrap"
                 title={lang === 'fa' ? 'خروج از حالت ارائه (Esc)' : 'Exit Presentation Mode (Esc)'}
               >
-                <Minimize2 className="w-3.5 h-3.5 shrink-0" />
-                <span>{lang === 'fa' ? 'خروج از حالت ارائه (Esc)' : 'Exit Presentation (Esc)'}</span>
+                <Minimize2 className="w-4 h-4 shrink-0" />
+                <span>{lang === 'fa' ? 'خروج از حالت ارائه' : 'Exit Presentation'}</span>
               </button>
             </div>
           </div>
         ) : (
-        <div className="w-full max-w-[1750px] mx-auto px-2 sm:px-4 h-14 flex items-center justify-between gap-1.5 sm:gap-2 flex-nowrap overflow-x-auto">
+        <div className="w-full max-w-[1750px] mx-auto px-4 sm:px-6 min-h-15 py-1.5 flex items-center justify-between gap-3 flex-nowrap">
           {/* Section 1: Brand & Landing */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            {/* Methodology Sidebar Toggle Button (Hidden while SHOW_CPMAI_METHODOLOGY is false) */}
+          <div className="flex items-center gap-2.5 shrink-0">
             {SHOW_CPMAI_METHODOLOGY && (
               <button
                 type="button"
                 onClick={toggleSidebar}
-                className={`flex items-center gap-1 px-2 sm:px-2.5 py-1.5 rounded-xl border transition-all cursor-pointer shrink-0 shadow-2xs ${
+                className={`flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[12px] border transition-colors cursor-pointer shrink-0 ${
                   isSidebarOpen
-                    ? 'border-[#1f5163]/40 bg-[#1f5163]/10 text-[#1f5163] dark:text-[#6fb3c6] dark:bg-[#6fb3c6]/15'
-                    : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#18232e] hover:border-[#1f5163]/50 text-[#1f5163] dark:text-[#6fb3c6]'
+                    ? 'border-[var(--cpai-primary)] bg-[var(--cpai-primary-soft)] text-[var(--cpai-primary-strong)]'
+                    : 'border-[var(--cpai-border)] bg-[var(--cpai-bg)] hover:border-[var(--cpai-primary)] text-[var(--cpai-text)]'
                 }`}
                 title={lang === 'fa' ? 'نمایش / پنهان‌سازی سایدبار سرفصل‌ها' : 'Toggle Curriculum Sidebar'}
               >
                 <Menu className="w-4 h-4 shrink-0" />
-                <span className="text-[11px] font-bold whitespace-nowrap hidden sm:inline">
-                  {lang === 'fa' ? (isSidebarOpen ? 'بستن سایدبار' : 'سرفصل‌ها') : (isSidebarOpen ? 'Hide' : 'Curriculum')}
+                <span className="text-[13px] font-semibold whitespace-nowrap hidden sm:inline">
+                  {lang === 'fa' ? (isSidebarOpen ? 'بستن فهرست' : 'سرفصل‌ها') : (isSidebarOpen ? 'Hide' : 'Curriculum')}
                 </span>
               </button>
             )}
 
-            {/* Brand & Organization -> Click to return to Landing Page */}
             <button
               type="button"
               onClick={() => {
                 setPage('landing');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="flex items-center gap-1.5 group shrink-0 select-none cursor-pointer text-right bg-transparent border-none p-0"
+              className="flex items-center gap-2 group shrink-0 select-none cursor-pointer text-right bg-transparent border-none p-0"
               title={lang === 'fa' ? 'بازگشت به لندینگ پیج اولیه' : 'Back to Landing Page'}
             >
-              <div className="bg-[#ffffff] p-1 rounded-xl border border-black/[0.08] dark:border-white/[0.12] shadow-xs group-hover:scale-105 transition-all shrink-0 flex items-center justify-center">
+              <div className="bg-[var(--cpai-surface)] p-1 rounded-[10px] border border-[var(--cpai-border)] shrink-0 flex items-center justify-center">
                 <img
                   src={OWJ_LOGO}
                   alt="OWJ"
@@ -1679,33 +1722,32 @@ export default function App() {
                   }}
                 />
               </div>
-              <div className="hidden 2xl:flex flex-col shrink-0">
-                <span className="font-extrabold text-xs text-[#1c2830] dark:text-[#e8ebe9] whitespace-nowrap group-hover:text-[#e0533c] transition-colors">
+              <div className="hidden 2xl:flex flex-col shrink-0 text-start">
+                <span className="font-bold text-[14px] text-[var(--cpai-text)] whitespace-nowrap group-hover:text-[var(--cpai-primary)] transition-colors">
                   {lang === 'fa' ? 'آکادمی هوش مصنوعی اوج' : 'OWJ AI Academy'}
                 </span>
-                <span className="text-[10px] text-[#5d6b73] dark:text-[#9aa8b0] whitespace-nowrap">
+                <span className="text-[13px] text-[var(--cpai-muted)] whitespace-nowrap">
                   {lang === 'fa' ? 'مشاوران مدیریت اوج' : 'OWJ Business Council'}
                 </span>
               </div>
             </button>
 
-            {/* Direct Landing Page Nav Link */}
             <button
               type="button"
               onClick={() => {
                 setPage('landing');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
               }}
-              className="flex items-center gap-1 px-2 py-1.5 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.02] dark:bg-white/[0.04] hover:bg-[#e0533c]/10 hover:text-[#e0533c] dark:hover:text-[#fb7185] text-[11px] font-bold transition-all cursor-pointer shrink-0"
-              title={lang === 'fa' ? 'بازگشت به لندینگ پیج اولیه' : 'Back to Landing Page'}
+              className="flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[var(--cpai-text)] hover:text-[var(--cpai-primary)] text-[13px] font-medium transition-colors cursor-pointer shrink-0"
+              title={lang === 'fa' ? 'بازگشت به صفحه اصلی' : 'Back to Landing Page'}
             >
-              <Home className="w-3.5 h-3.5 text-[#e0533c]" />
-              <span className="hidden 2xl:inline text-[11px]">{lang === 'fa' ? 'لندینگ' : 'Landing'}</span>
+              <Home className="w-4 h-4 text-[var(--cpai-muted)] shrink-0" />
+              <span className="hidden xl:inline">{lang === 'fa' ? 'صفحه اصلی' : 'Home'}</span>
             </button>
           </div>
 
-          {/* Section 2: Active Track (2 options: Org + Home & Family) & Discipline */}
-          <div className="flex items-center gap-1 shrink-0 min-w-0">
+          {/* Section 2: Active Track & Discipline */}
+          <div className="flex items-center gap-2 shrink-0 min-w-0">
             <IndustryTrackSwitcher
               currentTrack={industryTrack}
               allowedTracks={allowedTracks}
@@ -1724,28 +1766,27 @@ export default function App() {
             />
           </div>
 
-          {/* Section 3: Clean User Controls (Consolidated under Single User Dashboard Button) */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            {/* Primary Consolidated User Dashboard Button */}
+          {/* Section 3: Calm Primary Navigation Controls + Single Utility Menu */}
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setIsDashboardOpen(true)}
               data-testid="open-user-dashboard-btn"
-              className="flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl text-[11px] font-extrabold transition-all border border-[#1f5163] dark:border-[#6fb3c6] bg-[#1f5163] hover:bg-[#163d4b] dark:bg-[#6fb3c6] dark:hover:bg-[#5ca3b8] text-white dark:text-[#0b1117] shadow-2xs active:scale-[0.98] cursor-pointer shrink-0 whitespace-nowrap"
-              title={lang === 'fa' ? 'باز کردن داشبورد کاربری، نقشه راه، پیشرفت، ابزارها و تنظیمات' : 'Open User Dashboard, Roadmap, Tools & Settings'}
+              className="flex items-center gap-2 min-h-[38px] px-3.5 py-1.5 rounded-[12px] text-[13.5px] font-semibold transition-colors bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F1417] cursor-pointer shrink-0 whitespace-nowrap"
+              title={lang === 'fa' ? 'داشبورد کاربری و پیشرفت' : 'Open User Dashboard'}
             >
               {currentUser?.avatarUrl ? (
                 <img
                   src={currentUser.avatarUrl}
                   alt={currentUser.displayName}
-                  className="w-4.5 h-4.5 rounded-md object-cover border border-white/40 shrink-0"
+                  className="w-5 h-5 rounded-md object-cover border border-white/40 shrink-0"
                 />
               ) : (
-                <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
+                <LayoutDashboard className="w-4 h-4 shrink-0" />
               )}
-              <span>{lang === 'fa' ? 'داشبورد من' : 'My Dashboard'}</span>
+              <span>{lang === 'fa' ? 'داشبورد من' : 'Dashboard'}</span>
               {activeCohort && (
-                <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/15 dark:bg-black/15 text-[10px] font-black tabular-nums">
+                <span className="hidden sm:inline-flex items-center px-1.5 py-0.5 rounded-md bg-white/15 dark:bg-black/15 text-[13px] font-bold tabular-nums">
                   {buildExpectedLearningSummary(
                     activeCohort.reviewedModules,
                     activeCohort.nextModules
@@ -1759,28 +1800,26 @@ export default function App() {
               type="button"
               onClick={toggleTutor}
               data-testid="ai-tutor-toggle-btn"
-              className={`flex items-center gap-1.5 px-2 py-1.5 rounded-xl text-[11px] font-bold transition-all border cursor-pointer shrink-0 whitespace-nowrap shadow-2xs ${
+              className={`flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[12px] text-[13px] font-semibold transition-colors border cursor-pointer shrink-0 whitespace-nowrap ${
                 isTutorOpen
-                  ? 'bg-[#1e8f6b] text-white border-[#1e8f6b]'
-                  : 'bg-[#1e8f6b]/10 text-[#1e8f6b] dark:text-[#63c496] border-[#1e8f6b]/30 hover:bg-[#1e8f6b]/20'
+                  ? 'bg-[var(--cpai-primary-soft)] text-[var(--cpai-primary-strong)] border-[var(--cpai-primary)]'
+                  : 'bg-[var(--cpai-surface)] text-[var(--cpai-text)] border-[var(--cpai-border)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary)]'
               }`}
-              title={lang === 'fa' ? 'مربی هوشمند AI (۵ پرسش غیرتکراری در ماه + بانک پاسخ مشترک رایگان)' : 'Contextual CPMAI AI Tutor (5 non-duplicate prompts/mo + free shared Q&A)'}
+              title={lang === 'fa' ? 'مربی هوشمند AI' : 'CPMAI AI Tutor'}
             >
-              <Bot className="w-3.5 h-3.5 shrink-0" />
+              <Bot className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
               <span className="hidden lg:inline whitespace-nowrap">
-                {lang === 'fa' ? 'مربی هوشمند AI' : 'AI Tutor'}
+                {lang === 'fa' ? 'مربی هوشمند' : 'AI Tutor'}
               </span>
               {aiQuota && (
                 <span
                   data-testid="navbar-ai-quota-badge"
-                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-black tabular-nums ${
-                    isTutorOpen
-                      ? 'bg-white/20 text-white'
+                  className={`px-1.5 py-0.5 rounded-md text-[13px] font-semibold tabular-nums ${
+                    aiQuota.isExhausted
+                      ? 'bg-[var(--cpai-error-bg)] text-[var(--cpai-error)]'
                       : aiQuota.isUnlimited
-                      ? 'bg-amber-500/15 text-amber-800 dark:text-amber-300'
-                      : aiQuota.isExhausted
-                      ? 'bg-rose-500/15 text-rose-700 dark:text-rose-300'
-                      : 'bg-[#1e8f6b]/15 text-[#1e8f6b] dark:text-[#63c496]'
+                      ? 'bg-[var(--cpai-warning-bg)] text-[var(--cpai-warning-text)]'
+                      : 'bg-[var(--cpai-surface-subtle)] text-[var(--cpai-muted)]'
                   }`}
                 >
                   {aiQuota.isUnlimited
@@ -1794,57 +1833,56 @@ export default function App() {
               )}
             </button>
 
-            {/* Admin Control Center Button */}
             {isUserAdmin(currentUser) && (
               <button
+                type="button"
                 onClick={() => setIsAdminModalOpen(true)}
-                className="flex items-center gap-1 px-2 py-1.5 rounded-xl text-[11px] font-bold transition-all border bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30 hover:bg-purple-500/25 active:scale-[0.96] cursor-pointer shrink-0 whitespace-nowrap"
-                title={lang === 'fa' ? 'مرکز فرماندهی مدیریت دوره (Admin Control Center)' : 'Admin Control Center'}
+                className="flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[12px] text-[13px] font-medium transition-colors border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary)] cursor-pointer shrink-0 whitespace-nowrap"
+                title={lang === 'fa' ? 'مدیریت دوره' : 'Admin Control Center'}
               >
-                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <ShieldCheck className="w-4 h-4 text-[var(--cpai-muted)] shrink-0" />
                 <span className="hidden xl:inline whitespace-nowrap">{lang === 'fa' ? 'مدیریت' : 'Admin'}</span>
               </button>
             )}
 
-            {/* Projector Presentation Mode Toggle */}
             <button
               type="button"
               onClick={togglePresentationMode}
               data-testid="presentation-mode-toggle"
               aria-pressed={false}
-              className="flex items-center gap-1 px-2 py-1.5 rounded-xl text-[11px] font-bold transition-all border border-[#1f5163]/30 bg-[#1f5163]/10 text-[#1f5163] dark:text-[#6fb3c6] dark:border-[#6fb3c6]/30 dark:bg-[#6fb3c6]/10 hover:bg-[#1f5163]/20 active:scale-[0.96] cursor-pointer shrink-0 whitespace-nowrap"
-              title={lang === 'fa' ? 'حالت ارائه پرژکتور (تمام‌صفحه و پنهان‌سازی نوارهای ناوبری)' : 'Presentation Mode (Full-Screen Projector View)'}
+              className="flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[12px] text-[13px] font-semibold transition-colors border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary)] cursor-pointer shrink-0 whitespace-nowrap"
+              title={lang === 'fa' ? 'حالت ارائه پرژکتور' : 'Presentation Mode'}
             >
-              <Maximize2 className="w-3.5 h-3.5 shrink-0" />
+              <Maximize2 className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
               <span className="hidden md:inline whitespace-nowrap">{lang === 'fa' ? 'حالت ارائه' : 'Present'}</span>
             </button>
 
             {!currentUser && (
               <button
+                type="button"
                 onClick={() => setIsAuthModalOpen(true)}
-                className="flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-bold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#18232e] text-slate-800 dark:text-slate-100 hover:border-[#1f5163] transition-all cursor-pointer shrink-0 whitespace-nowrap"
+                className="flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 text-[13px] font-semibold rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] transition-colors cursor-pointer shrink-0 whitespace-nowrap"
               >
                 <span>{lang === 'fa' ? 'ورود' : 'Sign In'}</span>
               </button>
             )}
 
-            {/* Language Switch */}
-            <button
-              onClick={() => setLang((prev) => (prev === 'fa' ? 'en' : 'fa'))}
-              className="flex items-center gap-1 px-2 py-1.5 text-[11px] font-semibold rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#18232e] text-slate-800 dark:text-slate-100 hover:border-[#1f5163] transition-colors shrink-0 whitespace-nowrap cursor-pointer"
-            >
-              <Globe className="w-3.5 h-3.5 shrink-0" />
-              <span>{lang === 'fa' ? 'EN' : 'فا'}</span>
-            </button>
-
-            {/* Theme Toggle */}
-            <button
-              onClick={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
-              title="Theme"
-              className="p-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-[#18232e] text-slate-800 dark:text-slate-100 hover:border-[#1f5163] shrink-0 cursor-pointer"
-            >
-              {theme === 'dark' ? <Sun className="w-3.5 h-3.5" /> : <Moon className="w-3.5 h-3.5" />}
-            </button>
+            {/* Compact Overflow Utility Menu (Language, Theme, Browser Fullscreen) */}
+            <div ref={utilityMenuRef} className="relative shrink-0">
+              <button
+                type="button"
+                data-testid="topbar-utility-menu-btn"
+                aria-expanded={isUtilityMenuOpen}
+                aria-haspopup="menu"
+                onClick={() => setIsUtilityMenuOpen((prev) => !prev)}
+                className="inline-flex items-center justify-center min-h-[38px] min-w-[38px] p-2 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-[var(--cpai-muted)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary)] transition-colors cursor-pointer"
+                title={lang === 'fa' ? 'تنظیمات نمایش (زبان، حالت تاریک، تمام‌صفحه)' : 'Display Settings'}
+                aria-label={lang === 'fa' ? 'تنظیمات نمایش' : 'Display Settings'}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+              </button>
+              {utilityDropdownNode}
+            </div>
           </div>
         </div>
         )}
@@ -1888,12 +1926,12 @@ export default function App() {
         }${
           isPresentationMode
             ? page === 0
-              ? 'max-w-none px-1.5 sm:px-3 py-1 presentation-main'
-              : 'max-w-6xl px-4 sm:px-8 lg:px-12 py-3 presentation-main'
+              ? 'max-w-none px-4 sm:px-6 py-4 presentation-main'
+              : 'max-w-6xl px-4 sm:px-8 lg:px-12 py-6 presentation-main'
             : page === 0
             ? isViewportScrollLocked
-              ? 'max-w-[1720px] px-3 sm:px-5 lg:px-6 py-2'
-              : 'max-w-[1720px] p-2.5 sm:px-5 sm:py-3 lg:px-7 lg:py-3'
+              ? 'max-w-[1720px] px-4 sm:px-6 lg:px-8 py-5'
+              : 'max-w-[1520px] p-4 sm:px-6 sm:py-5 lg:px-8 lg:py-6'
             : 'max-w-5xl p-4 sm:p-7 lg:p-10'
         }`}>
           {toastMsg && (
@@ -1986,6 +2024,7 @@ export default function App() {
             aiQuota={aiQuota}
             onModuleViewportLockChange={setIsPage0ModuleViewportLocked}
             onOrbitEntryVisibleChange={setIsPage0OrbitEntryVisible}
+            onActiveModuleTitleChange={setActivePage0ModuleTitle}
             activeCohort={activeCohort}
             onOpenDashboard={() => setIsDashboardOpen(true)}
             onOpenDisciplineModal={() => setIsDisciplineModalOpen(true)}
@@ -2003,10 +2042,10 @@ export default function App() {
                   {lang === 'fa' ? `${page} از ۲۱` : `${page} / 21`}
                 </span>
                 <div className="min-w-0">
-                  <div className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 truncate">
+                  <div className="text-[13px] font-semibold text-slate-500 dark:text-slate-400 leading-snug">
                     {lang === 'fa' ? WORKBOOK_SESSION_META[page]?.groupFa : WORKBOOK_SESSION_META[page]?.groupEn}
                   </div>
-                  <div className="text-xs sm:text-sm font-bold text-slate-900 dark:text-slate-100 truncate">
+                  <div className="text-sm font-bold text-slate-900 dark:text-slate-100 leading-snug">
                     {lang === 'fa' ? WORKBOOK_SESSION_META[page]?.titleFa : WORKBOOK_SESSION_META[page]?.titleEn}
                   </div>
                 </div>
@@ -2522,7 +2561,7 @@ export default function App() {
               </button>
             </div>
 
-            <div className="text-xs font-bold text-slate-700 dark:text-slate-200 truncate max-w-md">
+            <div className="text-[13px] font-bold text-slate-700 dark:text-slate-200 leading-snug max-w-md">
               {page === 'quiz'
                 ? (lang === 'fa' ? 'آزمون سطح‌سنجی هوش مصنوعی' : 'AI Readiness Placement Quiz')
                 : typeof page === 'number'
@@ -2591,7 +2630,7 @@ export default function App() {
                         }`}
                         title={lang === 'fa' ? meta?.titleFa : meta?.titleEn}
                       >
-                        <span className="text-[11px] font-bold truncate">
+                        <span className="text-[13px] font-bold leading-snug">
                           {lang === 'fa' ? `جلسه ${sessionNum}` : `S${sessionNum}`}
                         </span>
                         {locked && !isActive && <Lock className="w-3 h-3 shrink-0 opacity-70" />}

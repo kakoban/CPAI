@@ -281,13 +281,13 @@ export const Session2GitDccModule: React.FC<Session2GitDccModuleProps> = ({
             ].map((item) => (
               <div
                 key={item.term}
-                className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5"
+                className="p-5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2"
               >
-                <div className="font-mono font-bold text-[#1f5163] dark:text-[#6fb3c6]" dir="ltr">
+                <div className="font-mono font-bold text-[15px] text-[var(--cpai-primary)]" dir="ltr">
                   {item.term}
                 </div>
-                <div className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">{item.dcc}</div>
-                <p className="text-[var(--cpai-muted)] leading-relaxed">{item.desc}</p>
+                <div className="text-[13px] font-semibold text-[var(--ok-ink)]">{item.dcc}</div>
+                <p className="text-[15px] text-[var(--cpai-muted)] leading-[1.85]">{item.desc}</p>
               </div>
             ))}
           </div>

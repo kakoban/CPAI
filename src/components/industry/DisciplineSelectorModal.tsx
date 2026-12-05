@@ -344,7 +344,7 @@ export const DisciplineSelectorModal: React.FC<DisciplineSelectorModalProps> = (
                   {lang === 'fa' ? 'اکوسیستم شورای کسب‌وکار اوج' : 'OWJ Business Council Ecosystem'}
                 </span>
                 <span aria-hidden="true">·</span>
-                <span className="truncate font-medium">
+                <span className="leading-snug font-medium">
                   {isAdmin && adminTrackFilter === 'ALL'
                     ? lang === 'fa'
                       ? 'دسترسی جامع ادمین · همه شرکت‌ها و ۳۲ دیسیپلین'
@@ -473,7 +473,7 @@ export const DisciplineSelectorModal: React.FC<DisciplineSelectorModalProps> = (
                           <span className="w-6 h-6 rounded-lg bg-[var(--cpai-primary-soft)] text-[var(--cpai-primary)] flex items-center justify-center shrink-0">
                             {renderTrackIcon(trackId, 'w-3.5 h-3.5')}
                           </span>
-                          <span className="text-xs font-bold text-[var(--cpai-text)] truncate">
+                          <span className="text-[13px] font-bold text-[var(--cpai-text)] leading-snug">
                             {lang === 'fa' ? tInfo.shortTitleFa : tInfo.shortTitleEn}
                           </span>
                         </div>

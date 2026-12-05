@@ -3,121 +3,137 @@
 
 @layer base {
   :root {
-    --bg: #f6f8fa;
-    --card: #ffffff;
-    --card-subtle: #f1f5f9;
-    --ink: #0f172a;
-    --mute: #475569;
-    --line: #e2e8f0;
-    --sand: #1f5163;
-    --sandbg: #eef5f7;
-    --onsand: #ffffff;
-    --ok: #15803d;
-    --okbg: #dcfce7;
-    --bad: #be123c;
-    --badbg: #ffe4e6;
-    --focus: #1f5163;
-    --font-ui: "IBM Plex Sans", system-ui, sans-serif;
+    /* Core Design Palette */
+    --bg: #F8F7F4;
+    --card: #FFFFFF;
+    --card-subtle: #F3F2EE;
+    --ink: #1F2328;
+    --mute: #6B7280;
+    --line: #E8E6E0;
+    --brand: #0F7B6C;
+    --brand-strong: #0B5E52;
+    --brand-soft: #EBF5F3;
+
+    /* Mapped Legacy & Semantic Tokens */
+    --sand: #0F7B6C;
+    --sandbg: #EBF5F3;
+    --onsand: #FFFFFF;
+    --ok: #166534;
+    --okbg: #ECF7F0;
+    --warn: #854D0E;
+    --warnbg: #FEF9EC;
+    --bad: #B91C1C;
+    --badbg: #FEF2F2;
+    --focus: #0B5E52;
+    --font-ui: "Vazirmatn", "IBM Plex Sans", system-ui, sans-serif;
     --font-serif: "Newsreader", Georgia, serif;
     --font-fa: "Vazirmatn", system-ui, sans-serif;
 
-    /* CPAI Focused Learning Design System Tokens (Phase 1 — Scoped) */
-    --cpai-primary: #007D86;
-    --cpai-primary-strong: #07515A;
-    --cpai-primary-soft: #E6F4F5;
-    --cpai-bg: #F8F9FA;
+    /* CPAI Design System Tokens (Unified Palette & Typography) */
+    --cpai-primary: #0F7B6C;
+    --cpai-primary-strong: #0B5E52;
+    --cpai-primary-soft: #EBF5F3;
+    --cpai-bg: #F8F7F4;
     --cpai-surface: #FFFFFF;
-    --cpai-surface-subtle: #F2F5F6;
-    --cpai-text: #242B30;
-    --cpai-muted: #5A6369;
-    --cpai-border: #DCE2E4;
-    --cpai-success-bg: #EAF5EE;
-    --cpai-success-border: #C4E2CE;
-    --cpai-success-text: #205436;
-    --cpai-warning-bg: #FDF6E7;
-    --cpai-warning-border: #EAD4A2;
-    --cpai-warning-text: #7A4708;
-    --cpai-error-bg: #FDF2F2;
-    --cpai-error-border: #F2C5C1;
-    --cpai-error: #B42318;
-    --cpai-focus: #07515A;
-    --cpai-code-bg: #182026;
-    --cpai-code-text: #E6EDF0;
+    --cpai-surface-subtle: #F3F2EE;
+    --cpai-text: #1F2328;
+    --cpai-muted: #6B7280;
+    --cpai-border: #E8E6E0;
+    --cpai-success-bg: #ECF7F0;
+    --cpai-success-border: #C6E6D2;
+    --cpai-success-text: #166534;
+    --cpai-warning-bg: #FEF9EC;
+    --cpai-warning-border: #F2DCA6;
+    --cpai-warning-text: #854D0E;
+    --cpai-error-bg: #FEF2F2;
+    --cpai-error-border: #F5C2C2;
+    --cpai-error: #B91C1C;
+    --cpai-focus: #0B5E52;
+    --cpai-code-bg: #1F2328;
+    --cpai-code-text: #F3F4F6;
     --cpai-font: "Vazirmatn", Tahoma, system-ui, sans-serif;
     --cpai-space-1: 4px;
     --cpai-space-2: 8px;
     --cpai-space-3: 12px;
     --cpai-space-4: 16px;
+    --cpai-space-5: 20px;
     --cpai-space-6: 24px;
     --cpai-space-8: 32px;
-    --cpai-radius: 10px;
+    --cpai-radius: 12px;
+    --cpai-shadow: 0 1px 3px rgba(31, 35, 40, 0.04);
     --cpai-reading-width: 904px;
-    --cpai-body-size: 18px;
-    --cpai-body-leading: 1.75;
+    --cpai-body-size: 16.5px;
+    --cpai-body-leading: 1.9;
   }
 
   :root.dark,
   :root[data-theme="dark"] {
-    --bg: #0b1117;
-    --card: #131c24;
-    --card-subtle: #18232e;
-    --ink: #f1f5f9;
-    --mute: #94a3b8;
-    --line: #243240;
-    --sand: #6fb3c6;
-    --sandbg: #132a33;
-    --onsand: #0b1117;
-    --ok: #4ade80;
-    --okbg: #143521;
-    --bad: #fb7185;
-    --badbg: #40141f;
-    --focus: #6fb3c6;
+    --bg: #121518;
+    --card: #1A1E23;
+    --card-subtle: #21262C;
+    --ink: #E6E8EB;
+    --mute: #9CA3AF;
+    --line: #2C333B;
+    --brand: #2BB09D;
+    --brand-strong: #4CC8B6;
+    --brand-soft: #142C28;
+    --sand: #2BB09D;
+    --sandbg: #142C28;
+    --onsand: #0F1417;
+    --ok: #4ADE80;
+    --okbg: #142C20;
+    --warn: #FBBF24;
+    --warnbg: #2E2311;
+    --bad: #F87171;
+    --badbg: #35181A;
+    --focus: #4CC8B6;
 
-    /* CPAI Focused Learning Design System Tokens — Dark Mode */
-    --cpai-primary: #63D0D4;
-    --cpai-primary-strong: #A0E5E7;
-    --cpai-primary-soft: #163338;
-    --cpai-bg: #151B1E;
-    --cpai-surface: #20282C;
-    --cpai-surface-subtle: #1A2226;
-    --cpai-text: #F1F4F5;
-    --cpai-muted: #B6C2C7;
-    --cpai-border: #3C494F;
-    --cpai-success-bg: #1B342A;
-    --cpai-success-border: #2D5A48;
-    --cpai-success-text: #A7E3BD;
-    --cpai-warning-bg: #312512;
-    --cpai-warning-border: #5C431C;
-    --cpai-warning-text: #F6CF86;
-    --cpai-error-bg: #361A1B;
-    --cpai-error-border: #663033;
-    --cpai-error: #FFB4AB;
-    --cpai-focus: #A0E5E7;
-    --cpai-code-bg: #101518;
-    --cpai-code-text: #E9F0F2;
+    /* CPAI Design System Tokens — Dark Mode */
+    --cpai-primary: #2BB09D;
+    --cpai-primary-strong: #4CC8B6;
+    --cpai-primary-soft: #142C28;
+    --cpai-bg: #121518;
+    --cpai-surface: #1A1E23;
+    --cpai-surface-subtle: #21262C;
+    --cpai-text: #E6E8EB;
+    --cpai-muted: #9CA3AF;
+    --cpai-border: #2C333B;
+    --cpai-success-bg: #142C20;
+    --cpai-success-border: #25533B;
+    --cpai-success-text: #86EFAC;
+    --cpai-warning-bg: #2E2311;
+    --cpai-warning-border: #59431F;
+    --cpai-warning-text: #FCD34D;
+    --cpai-error-bg: #35181A;
+    --cpai-error-border: #632B2F;
+    --cpai-error: #FCA5A5;
+    --cpai-focus: #4CC8B6;
+    --cpai-code-bg: #0E1114;
+    --cpai-code-text: #E6E8EB;
   }
 
   body {
     background-color: var(--bg);
-    background-image:
-      radial-gradient(50% 45% at 15% 10%, rgba(31, 81, 99, 0.055), transparent 70%),
-      radial-gradient(45% 45% at 88% 85%, rgba(224, 83, 60, 0.04), transparent 72%);
-    background-attachment: fixed;
     color: var(--ink);
     font-family: var(--font-fa);
+    font-size: 16px;
+    line-height: 1.9;
+    text-align: start;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
     transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   }
 
-  /* Anti-slop typography rules */
+  /* Calm typography rules (never justify) */
   h1, h2, h3, h4 {
     text-wrap: balance;
+    text-align: start;
   }
 
-  p {
+  p, li {
     text-wrap: pretty;
+    text-align: start;
   }
 
   .tabular-nums {
@@ -146,7 +162,7 @@
 
   /* Micro-interaction feedback */
   button:active, a:active {
-    transform: scale(0.98);
+    transform: scale(0.985);
   }
 
   [dir="ltr"] body,
@@ -183,36 +199,36 @@
 
 /* Studio Glass Sidebar & Hidden Scrollbar Utilities */
 :root {
-  --glass: rgba(255, 255, 255, 0.86);
-  --glass-line: rgba(15, 23, 42, 0.08);
-  --tile: rgba(241, 245, 249, 0.7);
-  --hover: rgba(31, 81, 99, 0.08);
-  --nowbg: rgba(31, 81, 99, 0.12);
-  --now: #1f5163;
-  --sheen: rgba(255, 255, 255, 0.5);
+  --glass: rgba(255, 255, 255, 0.92);
+  --glass-line: #E8E6E0;
+  --tile: #F3F2EE;
+  --hover: rgba(15, 123, 108, 0.08);
+  --nowbg: #EBF5F3;
+  --now: #0F7B6C;
+  --sheen: rgba(255, 255, 255, 0.45);
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --glass: rgba(19, 28, 36, 0.88);
-    --glass-line: rgba(255, 255, 255, 0.09);
+    --glass: rgba(26, 30, 35, 0.9);
+    --glass-line: #2C333B;
     --tile: rgba(255, 255, 255, 0.04);
-    --hover: rgba(111, 179, 198, 0.12);
-    --nowbg: rgba(31, 81, 99, 0.35);
-    --now: #6fb3c6;
-    --sheen: rgba(255, 255, 255, 0.04);
+    --hover: rgba(43, 176, 157, 0.12);
+    --nowbg: #142C28;
+    --now: #2BB09D;
+    --sheen: rgba(255, 255, 255, 0.03);
   }
 }
 
 :root[data-theme="dark"],
 :root.dark {
-  --glass: rgba(19, 28, 36, 0.88);
-  --glass-line: rgba(255, 255, 255, 0.09);
+  --glass: rgba(26, 30, 35, 0.92);
+  --glass-line: #2C333B;
   --tile: rgba(255, 255, 255, 0.04);
-  --hover: rgba(111, 179, 198, 0.12);
-  --nowbg: rgba(31, 81, 99, 0.35);
-  --now: #6fb3c6;
-  --sheen: rgba(255, 255, 255, 0.04);
+  --hover: rgba(43, 176, 157, 0.12);
+  --nowbg: #142C28;
+  --now: #2BB09D;
+  --sheen: rgba(255, 255, 255, 0.03);
 }
 
 .no-scrollbar::-webkit-scrollbar {
@@ -334,6 +350,9 @@
 
 /* Strict Anti-Print & Anti-PDF Export Protection */
 @media print {
+  .no-print {
+    display: none !important;
+  }
   body * {
     display: none !important;
   }
@@ -443,41 +462,47 @@
   letter-spacing: -0.015em;
 }
 
-/* Upscale lesson readability in Full-Width Mode & Presentation Mode */
+/* Standardized Editorial Readability Across Lesson & Workbook Views */
 :root[data-page0-fullwidth="true"] [data-testid="page0-content-scroll"] p,
-:root[data-page0-fullwidth="true"] [data-testid="page0-content-scroll"] li {
-  font-size: clamp(0.875rem, 0.84rem + 0.25vw, 1.03rem);
-  line-height: 1.8;
+:root[data-page0-fullwidth="true"] [data-testid="page0-content-scroll"] li,
+[data-testid="page0-content-scroll"] p,
+[data-testid="page0-content-scroll"] li {
+  font-size: clamp(1rem, 0.99rem + 0.1vw, 1.0625rem);
+  line-height: 1.9;
+  text-align: start;
 }
 
-:root[data-page0-fullwidth="true"] [data-testid="page0-content-scroll"] h2 {
-  font-size: clamp(1.08rem, 1rem + 0.4vw, 1.38rem);
+[data-testid="page0-content-scroll"] h1 {
+  font-size: clamp(1.5rem, 1.38rem + 0.5vw, 1.75rem);
+  line-height: 1.45;
 }
 
-:root[data-page0-fullwidth="true"] [data-testid="page0-content-scroll"] h3 {
-  font-size: clamp(0.98rem, 0.94rem + 0.3vw, 1.2rem);
+[data-testid="page0-content-scroll"] h2,
+[data-testid="page0-content-scroll"] h3 {
+  font-size: 1.125rem;
+  line-height: 1.55;
 }
 
 :root[data-presentation="true"] .presentation-main [data-testid="page0-content-scroll"] p,
 :root[data-presentation="true"] .presentation-main [data-testid="page0-content-scroll"] li,
 :root[data-presentation="true"] .presentation-main .cpmai-workbook-stage p,
 :root[data-presentation="true"] .presentation-main .cpmai-workbook-stage li {
-  font-size: clamp(0.94rem, 0.88rem + 0.35vw, 1.1rem);
-  line-height: 1.85;
+  font-size: clamp(1.02rem, 1rem + 0.18vw, 1.125rem);
+  line-height: 1.9;
 }
 
 :root[data-presentation="true"] .presentation-main [data-testid="page0-content-scroll"] h2,
 :root[data-presentation="true"] .presentation-main .cpmai-workbook-stage h2 {
-  font-size: clamp(1.15rem, 1.04rem + 0.45vw, 1.5rem);
+  font-size: 1.25rem;
 }
 
 :root[data-presentation="true"] .presentation-main [data-testid="page0-content-scroll"] h3,
 :root[data-presentation="true"] .presentation-main .cpmai-workbook-stage h3 {
-  font-size: clamp(1.02rem, 0.96rem + 0.32vw, 1.28rem);
+  font-size: 1.125rem;
 }
 
 /* ========================================================================= */
-/* CPAI Focused Learning Reader Scoped Styles (Phase 1 & 2 Pilot)            */
+/* CPAI Focused Learning Reader Scoped Styles                                */
 /* ========================================================================= */
 .cpai-focused-reader {
   font-family: var(--cpai-font);
@@ -485,7 +510,7 @@
 }
 
 .cpai-focused-reader .cpai-lesson-title {
-  font-size: clamp(1.45rem, 1.25rem + 0.85vw, 1.875rem);
+  font-size: clamp(1.5rem, 1.38rem + 0.5vw, 1.75rem);
   font-weight: 700;
   line-height: 1.45;
   color: var(--cpai-text);
@@ -493,26 +518,26 @@
 }
 
 .cpai-focused-reader .cpai-lesson-lead {
-  font-size: clamp(1.02rem, 0.98rem + 0.25vw, 1.125rem);
+  font-size: clamp(1rem, 0.99rem + 0.1vw, 1.0625rem);
   font-weight: 400;
-  line-height: 1.75;
+  line-height: 1.9;
   color: var(--cpai-muted);
 }
 
 .cpai-focused-reader .cpai-prose,
 .cpai-focused-reader .cpai-prose p,
 .cpai-focused-reader .cpai-prose li {
-  font-size: clamp(1.05rem, 1rem + 0.2vw, 1.15rem);
+  font-size: clamp(1rem, 0.99rem + 0.1vw, 1.0625rem);
   font-weight: 400;
-  line-height: 1.82;
+  line-height: 1.9;
   color: var(--cpai-text);
 }
 
 :root[data-presentation="true"] .cpai-focused-reader .cpai-prose,
 :root[data-presentation="true"] .cpai-focused-reader .cpai-prose p,
 :root[data-presentation="true"] .cpai-focused-reader .cpai-prose li {
-  font-size: clamp(1.15rem, 1.08rem + 0.35vw, 1.32rem);
-  line-height: 1.88;
+  font-size: clamp(1.0625rem, 1.02rem + 0.25vw, 1.2rem);
+  line-height: 1.9;
 }
 
 .cpai-focused-reader .cpai-code-block {
@@ -521,8 +546,8 @@
   border: 1px solid var(--cpai-border);
   border-radius: var(--cpai-radius);
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.84rem;
-  line-height: 1.7;
+  font-size: 0.875rem;
+  line-height: 1.8;
 }
 
 .cpai-focused-reader button:focus-visible,
@@ -533,93 +558,29 @@
   outline-offset: 2px;
 }
 
-/* Locked-frame reader across normal desktop, fullscreen & presentation modes: headers & sidebar pinned; ONLY reading content scrolls */
-@media (min-width: 768px) {
-  .cpai-split-stage:has(.cpai-focused-reader) {
-    display: flex;
-    flex-direction: column;
-    overflow: hidden !important;
-    gap: 0.75rem;
-  }
+/* Single-scroll reading stage: no inner card scrollbars; only the main content pane scrolls */
+.cpai-split-stage:not(:has(.cpai-focused-reader)) {
+  background-color: var(--cpai-surface);
+  border: 1px solid var(--cpai-border);
+  border-radius: var(--cpai-radius);
+  box-shadow: var(--cpai-shadow);
+  padding: 20px;
+}
 
-  .cpai-split-stage:has(.cpai-focused-reader) :has(.cpai-focused-reader) {
-    flex: 1 1 0%;
-    min-height: 0;
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    margin-top: 0 !important;
-  }
-
-  .cpai-split-stage:has(.cpai-focused-reader) .cpai-focused-reader {
-    flex: 1 1 0%;
-    min-height: 0;
-    height: 100%;
-    display: flex;
-    flex-direction: column;
-    overflow: hidden;
-    margin-top: 0 !important;
-  }
-
-  .cpai-split-stage:has(.cpai-focused-reader) [data-testid="focused-reader-body"] {
-    flex: 1 1 0%;
-    min-height: 0;
-    overflow: hidden;
-    align-items: stretch;
-  }
-
-  .cpai-split-stage:has(.cpai-focused-reader) [data-testid="desktop-step-sidebar"] {
-    position: static;
-    height: 100%;
-    max-height: 100%;
-  }
-
-  .cpai-split-stage:has(.cpai-focused-reader) [data-testid="focused-content-scroll"] {
-    flex: 1 1 0%;
-    min-height: 0;
-    overflow-y: auto;
-    overscroll-behavior: contain;
+@media (min-width: 640px) {
+  .cpai-split-stage:not(:has(.cpai-focused-reader)) {
+    padding: 24px;
   }
 }
 
-:root[data-presentation="true"] .cpai-split-stage:has(.cpai-focused-reader) {
+.cpai-split-stage:has(.cpai-focused-reader) {
   display: flex;
   flex-direction: column;
-  overflow: hidden !important;
-  gap: 0.75rem;
+  gap: 1.25rem;
 }
 
-:root[data-presentation="true"] .cpai-split-stage:has(.cpai-focused-reader) :has(.cpai-focused-reader) {
-  flex: 1 1 0%;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
+.cpai-split-stage:has(.cpai-focused-reader) .cpai-focused-reader {
   margin-top: 0 !important;
-}
-
-:root[data-presentation="true"] .cpai-split-stage:has(.cpai-focused-reader) .cpai-focused-reader {
-  flex: 1 1 0%;
-  min-height: 0;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  margin-top: 0 !important;
-}
-
-:root[data-presentation="true"] .cpai-split-stage:has(.cpai-focused-reader) [data-testid="focused-reader-body"] {
-  flex: 1 1 0%;
-  min-height: 0;
-  overflow: hidden;
-  align-items: stretch;
-}
-
-:root[data-presentation="true"] .cpai-split-stage:has(.cpai-focused-reader) [data-testid="focused-content-scroll"] {
-  flex: 1 1 0%;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
 }
 
 /* Mobile (<768px): flush stage edges when not in Presentation Mode */
@@ -627,17 +588,22 @@
   :root:not([data-presentation="true"]) .cpai-split-stage:has(.cpai-focused-reader) {
     padding: 0 !important;
   }
+}
 
-  :root:not([data-presentation="true"]) .cpai-split-stage:has(.cpai-focused-reader) .cpai-focused-reader {
-    border-radius: 0;
-    border-width: 0;
-  }
+[data-testid="page0-orbit-entry-hub"] button:focus-visible,
+[data-testid="page0-orbit-entry-hub"] [role="button"]:focus-visible,
+[data-testid="orbit-tree-container"] button:focus-visible {
+  outline: 2px solid var(--cpai-focus);
+  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
   .cpai-focused-reader *,
   .cpai-focused-reader *::before,
-  .cpai-focused-reader *::after {
+  .cpai-focused-reader *::after,
+  [data-testid="page0-orbit-entry-hub"] *,
+  [data-testid="orbit-tree-container"] * {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
   }

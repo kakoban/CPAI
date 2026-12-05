@@ -184,7 +184,7 @@ export const AiSkillsLabPanel: React.FC<AiSkillsLabPanelProps> = ({
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2 text-xs text-[var(--cpai-muted)]">
-                    <span dir="ltr" className="font-mono truncate">
+                    <span dir="ltr" className="font-mono break-all">
                       {sk.name}/SKILL.md
                     </span>
                     <span className="shrink-0">{sk.badgeFa}</span>

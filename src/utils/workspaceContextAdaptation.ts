@@ -1431,7 +1431,7 @@ export interface WorkspaceContextAdaptation {
     s1_2_vba_gen: string;
     s1_2_vba_debug: string;
     s1_2_js_html: string;
-    s1_2_python_gen: string;
+    s1_2_office_scripts_gen: string;
     s1_2_coach_tutor: string;
     s1_2_coach_quiz: string;
     s1_2_coach_data: string;
@@ -1445,6 +1445,7 @@ export interface WorkspaceContextAdaptation {
     s1_5_gmail_calendar_docs: string;
     s1_6_apps_script: string;
     s1_6_apps_script_extend: string;
+    s1_7_colab_ml: string;
     s2_1_md_mermaid: string;
     s2_2_git_commit_pr: string;
     s2_3_static_html: string;
@@ -1737,13 +1738,13 @@ Closes #1`;
 ۴. پس از تایید نهایی من (Human-in-the-Loop)، گزارش Markdown و داشبورد را در مخزن گیت‌هاب (${profile.repoSlug}) ثبت کن.`;
 
   const aiPrompts = {
-    s1_1_map: `[Role] تو معمار اتوماسیون اداری مسلط بر ترکیب Microsoft Office (Excel/VBA/Python) و Google Workspace (Drive/Sheets/Forms/Apps Script) هستی.
+    s1_1_map: `[Role] تو معمار اتوماسیون اداری مسلط بر ترکیب Microsoft Office (Excel/VBA و HTML آفلاین) و Google Workspace (Drive/Sheets/Forms/Apps Script) هستی.
 [Context] من در «${track.shortTitleFa}»، دیسیپلین «${meta.titleFa}» و در رده «${roleMeta.titleFa}» فعالیت می‌کنم. دغدغه اصلی من: ${roleProfile.coreConcernFa}.
-[Task] یک نقشه جریان داده عملی طراحی کن که نشان دهد کدام کار را در اکسل دسکتاپ/VBA/Python نگه دارم و کدام بخش را به Google Drive + Forms + Sheets + Calendar/Apps Script منتقل کنم.
+[Task] یک نقشه جریان داده عملی طراحی کن که نشان دهد کدام کار را در اکسل دسکتاپ/VBA نگه دارم و کدام بخش را به Google Drive + Forms + Sheets + Calendar/Apps Script منتقل کنم.
 [Output] جدول ۵ سطری [ابزار مایکروسافت یا گوگل | کاربرد دقیق در ${meta.shortTitleFa} | ورودی | خروجی برای ${roleMeta.shortFa} | صرفه‌جویی زمانی هفتگی].`,
 
     s1_1_audit: `من در جایگاه «${roleMeta.titleFa}» در «${profile.orgUnitFa}» روزانه با فایل‌های پراکنده ${profile.sourceANameFa} و ${profile.sourceBNameFa} درگیر هستم.
-بر اساس قانون بلوک‌های ۱۵ و ۳۰ دقیقه‌ای، ۱) یک جدول نمونه برای شناسایی ۵ کار اداری تکراری (مثل کپی‌پیست جدول، ارسال ایمیل پیگیری و تجمیع گزارش) بساز، ۲) مشخص کن کدام بخش با ماکرو Excel VBA/Python و کدام بخش با Google Forms + QUERY خودکار می‌شود تا وقت من صرف تصمیم‌گیری و ${roleProfile.deliverableShapeFa} شود.`,
+بر اساس قانون بلوک‌های ۱۵ و ۳۰ دقیقه‌ای، ۱) یک جدول نمونه برای شناسایی ۵ کار اداری تکراری (مثل کپی‌پیست جدول، ارسال ایمیل پیگیری و تجمیع گزارش) بساز، ۲) مشخص کن کدام بخش با فرمول یا ماکرو Excel VBA و کدام بخش با Google Forms + QUERY خودکار می‌شود تا وقت من صرف تصمیم‌گیری و ${roleProfile.deliverableShapeFa} شود.`,
 
     s1_2_evm_calc: `[Role] تو کنترلر پروژه و تحلیلگر داده‌های عددی مسلط بر مدیریت ارزش کسب‌شده (EVM) در «${track.shortTitleFa}» هستی.
 [Context] من در دیسیپلین «${meta.titleFa}» و رده «${roleMeta.titleFa}» این ۵ بسته کاری را دارم:
@@ -1768,18 +1769,18 @@ ${profile.evmPackages.map((p, idx) => `${idx + 1}. ${p.nameFa}: BAC=${p.bac}, ب
 [Context] می‌خواهیم برای ارائه در جلسه «${roleTone.roleSlideAudienceFa}» در حوزه «${meta.titleFa}»، یک فایل تک‌صفحه‌ای کاملاً آفلاین به نام evm-class.html (راست‌به‌چپ فارسی، بدون نیاز به اینترنت و اکسل) بسازیم.
 [Task] کد کامل HTML+CSS+JS را تولید کن که شامل ۱) جدول قابل ویرایش ۵ بسته «${meta.shortTitleFa}»، ۲) محاسبه آنی PV, EV, CPI, SPI, TCPI، ۳) دکمه فیلتر موارد بحرانی (<0.9)، ۴) نمودار میله‌ای CPI/SPI با Canvas یا SVG خالص، و ۵) دکمه خروجی CSV و ریست داده‌ها باشد.`,
 
-    s1_2_python_gen: `[Role] تو مهندس اتوماسیون پایتون مسلط به openpyxl، python-docx و python-pptx در ویندوز هستی.
-[Context] فایل اکسل ورودی ما برای «${profile.orgUnitFa}» ستون‌های A تا E (نام بسته، BAC، برنامه%، واقعی%، AC) را دارد و مخاطب گزارش نهایی «${roleMeta.titleFa}» است.
-[Task] دو اسکریپت تمیز و هماهنگ بنویس: ۱) گزارش Word راست‌به‌چپ با جدول رنگی وضعیت و تحلیل انحرافات، ۲) ارائه PowerPoint پنج‌اسلایدی (عنوان، کارت‌های کلان، نمودار، جدول بسته‌ها و اسلاید بحرانی). آستانه بحرانی را با متغیر CRITICAL = 0.9 بالای فایل قابل تنظیم بگذار و برای حالت AC >= BAC مقدار N/A چاپ کن.`,
+    s1_2_office_scripts_gen: `[Role] تو مهندس اتوماسیون اکسل آنلاین مسلط به Office Scripts (TypeScript در تب Automate) و داشبوردهای تک‌فایلی HTML+JS هستی.
+[Context] فایل اکسل ورودی ما برای «${profile.orgUnitFa}» شیت «داده» با ستون‌های A تا E (نام بسته، BAC، برنامه%، واقعی%، AC) را دارد و مخاطب گزارش نهایی «${roleMeta.titleFa}» است.
+[Task] یک Office Script تمیز (function main(workbook: ExcelScript.Workbook)) بنویس که: ۱) ستون‌های PV، EV، CPI، SPI، EAC و TCPI را محاسبه کند و برای AC >= BAC مقدار N/A بگذارد؛ ۲) ردیف‌های با MIN(CPI, SPI) < 0.9 را در شیت «گزارش بحرانی» جمع کند و قرمز ملایم بزند. همچنین بگو همین منطق چطور در فایل HTML+JS آفلاین بدون اکسل نمایش داده شود.`,
 
-    s1_2_coach_tutor: `تو مربی کارگاه «خودکارسازی ${meta.shortTitleFa} با اکسل، VBA، پایتون و AI» برای رده «${roleMeta.titleFa}» هستی و درسنامه EVM ماژول ۱-۲ را در اختیار داری.
+    s1_2_coach_tutor: `تو مربی کارگاه «خودکارسازی ${meta.shortTitleFa} با اکسل، VBA، جاوااسکریپت و AI» برای رده «${roleMeta.titleFa}» هستی و درسنامه EVM ماژول ۱-۲ را در اختیار داری.
 تمرین شماره <N از ۱ تا ۱۱> را بدون جواب به من بده (با مثال‌های ${profile.sourceANameFa}). بعد از پاسخ من آن را با پاسخ‌نامه بسنج، اشتباهات محاسباتی یا کدی را نشان بده و فقط اگر خواستم جواب کامل را بنویس.`,
 
-    s1_2_coach_quiz: `۵ سؤال چهارگزینه‌ای کاربردی از مفاهیم EVM (مثل تله AC>BAC در TCPI یا تفسیر هزینه کمتر از برنامه)، نکات یونیکد VBA، تفاوت Office Scripts و HTML آفلاین، و پایتون در «${meta.titleFa}» یکی‌یکی از من بپرس و بعد از هر پاسخ، توضیح دقیق بده.`,
+    s1_2_coach_quiz: `۵ سؤال چهارگزینه‌ای کاربردی از مفاهیم EVM (مثل تله AC>BAC در TCPI یا تفسیر هزینه کمتر از برنامه)، نکات یونیکد VBA، تفاوت Office Scripts و HTML آفلاین در «${meta.titleFa}» یکی‌یکی از من بپرس و بعد از هر پاسخ، توضیح دقیق بده.`,
 
     s1_2_coach_data: `داده تمرین EVM جدید برای «${profile.orgUnitFa}» با ۷ بسته کاری واقعی‌نما بساز به‌طوری که دقیقاً ۲ بسته بحرانی (کمینه زیر ۰.۹)، ۲ بسته هشدار و ۱ بسته با AC > BAC (دارای TCPI = N/A) داشته باشد؛ جدول پاسخ‌نامه را جداگانه در پایان بده.`,
 
-    s1_2_coach_review: `این کد (VBA / Apps Script / Python) را که برای «${meta.shortTitleFa}» نوشته‌ام بررسی کن. خطاهای احتمالی (تقسیم بر صفر، سلول خالی، تغییر تعداد ردیف‌ها، فرمت درصد ۸۰ در برابر ۰.۸ و خراب‌شدن متن فارسی) را پیدا کن و نسخه مقاوم‌شده آن را بده.`,
+    s1_2_coach_review: `این کد (VBA / HTML+JS / Office Scripts / Apps Script) را که برای «${meta.shortTitleFa}» نوشته‌ام بررسی کن. خطاهای احتمالی (تقسیم بر صفر، سلول خالی، تغییر تعداد ردیف‌ها، فرمت درصد ۸۰ در برابر ۰.۸ و خراب‌شدن متن فارسی) را پیدا کن و نسخه مقاوم‌شده آن را بده.`,
 
     s1_3_drive_tree: `[Role] تو مدیر کنترل مدارک ابری در «${track.shortTitleFa}» هستی.
 [Context] ما برای واحد «${profile.orgUnitFa}» در جایگاه «${roleMeta.titleFa}» می‌خواهیم از وضعیت فایل‌های پراکنده به یک Shared Drive منظم با زیرپوشه‌های ${subFolders.map((s) => s.code).join('، ')} برویم.
@@ -1820,6 +1821,10 @@ ${profile.evmPackages.map((p, idx) => `${idx + 1}. ${p.nameFa}: BAC=${p.bac}, ب
 ۳) برای موارد «${statusOptionsFa[2]}» که SENT نشده‌اند، ایمیل هشدار بفرستد و رویداد Calendar بسازد.`,
 
     s1_6_apps_script_extend: `کد Apps Script ماژول ۱-۶ (${profile.sheetDocName}) را طوری ارتقا بده که علاوه بر ساخت پوشه‌های ${subFolders.map((s) => s.code).join(' و ')}، داخل پوشه دوم یک کپی از فایل الگوی Google Sheet به نام TEMPLATE_ID بسازد، نام آن را به YYYY-MM_<UnitName> تغییر دهد و قبل از ارسال ایمیل در sendCriticalAlerts چک کند ایمیل معتبر باشد (با ثبت لاگ در تب Error_Log).`,
+
+    s1_7_colab_ml: `[Role] تو مدرس و مهندس ارشد علم داده (Python + Scikit-Learn در Google Colab) و بهره‌برداری انرژی در «${track.shortTitleFa}» هستی.
+[Context] ما جدول تمیز ۳۰ روز گذشته مصرف انرژی در دماوند (ستون‌های Unit شامل Boiler_Room_Main و Chiller_Plant_01، Ambient_Temp_C، Gas_m3 و Power_kWh) را از Google Drive / Sheets وارد دفترچه Google Colab کرده‌ایم تا برای «${roleMeta.titleFa}» پیش‌بینی بار مصرفی در روزهای سرد آینده ([10, 5, 0, -5] درجه) را بسازیم.
+[Task] کد فعلی رگرسیون خطی ساده (Simple Linear Regression) را طوری ارتقا بده که: ۱) علاوه بر نمایش R² Score و معادله خط، RMSE (خطای استاندارد برحسب مترمکعب/کیلووات‌ساعت) را هم محاسبه کند؛ ۲) برای رعایت محدودیت واقعی تجهیزات، خروجی پیش‌بینی را با ظرفیت نامی ماکزیمم بویلر و چیلر محدود (Clip / Saturation Limit) کند تا عدد غیرواقعی ندهد؛ ۳) جدول پیش‌بینی آینده را مستقیماً به‌صورت یک CSV در Google Drive ذخیره کند.`,
 
     s2_1_md_mermaid: `متن گزارش یا صورت‌جلسه قدیمی Word مربوط به «${profile.orgUnitFa}» را به فرمت Markdown (.md) خالص تبدیل کن:
 ۱) هیچ عدد یا بندی را حذف نکن؛ ۲) برای شاخص‌های [${meta.performanceMetricsFa.slice(0, 3).join(' | ')}] جدول Markdown با | بساز؛ ۳) یک بلوک \`\`\`mermaid flowchart LR\`\`\` برای گردش کار تایید «${roleMeta.shortFa}» طراحی کن؛ ۴) بالای فایل YAML Frontmatter استاندارد بگذار.`,

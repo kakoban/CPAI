@@ -27,27 +27,27 @@ export const Header: React.FC<HeaderProps> = ({
   const t = UI_TRANSLATIONS[lang];
 
   return (
-    <header className="sticky top-0 z-30 w-full bg-[#ffffff]/90 dark:bg-[#1a2228]/90 backdrop-blur-md border-b border-[#d9dad5] dark:border-[#2d3942] transition-colors">
+    <header className="sticky top-0 z-30 w-full bg-[var(--cpai-surface)] border-b border-[var(--cpai-border)] transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-15 flex items-center justify-between gap-4">
         {/* Zone 1: Brand title */}
         <div className="flex items-center gap-3">
-          <span className="font-semibold text-base sm:text-lg tracking-tight text-[#1c2830] dark:text-[#e8ebe9]">
+          <span className="font-semibold text-base sm:text-lg tracking-tight text-[var(--cpai-text)]">
             {t.brand}
           </span>
-          <span className="hidden sm:inline-block text-xs text-[#5d6b73] dark:text-[#9aa8b0]">
+          <span className="hidden sm:inline-block text-[13px] text-[var(--cpai-muted)]">
             · {t.brandTag}
           </span>
         </div>
 
         {/* Zone 2: Navigation / Progress indicator */}
-        <div className="hidden md:flex items-center gap-2 text-xs text-[#5d6b73] dark:text-[#9aa8b0]">
+        <div className="hidden md:flex items-center gap-2 text-[13px] text-[var(--cpai-muted)]">
           <span>{t.overallProg}</span>
-          <span className="font-mono font-medium text-[#e0533c] dark:text-[#fb7185]">
+          <span className="font-mono font-semibold text-[var(--cpai-primary)] tabular-nums">
             {overallProgress}%
           </span>
-          <div className="w-24 h-2 bg-[#d9dad5] dark:bg-[#2d3942] rounded-full overflow-hidden">
+          <div className="w-24 h-2 bg-[var(--cpai-surface-subtle)] rounded-full overflow-hidden">
             <div
-              className="h-full bg-[#e0533c] dark:bg-[#fb7185] transition-all duration-300"
+              className="h-full bg-[var(--cpai-primary)] transition-all duration-300"
               style={{ width: `${overallProgress}%` }}
             />
           </div>
@@ -60,9 +60,9 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               onClick={onOpenMarkdownStudio}
               title={lang === 'fa' ? 'استودیو مارک‌دان اوج (آپلود، مرور و ویرایش فایل‌های .md)' : 'OWJ Markdown Studio'}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 text-white shadow-sm hover:opacity-95 transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-semibold rounded-[12px] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white transition-colors cursor-pointer"
             >
-              <FileCode2 className="w-3.5 h-3.5 text-amber-300" />
+              <FileCode2 className="w-4 h-4 shrink-0" />
               <span>{lang === 'fa' ? 'استودیو مارک‌دان' : 'Markdown Studio'}</span>
             </button>
           )}
@@ -71,7 +71,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={() => window.print()}
             title={t.printBtn}
-            className="p-2 rounded-lg border border-[#d9dad5] dark:border-[#2d3942] text-[#1c2830] dark:text-[#e8ebe9] hover:border-[#e0533c] dark:hover:border-[#fb7185] transition-colors cursor-pointer"
+            className="p-2 rounded-[12px] border border-[var(--cpai-border)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary)] transition-colors cursor-pointer"
           >
             <Printer className="w-4 h-4" />
           </button>
@@ -79,9 +79,9 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Export Dossier Modal Button */}
           <button
             onClick={onOpenExport}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-[#d9dad5] dark:border-[#2d3942] bg-[#ffffff] dark:bg-[#1a2228] text-[#1c2830] dark:text-[#e8ebe9] hover:border-[#e0533c] dark:hover:border-[#fb7185] transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary)] transition-colors cursor-pointer"
           >
-            <FileDown className="w-3.5 h-3.5 text-[#e0533c] dark:text-[#fb7185]" />
+            <FileDown className="w-4 h-4 text-[var(--cpai-primary)]" />
             <span className="hidden sm:inline">{t.exportBtn}</span>
           </button>
 
@@ -89,7 +89,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={onOpenSettings}
             title={t.settingsBtn}
-            className="p-2 rounded-lg border border-[#d9dad5] dark:border-[#2d3942] text-[#1c2830] dark:text-[#e8ebe9] hover:border-[#e0533c] dark:hover:border-[#fb7185] transition-colors cursor-pointer"
+            className="p-2 rounded-[12px] border border-[var(--cpai-border)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary)] transition-colors cursor-pointer"
           >
             <Settings className="w-4 h-4" />
           </button>
@@ -97,9 +97,9 @@ export const Header: React.FC<HeaderProps> = ({
           {/* Language Switcher */}
           <button
             onClick={onToggleLang}
-            className="flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[#d9dad5] dark:border-[#2d3942] bg-[#ffffff] dark:bg-[#1a2228] text-[#1c2830] dark:text-[#e8ebe9] hover:border-[#e0533c] dark:hover:border-[#fb7185] transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-[13px] font-medium rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] transition-colors cursor-pointer"
           >
-            <Globe className="w-3.5 h-3.5" />
+            <Globe className="w-4 h-4" />
             <span>{t.switchLang}</span>
           </button>
 
@@ -107,7 +107,7 @@ export const Header: React.FC<HeaderProps> = ({
           <button
             onClick={onToggleTheme}
             title={t.themeToggle}
-            className="p-2 rounded-lg border border-[#d9dad5] dark:border-[#2d3942] text-[#1c2830] dark:text-[#e8ebe9] hover:border-[#e0533c] dark:hover:border-[#fb7185] transition-colors cursor-pointer"
+            className="p-2 rounded-[12px] border border-[var(--cpai-border)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary)] transition-colors cursor-pointer"
           >
             {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
           </button>

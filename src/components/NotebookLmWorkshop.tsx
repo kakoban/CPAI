@@ -409,6 +409,86 @@ export const NotebookLmWorkshop: React.FC<NotebookLmWorkshopProps> = ({
         }
         stepUnitFa={activeStage === 'studio' ? 'ابزار' : activeStage === 'labs' ? 'سناریو' : 'درس'}
         stepUnitEn={activeStage === 'studio' ? 'tools' : activeStage === 'labs' ? 'labs' : 'lessons'}
+        pinnedCardFooter={
+          activeStage === 'basics' ? (
+            <FocusedLessonFooter
+              lang={lang}
+              compact
+              boundary={currentBoundary}
+              onPrev={() => handleSelectCurrentStageStep(currentBoundary.currentIndex - 1)}
+              onNext={() => handleSelectCurrentStageStep(currentBoundary.currentIndex + 1)}
+              finalStepCta={{
+                label: isFa ? 'مرحله بعد: ابزارهای Studio' : 'Next: Studio Tools',
+                onClick: () => switchStage('studio', true)
+              }}
+              prevLabelFa="درس قبلی"
+              prevLabelEn="Previous lesson"
+              nextLabelFa="درس بعدی"
+              nextLabelEn="Next lesson"
+              stepUnitFa="درس"
+              stepUnitEn="Lesson"
+            />
+          ) : activeStage === 'studio' ? (
+            <FocusedLessonFooter
+              lang={lang}
+              compact
+              boundary={currentBoundary}
+              onPrev={() => handleSelectCurrentStageStep(currentBoundary.currentIndex - 1)}
+              onNext={() => handleSelectCurrentStageStep(currentBoundary.currentIndex + 1)}
+              finalStepCta={{
+                label: isFa ? 'مرحله بعد: کاربردهای سازمانی' : 'Next: Org Playbooks',
+                onClick: () => switchStage('usecases', true)
+              }}
+              prevLabelFa="ابزار قبلی"
+              prevLabelEn="Previous tool"
+              nextLabelFa="ابزار بعدی"
+              nextLabelEn="Next tool"
+              stepUnitFa="ابزار"
+              stepUnitEn="Tool"
+            />
+          ) : activeStage === 'usecases' ? (
+            <div className="flex items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => switchStage('studio', true)}
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-[13px] font-medium text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] cursor-pointer transition-colors"
+              >
+                <ArrowRight className="w-4 h-4" />
+                <span>{isFa ? 'بازگشت به ابزارهای Studio' : 'Back to Studio Tools'}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => switchStage('labs', true)}
+                className="inline-flex items-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-[13px] font-semibold cursor-pointer transition-colors"
+              >
+                <span>{isFa ? 'مرحله بعد: کارگاه اسناد واقعی' : 'Next: Real-Doc Labs'}</span>
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+            </div>
+          ) : (
+            <FocusedLessonFooter
+              lang={lang}
+              compact
+              boundary={currentBoundary}
+              onPrev={() => handleSelectCurrentStageStep(currentBoundary.currentIndex - 1)}
+              onNext={() => handleSelectCurrentStageStep(currentBoundary.currentIndex + 1)}
+              finalStepCta={
+                onOpenHrToolsWorkshop
+                  ? {
+                      label: isFa ? 'ماژول بعدی: ابزارهای تعاملی HR' : 'Next Module: Interactive HR Tools',
+                      onClick: onOpenHrToolsWorkshop
+                    }
+                  : undefined
+              }
+              prevLabelFa="سناریو قبلی"
+              prevLabelEn="Previous lab"
+              nextLabelFa="سناریو بعدی"
+              nextLabelEn="Next lab"
+              stepUnitFa="سناریو"
+              stepUnitEn="Lab"
+            />
+          )
+        }
         headerAction={
           <div className="flex items-center gap-2 shrink-0 flex-wrap">
             <button
@@ -586,23 +666,6 @@ export const NotebookLmWorkshop: React.FC<NotebookLmWorkshopProps> = ({
                   />
                 )}
               </div>
-
-              <FocusedLessonFooter
-                lang={lang}
-                boundary={currentBoundary}
-                onPrev={() => handleSelectCurrentStageStep(currentBoundary.currentIndex - 1)}
-                onNext={() => handleSelectCurrentStageStep(currentBoundary.currentIndex + 1)}
-                finalStepCta={{
-                  label: isFa ? 'مرحله بعد: ابزارهای Studio' : 'Next: Studio Tools',
-                  onClick: () => switchStage('studio', true)
-                }}
-                prevLabelFa="درس قبلی"
-                prevLabelEn="Previous lesson"
-                nextLabelFa="درس بعدی"
-                nextLabelEn="Next lesson"
-                stepUnitFa="درس"
-                stepUnitEn="Lesson"
-              />
             </div>
           )}
 
@@ -1020,7 +1083,7 @@ export const NotebookLmWorkshop: React.FC<NotebookLmWorkshopProps> = ({
                           <FileBarChart className="w-3.5 h-3.5" />
                         )}
                       </div>
-                      <div className="text-xs font-extrabold leading-snug line-clamp-2">
+                      <div className="text-[13.5px] font-bold leading-snug whitespace-normal break-words">
                         {isFa ? blueprint.titleFa : blueprint.titleEn}
                       </div>
                     </button>
@@ -1313,7 +1376,7 @@ export const NotebookLmWorkshop: React.FC<NotebookLmWorkshopProps> = ({
                         <div className={`text-[10px] font-mono ${isActive ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'}`}>
                           {isFa ? `سناریو ${scen.number.toLocaleString('fa-IR')}` : `Scenario ${scen.number}`}
                         </div>
-                        <div className="text-xs font-bold leading-snug line-clamp-2">
+                        <div className="text-[13.5px] font-bold leading-snug whitespace-normal break-words">
                           {isFa ? scen.titleFa : scen.titleEn}
                         </div>
                       </button>
@@ -1476,70 +1539,6 @@ export const NotebookLmWorkshop: React.FC<NotebookLmWorkshopProps> = ({
           </div>
         </div>
       )}
-
-          {/* Stage-level Footer for Studio, Use Cases, and Labs */}
-          {activeStage === 'studio' && (
-            <FocusedLessonFooter
-              lang={lang}
-              boundary={currentBoundary}
-              onPrev={() => handleSelectCurrentStageStep(currentBoundary.currentIndex - 1)}
-              onNext={() => handleSelectCurrentStageStep(currentBoundary.currentIndex + 1)}
-              finalStepCta={{
-                label: isFa ? 'مرحله بعد: کاربردهای سازمانی' : 'Next: Org Playbooks',
-                onClick: () => switchStage('usecases', true)
-              }}
-              prevLabelFa="ابزار قبلی"
-              prevLabelEn="Previous tool"
-              nextLabelFa="ابزار بعدی"
-              nextLabelEn="Next tool"
-              stepUnitFa="ابزار"
-              stepUnitEn="Tool"
-            />
-          )}
-
-          {activeStage === 'usecases' && (
-            <div className="pt-6 mt-6 border-t border-[var(--cpai-border)] flex items-center justify-between gap-3">
-              <button
-                type="button"
-                onClick={() => switchStage('studio', true)}
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-4 py-2 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-sm font-medium text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] cursor-pointer transition-colors"
-              >
-                <ArrowRight className="w-4 h-4" />
-                <span>{isFa ? 'بازگشت به ابزارهای Studio' : 'Back to Studio Tools'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => switchStage('labs', true)}
-                className="inline-flex items-center gap-1.5 min-h-[44px] px-5 py-2 rounded-[var(--cpai-radius)] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-sm font-semibold cursor-pointer transition-colors"
-              >
-                <span>{isFa ? 'مرحله بعد: کارگاه اسناد واقعی' : 'Next: Real-Doc Labs'}</span>
-                <ArrowLeft className="w-4 h-4" />
-              </button>
-            </div>
-          )}
-
-          {activeStage === 'labs' && (
-            <FocusedLessonFooter
-              lang={lang}
-              boundary={currentBoundary}
-              onPrev={() => handleSelectCurrentStageStep(currentBoundary.currentIndex - 1)}
-              onNext={() => handleSelectCurrentStageStep(currentBoundary.currentIndex + 1)}
-              finalStepCta={
-                onOpenHrToolsWorkshop
-                  ? {
-                      label: isFa ? 'ماژول بعدی: ابزارهای تعاملی HR' : 'Next Module: Interactive HR Tools',
-                      onClick: onOpenHrToolsWorkshop
-                    }
-                  : undefined
-              }
-              prevLabelFa="سناریو قبلی"
-              prevLabelEn="Previous lab"
-              nextLabelFa="سناریو بعدی"
-              nextLabelEn="Next lab"
-              stepUnitFa="سناریو"
-              stepUnitEn="Lab"
-            />
-          )}
         </div>
       </FocusedLessonLayout>
     </div>

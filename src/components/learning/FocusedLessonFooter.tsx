@@ -46,8 +46,8 @@ export const FocusedLessonFooter: React.FC<FocusedLessonFooterProps> = ({
   compact = false
 }) => {
   const isFa = lang === 'fa';
-  const btnHeightClass = compact ? 'min-h-[34px] px-3 py-1 text-xs' : 'min-h-[44px] px-4 py-2 text-sm';
-  const nextBtnClass = compact ? 'min-h-[34px] px-3.5 py-1 text-xs' : 'min-h-[44px] px-5 py-2 text-sm';
+  const btnHeightClass = compact ? 'min-h-[38px] px-3.5 py-1.5 text-[13px]' : 'min-h-[44px] px-4 py-2 text-[14px]';
+  const nextBtnClass = compact ? 'min-h-[38px] px-4 py-1.5 text-[13px]' : 'min-h-[44px] px-5 py-2 text-[14px]';
 
   return (
     <footer
@@ -84,8 +84,11 @@ export const FocusedLessonFooter: React.FC<FocusedLessonFooterProps> = ({
         )}
       </div>
 
-      <div className="flex items-center justify-between sm:justify-end gap-2.5">
-        <span className="text-[11px] sm:text-xs text-[var(--cpai-muted)] tabular-nums whitespace-nowrap">
+      <div className="flex items-center justify-between sm:justify-end gap-3">
+        <span
+          data-testid="focused-footer-step-counter"
+          className="text-[13.5px] font-medium text-[var(--cpai-muted)] tabular-nums whitespace-nowrap"
+        >
           {isFa
             ? `${stepUnitFa} ${formatStepNumber(boundary.stepNumber, 'fa')} از ${formatStepNumber(boundary.totalSteps, 'fa')}`
             : `${stepUnitEn} ${boundary.stepNumber} of ${boundary.totalSteps}`}

@@ -126,9 +126,9 @@ test('datasets and contracts scope GENERAL_EVERYDAY to relatable household examp
   assert.ok(everydayContracts.every((c) => c.trackIds?.includes('GENERAL_EVERYDAY')));
 });
 
-test('Session 1 catalog has combined Microsoft + Google title and places Office EVM (1-2) before Workspace (1-3..1-6)', () => {
+test('Session 1 catalog has combined Microsoft + Google title, keeps Office EVM (1-2) Python-free before Workspace, and ends with Colab ML (1-7)', () => {
   const session1Modules = ORBIT_MODULES_CATALOG.filter((m) => m.sessionId === 's1');
-  assert.equal(session1Modules.length, 6);
+  assert.equal(session1Modules.length, 7);
   assert.deepEqual(
     session1Modules.map((m) => [m.id, m.num]),
     [
@@ -137,11 +137,17 @@ test('Session 1 catalog has combined Microsoft + Google title and places Office 
       ['s1_drive_archive', '۱-۳'],
       ['s1_sheets_forms', '۱-۴'],
       ['s1_calendar_docs', '۱-۵'],
-      ['s1_apps_script', '۱-۶']
+      ['s1_apps_script', '۱-۶'],
+      ['s1_colab_ml', '۱-۷']
     ]
   );
   assert.ok(session1Modules[0].sessionTitleFa.includes('مایکروسافت'));
   assert.ok(session1Modules[0].sessionTitleFa.includes('گوگل'));
+  const officeEvm = session1Modules[1];
+  assert.ok(!officeEvm.titleFa.includes('پایتون') && !officeEvm.subFa.includes('پایتون'));
+  assert.ok(!officeEvm.titleEn.includes('Python'));
+  const colabMod = session1Modules[6];
+  assert.ok(colabMod.titleFa.includes('کولب') && colabMod.titleEn.includes('Scikit-Learn'));
 });
 
 test('Session 1 and Session 2 exercise decks replace legacy holding strings with active company, discipline and role context', () => {

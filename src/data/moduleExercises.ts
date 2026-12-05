@@ -88,8 +88,8 @@ const RAW_MODULE_EXERCISES: Record<string, Omit<ModuleExerciseDeck, 'moduleId'>>
 
   s1_office_evm: {
     moduleNum: '۱-۲',
-    moduleTitleFa: 'خودکارسازی اکسل و آفیس (EVM، ماکرو VBA، جاوااسکریپت و پایتون + AI)',
-    workshopGoalFa: 'محاسبه دقیق شاخص‌های ارزش کسب‌شده (EVM) و پیاده‌سازی گزارش خودکار با VBA، HTML+JS یا پایتون با کمک پرامپت‌های AI',
+    moduleTitleFa: 'خودکارسازی اکسل و آفیس (EVM، ماکرو VBA و جاوااسکریپت + AI)',
+    workshopGoalFa: 'محاسبه دقیق شاخص‌های ارزش کسب‌شده (EVM) و پیاده‌سازی گزارش خودکار با VBA، HTML+JS و Office Scripts با کمک پرامپت‌های AI',
     exercises: [
       {
         id: 'ex_s1_office_evm_1',
@@ -120,26 +120,26 @@ const RAW_MODULE_EXERCISES: Record<string, Omit<ModuleExerciseDeck, 'moduleId'>>
         id: 'ex_s1_office_evm_2',
         moduleId: 's1_office_evm',
         stepBadgeFa: 'تمرین ۲ از ۲',
-        titleFa: 'تمرین ۱-۲ب: ساخت داشبورد آفلاین HTML+JS یا تولید خودکار گزارش Word/PPTX با پایتون و AI',
-        titleEn: 'Exercise 1-2B: Offline HTML+JS Dashboard or Python Word/PPTX Report via AI',
+        titleFa: 'تمرین ۱-۲ب: ساخت داشبورد آفلاین HTML+JS یا اسکریپت اکسل آنلاین (Office Scripts) با AI',
+        titleEn: 'Exercise 1-2B: Offline HTML+JS Dashboard or Office Scripts via AI',
         difficultyFa: 'پیشرفته',
         estimatedMinutes: 30,
         scenarioFa:
-          'مطابق درخت تصمیم درسنامه ماژول ۱-۲، یک‌بار خروجی را بدون نیاز به نصب هیچ نرم‌افزاری به‌صورت یک فایل تک‌صفحه‌ای HTML+JS آفلاین بسازید یا با اسکریپت پایتون (openpyxl + python-docx/pptx) از روی اکسل، گزارش رسمی Word و ارائه ۵ اسلایدی PowerPoint تولید کنید.',
+          'مطابق درخت تصمیم درسنامه ماژول ۱-۲، یک‌بار خروجی را بدون نیاز به نصب هیچ نرم‌افزاری به‌صورت یک فایل تک‌صفحه‌ای HTML+JS آفلاین (evm-class.html) بسازید یا برای کاربران اکسل آنلاین (Microsoft 365)، اسکریپت Office Scripts (TypeScript) تولید کنید تا جدول وضعیت و نمودارهای EVM خودکار ساخته شوند.',
         stepsFa: [
-          'در روش سبک: از پرامپت JS بخواهید فایل evm-class.html راست‌به‌چپ شامل جدول ویرایش‌پذیر، فیلتر بحرانی <0.9 و نمودار میله‌ای بسازد و مستقیم در مرورگر بازش کنید.',
-          'در روش پایتون سازمانی: روی فایل اکسل نمونه، آستانه CRITICAL = 0.9 را در متغیر بالای اسکریپت قرار دهید و خروجی Word با جدول رنگی تولید کنید.',
+          'در روش سبک کلاس: از پرامپت JS بخواهید فایل evm-class.html راست‌به‌چپ شامل جدول ویرایش‌پذیر، فیلتر بحرانی <0.9 و نمودار میله‌ای بسازد و مستقیم در مرورگر بازش کنید.',
+          'در روش ابری اکسل (Office Scripts): در فایل اکسل آزمایشی شیت «داده» را بدهید و با کمک پرامپت AI اسکریپت TypeScript محاسبه PV/EV/CPI/SPI/TCPI و انتقال موارد زیر 0.9 به «گزارش بحرانی» را بنویسید.',
           'با جدول خطاهای درسنامه و چک‌لیست تست، یک مورد با درصد به صورت ۸۰ به جای ۰.۸ یا سلول خالی را به پرامپت مرور کد بدهید و پایداری آن را بیازمایید.'
         ],
-        deliverableFa: 'فایل تک‌صفحه‌ای evm-class.html یا اسکریپت پایتون سازنده گزارش Word/PowerPoint بدون نیاز به کار دستی تکراری',
-        promptStarterFa: `تو مهندس اتوماسیون آفیس مسلط به HTML+CSS+Vanilla JS و کتابخانه‌های openpyxl / python-docx / python-pptx پایتون هستی.
+        deliverableFa: 'فایل تک‌صفحه‌ای evm-class.html یا اسکریپت Office Scripts آماده اجرا روی اکسل بدون نیاز به کار دستی تکراری',
+        promptStarterFa: `تو مهندس اتوماسیون آفیس مسلط به HTML+CSS+Vanilla JS و Office Scripts (TypeScript در اکسل آنلاین M365) هستی.
 داده‌های ۵ بسته واحد من با ستون‌های [نام بسته | BAC | برنامه٪ | واقعی٪ | AC] آماده است.
 دو انتخاب برای من بساز (هر کدام خواستم اجرا کنم):
 ۱) یک فایل کامل تک‌صفحه‌ای evm-class.html کاملاً آفلاین و راست‌به‌چپ با جدول قابل ویرایش، محاسبه آنی CPI/SPI/TCPI و دکمه فیلتر موارد زیر ۰.۹؛
-۲) یک اسکریپت تمیز پایتون که فایل اکسل ورودی را بخواند، آستانه بحرانی را از متغیر ثابت CRITICAL = 0.9 بگیرد و خروجی گزارش Word با جدول وضعیت رنگی بسازد.`,
+۲) یک اسکریپت تمیز Office Scripts که شیت «داده» را بخواند، آستانه بحرانی < 0.9 را علامت بزند و شیت «گزارش بحرانی» بسازد (برای AC >= BAC مقدار N/A چاپ کند).`,
         selfCheckCriteriaFa: [
-          'ابزار درست بر اساس درخت تصمیم ماژول ۱-۲ (کاربر عام/آفلاین ← HTML+JS، دسکتاپ آفیس ← VBA، گزارش سازمانی Word/PPT ← Python) انتخاب شده است.',
-          'اسکریپت با ورودی لبه (مثل AC >= BAC، سلول خالی یا فرمت درصدی متفاوت) بدون کرش کار می‌کند.'
+          'ابزار درست بر اساس درخت تصمیم ماژول ۱-۲ (کاربر عام/آفلاین ← HTML+JS، دسکتاپ آفیس ← VBA، اکسل آنلاین M365 ← Office Scripts) انتخاب شده است.',
+          'کد با ورودی لبه (مثل AC >= BAC، سلول خالی یا فرمت درصدی متفاوت) بدون کرش کار می‌کند.'
         ]
       }
     ]
@@ -366,6 +366,61 @@ const RAW_MODULE_EXERCISES: Record<string, Omit<ModuleExerciseDeck, 'moduleId'>>
           'هنگام ثبت وضعیت «بحرانی» یا تاخیر بیش از ۱۰ درصد، ایمیل واقعی در صندوق پیام دریافت شده است.',
           'رویداد جلسه بررسی به صورت خودکار روی Google Calendar ایجاد شده است.',
           'علامت‌گذاری ردیف به عنوان SENT مانع ارسال ایمیل تکراری در اجراهای بعدی شده است.'
+        ]
+      }
+    ]
+  },
+
+  s1_colab_ml: {
+    moduleNum: '۱-۷',
+    moduleTitleFa: 'گوگل کولب (Colab)؛ پیش‌بینی مصرف انرژی با رگرسیون خطی (فصل ۷)',
+    workshopGoalFa: 'آموزش مدل Simple Linear Regression با Scikit-Learn روی Google Colab برای تخمین مصرف گاز بویلر و برق چیلر بر اساس دمای هوای دماوند',
+    exercises: [
+      {
+        id: 'ex_s1_colab_ml_1',
+        moduleId: 's1_colab_ml',
+        stepBadgeFa: 'تمرین ۱ از ۲',
+        titleFa: 'تمرین ۱-۷الف: آموزش مدل رگرسیون بویلر (Boiler_Room_Main) و پیش‌بینی دمای ۰ و منفی ۵ درجه',
+        titleEn: 'Exercise 1-7A: Train LinearRegression for Boiler Gas & Forecast Cold Weather',
+        difficultyFa: 'عملیاتی',
+        estimatedMinutes: 25,
+        scenarioFa:
+          'یک دفترچه جدید در Google Colab باز کنید، دیتاست ۳۰ روز گذشته دماوند را بسازید یا از Drive بخوانید، مدل LinearRegression را روی داده‌های Boiler_Room_Main آموزش دهید و مصرف گاز برای دماهای ۱۰، ۵، ۰ و منفی ۵ درجه را همراه با نمودار استخراج کنید.',
+        stepsFa: [
+          'در Google Colab یک نوت‌بوک جدید باز کنید و سلول آماده‌سازی df (ستون‌های Unit، Ambient_Temp_C، Gas_m3 و Power_kWh) را اجرا نمایید.',
+          'کد آموزش gas_model = LinearRegression() را برای Boiler_Room_Main اجرا کرده و مقدار شیب خط (coef_)، عرض از مبدأ و R² Score را بررسی کنید.',
+          'مدل چیلر (Chiller_Plant_01) و پیش‌بینی جدول future_temps را اجرا کرده و نمودار Scatter + Trendline را ترسیم نمایید.'
+        ],
+        deliverableFa: 'نوت‌بوک اجرایی Google Colab شامل خروجی معادله خط، جدول پیش‌بینی ۴ سناریو و نمودار رگرسیون',
+        promptStarterFa: `[Role] تو مدرس پایتون و Scikit-Learn در Google Colab هستی.
+[Context] مدل LinearRegression را روی داده‌های ۳۰ روزه Boiler_Room_Main در دماوند آموزش داده‌ایم.
+[Task] خطای پیش‌بینی RMSE مدل گاز بویلر را محاسبه کن، توضیح بده اگر R² زیر ۰.۵ باشد چه عواملی را باید به مدل اضافه کنیم و جدول خروجی future_temps را برای ارسال به تیم بهره‌برداری دماوند مرتب و خوانا فرمت‌بندی کن.`,
+        selfCheckCriteriaFa: [
+          'شیب خط مصرف گاز نسبت به دما منفی و معنادار است (با کاهش دما، مصرف گاز افزایش می‌یابد).',
+          'جدول future_temps مقادیر Predicted_Boiler_Gas_m3 و Predicted_Chiller_Power_kWh را برای هر ۴ سناریوی دمایی چاپ کرده است.',
+          'نمودار Matplotlib نقاط واقعی ۳۰ روز، خط نارنجی روند و نقاط قرمز پیش‌بینی آینده را نمایش می‌دهد.'
+        ]
+      },
+      {
+        id: 'ex_s1_colab_ml_2',
+        moduleId: 's1_colab_ml',
+        stepBadgeFa: 'تمرین ۲ از ۲',
+        titleFa: 'تمرین ۱-۷ب: اعمال حد اشباع ظرفیت نامی بویلر/چیلر و ذخیره خروجی در Google Drive',
+        titleEn: 'Exercise 1-7B: Enforce Equipment Saturation Limits & Export CSV to Drive',
+        difficultyFa: 'پیشرفته',
+        estimatedMinutes: 25,
+        scenarioFa:
+          'در مدل خطی ساده، اگر دمای دماوند به منفی ۱۵ درجه برسد، مدل خطی مصرفی فراتر از ظرفیت واقعی مشعل‌ها را پیش‌بینی می‌کند! این تمرین خط پیش‌بینی را با ظرفیت نامی تجهیزات محدود می‌کند و گزارش را در Drive ذخیره می‌نماید.',
+        stepsFa: [
+          'ظرفیت نامی ماکزیمم روزانه بویلر (مثلاً ۲۱۰۰ مترمکعب) و حداقل بار پایه چیلر را به کد پیش‌بینی اضافه کنید و خروجی gas_model.predict() را با np.clip محدود نمایید.',
+          'سناریوهای سردتر مثل [-10.0, -15.0] را به future_temps اضافه کرده و تفاوت خروجی خام خطی با خروجی کنترل‌شده (Saturated) را مقایسه کنید.',
+          'خروجی نهایی را با future_temps.to_csv() در پوشه 04_AI_Generated_Reports روی گوگل درایو ذخیره کنید.'
+        ],
+        deliverableFa: 'جدول پیش‌بینی ایمن‌شده با سقف ظرفیت تجهیزات (Saturation Cap) و فایل CSV خروجی در Drive',
+        promptStarterFa: `من مدل رگرسیون خطی بویلر و چیلر دماوند را در Google Colab پیاده کرده‌ام. لطفاً کد پایتون زیر را طوری بازنویسی کن که: ۱) سقف ظرفیت نامی بویلر (۲۱۰۰ مترمکعب در روز) را به عنوان حد اشباع روی پیش‌بینی‌ها اعمال کند؛ ۲) دو نمودار خطی خام و خط دارای حد اشباع را کنار هم روی نمودار matplotlib نشان دهد؛ ۳) با اتصال Google Drive فایل نهایی forecast_damavand.csv را ذخیره کند.`,
+        selfCheckCriteriaFa: [
+          'در دماهای بسیار پایین (مثل منفی ۱۵ درجه)، پیش‌بینی مصرف از ظرفیت نامی تجهیز تجاوز نمی‌کند.',
+          'فایل forecast_damavand.csv بدون خطا تولید شده و ستون‌های آن برای گزارش بودجه‌بندی انرژی خوانا هستند.'
         ]
       }
     ]
@@ -1739,7 +1794,7 @@ const EXERCISE_AI_PROMPT_MAP: Record<string, keyof WorkspaceAdaptationSnapshot['
   ex_s1_ws_intro_1: 's1_1_map',
   ex_s1_ws_intro_2: 's1_1_audit',
   ex_s1_office_evm_1: 's1_2_vba_gen',
-  ex_s1_office_evm_2: 's1_2_python_gen',
+  ex_s1_office_evm_2: 's1_2_office_scripts_gen',
   ex_s1_drive_archive_1: 's1_3_drive_tree',
   ex_s1_drive_archive_2: 's1_3_drive_audit',
   ex_s1_sheets_forms_1: 's1_4_forms_validation',
@@ -1748,6 +1803,8 @@ const EXERCISE_AI_PROMPT_MAP: Record<string, keyof WorkspaceAdaptationSnapshot['
   ex_s1_calendar_docs_2: 's1_5_gmail_calendar_docs',
   ex_s1_apps_script_1: 's1_6_apps_script',
   ex_s1_apps_script_2: 's1_6_apps_script_extend',
+  ex_s1_colab_ml_1: 's1_7_colab_ml',
+  ex_s1_colab_ml_2: 's1_7_colab_ml',
   ex_s2_markdown_mermaid_1: 's2_1_md_mermaid',
   ex_s2_git_dcc_1: 's2_2_git_commit_pr',
   ex_s2_static_deploy_1: 's2_3_static_html',

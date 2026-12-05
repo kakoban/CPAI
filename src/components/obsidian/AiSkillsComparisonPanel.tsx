@@ -19,8 +19,8 @@ export const AiSkillsComparisonPanel: React.FC<AiSkillsComparisonPanelProps> = (
 
   return (
     <article className="space-y-8" data-testid="ai-skills-comparison-view">
-      <div className="space-y-2.5 pb-5 border-b border-[var(--cpai-border)]">
-        <div className="text-xs text-[var(--cpai-muted)]">
+      <div className="space-y-3 pb-5 border-b border-[var(--cpai-border)]">
+        <div className="text-[13px] text-[var(--cpai-muted)]">
           {isFa ? 'مرجع مقایسه مفاهیم · Prompt، Skill و MCP' : 'Concept Comparison · Prompt, Skill & MCP'}
         </div>
         <h3 className="cpai-lesson-title">
@@ -35,45 +35,45 @@ export const AiSkillsComparisonPanel: React.FC<AiSkillsComparisonPanelProps> = (
         </p>
       </div>
 
-      {/* Three Clean Flat Concept Columns (Zero gradients, zero badge sandwiches) */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="p-5 rounded-[var(--cpai-radius)] bg-[var(--cpai-bg)] border border-[var(--cpai-border)] space-y-2.5">
-          <div className="text-xs text-[var(--cpai-muted)]">۱ · دستور لحظه‌ای</div>
-          <h4 className="text-base font-semibold text-[var(--cpai-text)]">
+      {/* Three Clean Flat Concept Columns */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+        <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2.5 flex flex-col">
+          <div className="text-[13px] text-[var(--cpai-muted)]">۱ · دستور لحظه‌ای</div>
+          <h4 className="text-[18px] font-bold text-[var(--cpai-text)] leading-snug">
             پرامپت (<bdi dir="ltr">Prompt</bdi>)
           </h4>
-          <p className="text-sm font-medium text-[var(--cpai-primary-strong)]">
+          <p className="text-[14px] font-semibold text-[var(--cpai-primary)]">
             «چه کاری را همین الان انجام بده؟»
           </p>
-          <p className="text-[15px] font-normal text-[var(--cpai-text)] leading-[1.75]">
+          <p className="text-[16px] font-normal text-[var(--cpai-muted)] leading-[1.9]">
             مثل توضیح شفاهی یک تسک به کارمند در همان لحظه است: «این متن جلسه امروز را خلاصه کن». اگر فردا چت جدیدی باز کنید، هوش مصنوعی تمام نکات و قالب دلخواه شما را فراموش کرده است.
           </p>
         </div>
 
-        <div className="p-5 rounded-[var(--cpai-radius)] bg-[var(--cpai-primary-soft)] border border-[var(--cpai-primary)] space-y-2.5">
-          <div className="text-xs font-medium text-[var(--cpai-primary-strong)]">
+        <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-primary-soft)] border border-[var(--cpai-primary)]/45 shadow-[var(--cpai-shadow)] space-y-2.5 flex flex-col">
+          <div className="text-[13px] font-semibold text-[var(--cpai-primary-strong)]">
             ۲ · مغز و روش انجام کار (استاندارد اصلی)
           </div>
-          <h4 className="text-base font-semibold text-[var(--cpai-text)]">
+          <h4 className="text-[18px] font-bold text-[var(--cpai-text)] leading-snug">
             اسکیل (<bdi dir="ltr">SKILL.md</bdi>)
           </h4>
-          <p className="text-sm font-medium text-[var(--cpai-primary-strong)]">
+          <p className="text-[14px] font-semibold text-[var(--cpai-primary-strong)]">
             «چگونه و با چه استانداردی کار را انجام بده؟»
           </p>
-          <p className="text-[15px] font-normal text-[var(--cpai-text)] leading-[1.75]">
-            مثل دفترچه شرح وظایف و آیین‌نامه استاندارد (SOP) است که یک‌بار در فایل <code dir="ltr" className="font-mono text-sm">SKILL.md</code> می‌نویسید. هوش مصنوعی فقط وقتی که موضوع مرتبط باشد به‌صورت خودکار آن را باز می‌کند و همیشه با کیفیت و قالب ثابت کار را تحویل می‌دهد.
+          <p className="text-[16px] font-normal text-[var(--cpai-text)] leading-[1.9]">
+            مثل دفترچه شرح وظایف و آیین‌نامه استاندارد (SOP) است که یک‌بار در فایل <code dir="ltr" className="font-mono text-[14px]">SKILL.md</code> می‌نویسید. هوش مصنوعی فقط وقتی که موضوع مرتبط باشد به‌صورت خودکار آن را باز می‌کند و همیشه با کیفیت و قالب ثابت کار را تحویل می‌دهد.
           </p>
         </div>
 
-        <div className="p-5 rounded-[var(--cpai-radius)] bg-[var(--cpai-bg)] border border-[var(--cpai-border)] space-y-2.5">
-          <div className="text-xs text-[var(--cpai-muted)]">۳ · دسترسی و ابزار</div>
-          <h4 className="text-base font-semibold text-[var(--cpai-text)]">
+        <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2.5 flex flex-col">
+          <div className="text-[13px] text-[var(--cpai-muted)]">۳ · دسترسی و ابزار</div>
+          <h4 className="text-[18px] font-bold text-[var(--cpai-text)] leading-snug">
             پروتکل <bdi dir="ltr">MCP</bdi>
           </h4>
-          <p className="text-sm font-medium text-[var(--cpai-primary-strong)]">
+          <p className="text-[14px] font-semibold text-[var(--cpai-primary)]">
             «به چه داده‌ها و نرم‌افزارهایی دسترسی داری؟»
           </p>
-          <p className="text-[15px] font-normal text-[var(--cpai-text)] leading-[1.75]">
+          <p className="text-[16px] font-normal text-[var(--cpai-muted)] leading-[1.9]">
             مثل کابل شبکه و کارت تردد کارمند به نرم‌افزارهای بیرونی (Google Drive، Gmail، تقویم، دیتابیس یا پوشه Obsidian) است. MCP خودش نمی‌داند چطور گزارش بنویسد؛ فقط دسترسی خواندن و نوشتن می‌دهد.
           </p>
         </div>

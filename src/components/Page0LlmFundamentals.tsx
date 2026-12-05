@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, useLayoutEffect, useMemo } from 'react';
+import React, { useState, useRef, useEffect, useLayoutEffect, useMemo, startTransition } from 'react';
 import { Language } from '../types/cpmai';
 import {
   Sparkles,
@@ -59,17 +59,27 @@ import {
   X as CloseIcon,
   Compass,
   List as ListIcon,
+  ListTree,
   Maximize2,
   ZoomIn,
   ZoomOut,
   PanelRightClose,
   PanelRightOpen,
   ClipboardCheck,
+  FlaskConical,
   ScanSearch,
   Calendar,
-  Lock
+  Lock,
+  Columns2
 } from 'lucide-react';
 import { createPortal } from 'react-dom';
+import {
+  FocusedActiveModuleBridgeSnapshot,
+  FocusedStepDisplayModeProvider
+} from './learning/FocusedLessonLayout';
+import { AiToolsRadialModal } from './tools/AiToolsRadialModal';
+import { getToolsForModule } from '../data/moduleToolsRegistry';
+import { formatStepNumber } from '../utils/focusedLessonEngine';
 import { SectionSpotlightZoom } from './common/SectionSpotlightZoom';
 import { getDatasetsForTrack } from '../data/engineering_sample_datasets';
 import {
@@ -100,7 +110,8 @@ import {
   Session1DriveArchiveModule,
   Session1SheetsFormsModule,
   Session1CalendarDocsModule,
-  Session1AppsScriptModule
+  Session1AppsScriptModule,
+  Session1ColabRegressionModule
 } from './session1/Session1GoogleWorkspaceModules';
 import {
   getWorkspaceAdaptation,
@@ -188,6 +199,7 @@ interface Page0Props {
   aiQuota?: AiQuotaState | null;
   onModuleViewportLockChange?: (locked: boolean) => void;
   onOrbitEntryVisibleChange?: (visible: boolean) => void;
+  onActiveModuleTitleChange?: (title: string) => void;
   activeCohort?: CohortScheduleRecord | null;
   onOpenDashboard?: () => void;
   onOpenDisciplineModal?: () => void;
@@ -457,7 +469,12 @@ interface OrbitSessionNode {
   hoursFa: string;
   titleFa: string;
   titleEn: string;
-  modules: { id: string }[];
+  modules: {
+    id: string;
+    num?: string;
+    titleFa?: string;
+    titleEn?: string;
+  }[];
 }
 
 interface OrbitRoadmapHubProps {
@@ -468,6 +485,11 @@ interface OrbitRoadmapHubProps {
   progressPct?: number;
   compactSplit?: boolean;
   isAdmin: boolean;
+  viewMode?: 'orbit' | 'tree';
+  onToggleViewMode?: () => void;
+  activeModuleId?: string | null;
+  paneViewMode?: 'lesson' | 'exercise';
+  onCollapseSidebar?: () => void;
   onSelectSession: (id: OrbitSessionId) => void;
   onOpenSession: (id: OrbitSessionId) => void;
   onToggleComplete: (id: string, e: React.MouseEvent) => void;
@@ -475,6 +497,10 @@ interface OrbitRoadmapHubProps {
   onRestoreWidget?: () => void;
   cohortHighlights?: OrbitCohortHighlights | null;
   onOpenModule?: (moduleId: string) => void;
+  onOpenModuleExercise?: (moduleId: string) => void;
+  isModuleDone?: (moduleId: string, sessionId?: string) => boolean;
+  activeModuleSteps?: FocusedActiveModuleBridgeSnapshot | null;
+  onSelectStep?: (stepIndex: number) => void;
   isReorderMode?: boolean;
   onToggleReorderMode?: () => void;
   reorderSaveStatus?: 'idle' | 'saving' | 'saved' | 'error';
@@ -490,9 +516,8 @@ const ORBIT_RING_R = 94;
 const ORBIT_RING_C = 2 * Math.PI * ORBIT_RING_R;
 
 /**
- * Rotatable radial/orbital roadmap around the OWJ hub (dynamically distributed nodes).
- * Works like a dial — the section at 12 o'clock is the active one. Users can drag
- * the orbit, use the rotate buttons, or click a card to open that section's content.
+ * Rotatable radial/orbital roadmap around the OWJ hub (dynamically distributed nodes)
+ * with a transitional toggle to a compact top-to-bottom 2-level hierarchical tree sidebar.
  */
 const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
   lang,
@@ -502,6 +527,11 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
   progressPct,
   compactSplit = false,
   isAdmin,
+  viewMode = 'orbit',
+  onToggleViewMode,
+  activeModuleId,
+  paneViewMode = 'lesson',
+  onCollapseSidebar,
   onSelectSession,
   onOpenSession,
   onToggleComplete,
@@ -509,6 +539,10 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
   onRestoreWidget,
   cohortHighlights,
   onOpenModule,
+  onOpenModuleExercise,
+  isModuleDone,
+  activeModuleSteps,
+  onSelectStep,
   isReorderMode = false,
   onToggleReorderMode,
   reorderSaveStatus = 'idle',
@@ -516,6 +550,7 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
   onStepSessionOrder,
   onResetSessionOrder
 }) => {
+  const isTreeView = viewMode === 'tree';
   const count = sessions.length;
   const stepDeg = computeOrbitStepDeg(count);
   const baseAngles = sessions.map((_, i) => i * stepDeg);
@@ -529,7 +564,16 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
   const [isDragging, setIsDragging] = useState(false);
   const [draggedSessionId, setDraggedSessionId] = useState<OrbitSessionId | null>(null);
   const [dragOverSessionId, setDragOverSessionId] = useState<OrbitSessionId | null>(null);
+  const [expandedTreeSessionIds, setExpandedTreeSessionIds] = useState<Record<string, boolean>>(() =>
+    activeSessionId ? { [activeSessionId]: true } : {}
+  );
   const [stageScale, setStageScale] = useState(1);
+
+  // Keep ONLY the active session expanded when switching sessions so inactive sessions stay 1-row summaries
+  useEffect(() => {
+    if (!isTreeView || !activeSessionId) return;
+    setExpandedTreeSessionIds({ [activeSessionId]: true });
+  }, [isTreeView, activeSessionId]);
   const rotationRef = useRef(0);
   const rafRef = useRef<number | null>(null);
   const desktopContainerRef = useRef<HTMLDivElement | null>(null);
@@ -545,7 +589,7 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
   } | null>(null);
 
   useLayoutEffect(() => {
-    if (compactSplit || typeof window === 'undefined') {
+    if (compactSplit || isTreeView || typeof window === 'undefined') {
       setStageScale(1);
       return;
     }
@@ -589,7 +633,7 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
       ro?.disconnect();
       window.removeEventListener('resize', updateScale);
     };
-  }, [compactSplit, stageW, stageH, cohortHighlights]);
+  }, [compactSplit, isTreeView, stageW, stageH, cohortHighlights]);
 
   const applyRotation = (deg: number) => {
     rotationRef.current = deg;
@@ -776,7 +820,7 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
         </span>
         {cohortHighlights && size !== 'compact' && (
           <span
-            className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold whitespace-nowrap max-w-[148px] truncate ${
+            className={`px-2 py-0.5 rounded-full text-[9px] font-extrabold leading-tight max-w-[160px] ${
               cohortHighlights.isClassDayToday
                 ? 'bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200 border border-amber-300/80'
                 : 'bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200'
@@ -965,7 +1009,7 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
             </span>
             {assignedNums && !compactSplit && (
               <span
-                className={`text-[9px] font-mono font-extrabold truncate ${
+                className={`text-[9px] font-mono font-extrabold leading-tight ${
                   isSessActive ? 'text-amber-100' : 'text-amber-800 dark:text-amber-300'
                 }`}
               >
@@ -1067,11 +1111,670 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
     );
   };
 
+  const toggleTreeExpand = (sessId: OrbitSessionId, e: React.MouseEvent) => {
+    e.stopPropagation();
+    playTactileSound('switch');
+    setExpandedTreeSessionIds((prev) => ({ ...prev, [sessId]: !prev[sessId] }));
+  };
+
+  const renderViewModeToggleBtn = () => {
+    if (!onToggleViewMode) return null;
+    return (
+      <button
+        type="button"
+        data-testid="orbit-view-mode-toggle"
+        onClick={(e) => {
+          e.stopPropagation();
+          onToggleViewMode();
+        }}
+        aria-pressed={isTreeView}
+        aria-label={
+          isTreeView
+            ? lang === 'fa'
+              ? 'بازگشت به نمای مداری دایره‌ای'
+              : 'Switch back to circular orbit roadmap'
+            : lang === 'fa'
+              ? 'تغییر به نمای درختی ساده از بالا به پایین'
+              : 'Switch to minimal top-to-bottom tree list'
+        }
+        title={
+          isTreeView
+            ? lang === 'fa'
+              ? 'بازگشت انیمیشنی به مدار دایره‌ای دوره'
+              : 'Switch back to circular orbit roadmap'
+            : lang === 'fa'
+              ? 'نمای ساده و درختی (از بالا به پایین طبق ترتیب ادمین)'
+              : 'Switch to minimal top-to-bottom tree list'
+        }
+        className={`group inline-flex items-center gap-1.5 min-h-[34px] rounded-[10px] border transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cpai-focus)] select-none whitespace-nowrap px-2.5 py-1 text-[13px] font-semibold ${
+          isTreeView
+            ? 'bg-[var(--cpai-surface)] border-[var(--cpai-border)] text-[var(--cpai-primary)] hover:border-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-soft)]'
+            : 'bg-[var(--cpai-surface)] border-[var(--cpai-border)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary)]'
+        }`}
+      >
+        <span
+          className="inline-flex items-center justify-center rounded-md p-0.5 text-[var(--cpai-primary)] shrink-0"
+        >
+          <Eye className="w-4 h-4" aria-hidden="true" />
+        </span>
+        <span className="h-3.5 w-px bg-[var(--cpai-border)]" aria-hidden="true" />
+        {isTreeView ? (
+          <>
+            <Compass className="w-4 h-4 shrink-0 text-[var(--cpai-primary)]" aria-hidden="true" />
+            <span>{lang === 'fa' ? 'مدار دایره‌ای' : 'Orbit'}</span>
+          </>
+        ) : (
+          <>
+            <ListTree className="w-4 h-4 shrink-0 text-[var(--cpai-primary)]" aria-hidden="true" />
+            <span>{lang === 'fa' ? 'نمای درختی' : 'Tree List'}</span>
+          </>
+        )}
+      </button>
+    );
+  };
+
+  if (isTreeView) {
+    return (
+      <div
+        dir="rtl"
+        data-testid="orbit-tree-container"
+        className={
+          compactSplit
+            ? 'h-full min-h-0 flex flex-col overflow-hidden animate-fadeIn'
+            : 'rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] p-5 h-full min-h-0 flex flex-col overflow-hidden animate-fadeIn'
+        }
+      >
+        {/* Calm Two-Row Tree Header Strip (Prevents Title Truncation / Mid-Word Break) */}
+        <div className="shrink-0 pb-3 border-b border-[var(--cpai-border)] space-y-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <FolderTree className="w-4.5 h-4.5 text-[var(--cpai-primary)] shrink-0" aria-hidden="true" />
+              <span className="text-[15px] font-bold text-[var(--cpai-text)] whitespace-nowrap">
+                {lang === 'fa' ? 'فهرست دوره' : 'Course Tree'}
+              </span>
+              <span
+                dir="ltr"
+                aria-label={lang === 'fa' ? `پیشرفت ${resolvedPct} درصد` : `Progress ${resolvedPct}%`}
+                className="px-2 py-0.5 rounded-md bg-[var(--cpai-success-bg)] border border-[var(--cpai-success-border)] text-[var(--cpai-success-text)] font-mono text-[13px] font-semibold tabular-nums shrink-0 whitespace-nowrap"
+              >
+                {resolvedPct}%
+              </span>
+            </div>
+
+            {onCollapseSidebar && (
+              <button
+                type="button"
+                data-testid="collapse-orbit-pane-btn"
+                onClick={onCollapseSidebar}
+                aria-label={lang === 'fa' ? 'بستن فهرست دوره' : 'Collapse course tree sidebar'}
+                title={lang === 'fa' ? 'بستن سایدبار درختی' : 'Collapse sidebar'}
+                className="min-h-[34px] p-1.5 rounded-[10px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[var(--cpai-muted)] hover:text-[var(--cpai-primary)] transition-colors cursor-pointer shrink-0"
+              >
+                <PanelRightClose className="w-4 h-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            {renderViewModeToggleBtn()}
+            {isAdmin && onToggleReorderMode && (
+              <button
+                type="button"
+                data-testid="tree-reorder-toggle-btn"
+                aria-pressed={isReorderMode}
+                onClick={onToggleReorderMode}
+                title={
+                  isReorderMode
+                    ? lang === 'fa'
+                      ? 'پایان چیدمان'
+                      : 'Done Reordering'
+                    : lang === 'fa'
+                    ? 'تغییر ترتیب بالا به پایین'
+                    : 'Reorder Tree'
+                }
+                className={`min-h-[34px] px-2.5 py-1 rounded-[10px] border text-[13px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cpai-focus)] ${
+                  isReorderMode
+                    ? 'bg-amber-600 border-amber-600 text-white'
+                    : 'bg-[var(--cpai-surface)] border-[var(--cpai-border)] text-[var(--cpai-warning-text)] hover:border-amber-500'
+                }`}
+              >
+                <ArrowUpDown className="w-4 h-4 shrink-0" aria-hidden="true" />
+                <span>{isReorderMode ? (lang === 'fa' ? 'پایان' : 'Done') : lang === 'fa' ? 'چیدمان' : 'Order'}</span>
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Slim Compact Admin Reorder Strip in Tree Mode */}
+        {isAdmin && isReorderMode && (
+          <div
+            data-testid="tree-reorder-admin-banner"
+            className="mt-3 shrink-0 rounded-[12px] border border-[var(--cpai-warning-border)] bg-[var(--cpai-warning-bg)] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[13px]"
+          >
+            <span className="font-semibold text-[var(--cpai-warning-text)]">
+              {lang === 'fa'
+                ? 'بکشید یا با ▲ و ▼ ترتیب را تغییر دهید'
+                : 'Drag or use ▲/▼ to reorder'}
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <span
+                role="status"
+                aria-live="polite"
+                aria-atomic="true"
+                className="font-semibold text-[13px] whitespace-nowrap"
+              >
+                {reorderSaveStatus === 'saving' && (
+                  <span className="text-[var(--cpai-warning-text)]">
+                    {lang === 'fa' ? 'در حال ذخیره...' : 'Saving...'}
+                  </span>
+                )}
+                {reorderSaveStatus === 'saved' && (
+                  <span className="text-[var(--cpai-success-text)]">
+                    {lang === 'fa' ? 'ذخیره شد' : 'Saved'}
+                  </span>
+                )}
+              </span>
+              {onResetSessionOrder && (
+                <button
+                  type="button"
+                  data-testid="orbit-reorder-reset-btn"
+                  onClick={onResetSessionOrder}
+                  className="px-2.5 py-1 rounded-lg border border-[var(--cpai-warning-border)] bg-[var(--cpai-surface)] hover:bg-[var(--cpai-warning-bg)] text-[var(--cpai-warning-text)] font-semibold text-[13px] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
+                  <span>{lang === 'fa' ? 'پیش‌فرض' : 'Reset'}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Slim Compact Cohort Pill inside Minimal Tree Column */}
+        {cohortHighlights && (
+          <div
+            data-testid="tree-cohort-compact-bar"
+            className={`mt-3 shrink-0 rounded-[12px] border px-3 py-2 flex items-center justify-between gap-2 text-[13px] ${
+              cohortHighlights.isClassDayToday
+                ? 'bg-[var(--cpai-warning-bg)] border-[var(--cpai-warning-border)] text-[var(--cpai-warning-text)]'
+                : 'bg-[var(--cpai-surface-subtle)] border-[var(--cpai-border)] text-[var(--cpai-text)]'
+            }`}
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <Calendar className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" aria-hidden="true" />
+              <span
+                className="font-semibold leading-snug whitespace-normal break-words"
+                title={lang === 'fa' ? cohortHighlights.bannerTitleFa : cohortHighlights.bannerTitleEn}
+              >
+                {lang === 'fa' ? cohortHighlights.bannerTitleFa : cohortHighlights.bannerTitleEn}
+              </span>
+            </div>
+            {cohortHighlights.primaryCurrentSessionId &&
+              activeSessionId !== cohortHighlights.primaryCurrentSessionId && (
+                <button
+                  type="button"
+                  data-testid="orbit-jump-to-today-session-btn"
+                  onClick={() => onOpenSession(cohortHighlights.primaryCurrentSessionId!)}
+                  className="px-2.5 py-1 rounded-lg bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white text-[13px] font-semibold shrink-0 whitespace-nowrap inline-flex items-center gap-1 cursor-pointer transition-colors"
+                >
+                  <Target className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                  <span>{lang === 'fa' ? 'جلسه جاری' : 'Current'}</span>
+                </button>
+              )}
+          </div>
+        )}
+
+        {/* Single-Scroll Vertical Tree List (Large Readable Titles & Soft Brand Active Highlight) */}
+        <div
+          role="tree"
+          aria-label={lang === 'fa' ? 'فهرست درختی جلسات دوره' : 'Vertical Course Tree'}
+          data-testid="orbit-tree-view"
+          className="mt-3 flex-1 min-h-0 overflow-y-auto pe-1 py-1"
+        >
+          <div className="space-y-3">
+            {sessions.map((sess, slotIdx) => {
+              const isSessActive = activeSessionId === sess.id;
+              const isCompleted = !!completedSessions[sess.id];
+              const sessionHighlight = cohortHighlights?.bySession?.[sess.id];
+              const isCohortCurrent = !!sessionHighlight?.isCurrentClassSession;
+              const isCohortFullyReviewed = !!sessionHighlight?.isFullyReviewedByAdmin;
+              const isCohortPartiallyReviewed = !!sessionHighlight?.isPartiallyReviewedByAdmin;
+              const isEffectiveDone = isCompleted || isCohortFullyReviewed;
+              const canReorderCard = isAdmin && isReorderMode;
+              const isDraggedCard = draggedSessionId === sess.id;
+              const isDropTarget = dragOverSessionId === sess.id && draggedSessionId !== sess.id;
+              const isExpanded = !!expandedTreeSessionIds[sess.id];
+
+              return (
+                <div
+                  key={sess.id}
+                  role="treeitem"
+                  aria-selected={isSessActive}
+                  aria-expanded={sess.modules.length > 0 ? isExpanded : undefined}
+                  draggable={canReorderCard}
+                  data-testid={`tree-node-${sess.id}`}
+                  data-orbit-slot={slotIdx}
+                  data-cohort-current={isCohortCurrent ? 'true' : 'false'}
+                  onDragStart={(e) => {
+                    if (!canReorderCard) return;
+                    e.dataTransfer.effectAllowed = 'move';
+                    e.dataTransfer.setData('text/plain', sess.id);
+                    setDraggedSessionId(sess.id);
+                  }}
+                  onDragOver={(e) => {
+                    if (!canReorderCard) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    if (dragOverSessionId !== sess.id) {
+                      setDragOverSessionId(sess.id);
+                    }
+                  }}
+                  onDragLeave={() => {
+                    if (dragOverSessionId === sess.id) {
+                      setDragOverSessionId(null);
+                    }
+                  }}
+                  onDrop={(e) => {
+                    if (!canReorderCard) return;
+                    e.preventDefault();
+                    e.stopPropagation();
+                    const sourceId = (draggedSessionId || e.dataTransfer.getData('text/plain')) as OrbitSessionId;
+                    setDraggedSessionId(null);
+                    setDragOverSessionId(null);
+                    if (sourceId && sourceId !== sess.id) {
+                      onMoveSessionOrder?.(sourceId, slotIdx);
+                    }
+                  }}
+                  onDragEnd={() => {
+                    setDraggedSessionId(null);
+                    setDragOverSessionId(null);
+                  }}
+                  className="relative"
+                >
+                  {isSessActive || isExpanded ? (
+                  <div
+                    className={`rounded-[12px] border px-3.5 py-3 transition-[background-color,border-color,opacity] duration-150 flex items-start justify-between gap-2 ${
+                      canReorderCard ? 'cursor-grab active:cursor-grabbing' : ''
+                    } ${isDraggedCard ? 'opacity-50 scale-[0.98]' : ''} ${
+                      isDropTarget ? 'ring-2 ring-amber-400 border-amber-500' : ''
+                    } ${
+                      isSessActive
+                        ? 'bg-[var(--cpai-primary-soft)] border-[var(--cpai-primary)]/45'
+                        : isCohortCurrent
+                        ? 'bg-[var(--cpai-warning-bg)] border-[var(--cpai-warning-border)]'
+                        : isEffectiveDone
+                        ? 'bg-[var(--cpai-success-bg)]/60 border-[var(--cpai-success-border)]'
+                        : 'bg-[var(--cpai-surface)] border-[var(--cpai-border)] hover:border-[var(--cpai-primary)]/50'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExpandedTreeSessionIds({ [sess.id]: true });
+                        if (canReorderCard) {
+                          onSelectSession(sess.id);
+                          return;
+                        }
+                        onOpenSession(sess.id);
+                      }}
+                      aria-current={isSessActive ? 'step' : undefined}
+                      className="min-w-0 flex-1 text-right space-y-1.5 cursor-pointer rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cpai-focus)]"
+                    >
+                      <div className="flex flex-wrap items-center gap-2 text-[13px]">
+                        <span
+                          dir="ltr"
+                          className={`px-2 py-0.5 rounded-md font-mono font-bold tabular-nums whitespace-nowrap shrink-0 ${
+                            isSessActive
+                              ? 'bg-[var(--cpai-primary)] text-white dark:text-[#0F1417]'
+                              : 'bg-[var(--cpai-surface-subtle)] text-[var(--cpai-text)] border border-[var(--cpai-border)]'
+                          }`}
+                        >
+                          {lang === 'fa' ? (slotIdx + 1).toLocaleString('fa-IR') : slotIdx + 1}
+                        </span>
+                        <span className="font-medium text-[var(--cpai-muted)] whitespace-nowrap">
+                          {sess.numFa} · {sess.hoursFa}
+                        </span>
+                        {isCohortCurrent && cohortHighlights && (
+                          <span className="px-2 py-0.5 rounded-md bg-[var(--cpai-warning-bg)] border border-[var(--cpai-warning-border)] text-[var(--cpai-warning-text)] font-semibold text-[13px] whitespace-nowrap shrink-0">
+                            {cohortHighlights.isClassDayToday ? (lang === 'fa' ? 'امروز' : 'Today') : lang === 'fa' ? 'این هفته' : 'Current'}
+                          </span>
+                        )}
+                        {!isCohortCurrent && isEffectiveDone && (
+                          <CheckCircle2 className="w-4 h-4 text-[var(--cpai-success-text)] shrink-0" aria-hidden="true" />
+                        )}
+                        {!isCohortCurrent && !isEffectiveDone && isCohortPartiallyReviewed && sessionHighlight && (
+                          <span className="text-[13px] font-semibold text-[var(--cpai-success-text)] whitespace-nowrap shrink-0">
+                            {lang === 'fa'
+                              ? `${sessionHighlight.reviewedModulesCount.toLocaleString('fa-IR')}/${sessionHighlight.totalSessionModulesCount.toLocaleString('fa-IR')}`
+                              : `${sessionHighlight.reviewedModulesCount}/${sessionHighlight.totalSessionModulesCount}`}
+                          </span>
+                        )}
+                      </div>
+                      <div
+                        className={`text-[15px] font-bold leading-snug whitespace-normal break-words ${
+                          isSessActive ? 'text-[var(--cpai-primary-strong)]' : 'text-[var(--cpai-text)]'
+                        }`}
+                      >
+                        {lang === 'fa' ? sess.titleFa : sess.titleEn}
+                      </div>
+                    </button>
+
+                    <div
+                      className="flex items-center gap-1 shrink-0 pt-0.5"
+                      onPointerDown={(e) => e.stopPropagation()}
+                    >
+                      {canReorderCard ? (
+                        <>
+                          <GripVertical className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" aria-hidden="true" />
+                          <button
+                            type="button"
+                            data-testid={`tree-move-up-${sess.id}`}
+                            disabled={slotIdx === 0}
+                            onClick={() => onMoveSessionOrder?.(sess.id, slotIdx - 1)}
+                            aria-label={lang === 'fa' ? `انتقال ${sess.numFa} به ردیف بالاتر` : `Move ${sess.titleEn} up`}
+                            title={lang === 'fa' ? 'انتقال به بالا' : 'Move up'}
+                            className="p-1.5 rounded-lg hover:bg-[var(--cpai-warning-bg)] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed text-[var(--cpai-warning-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cpai-focus)]"
+                          >
+                            <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            data-testid={`tree-move-down-${sess.id}`}
+                            disabled={slotIdx === sessions.length - 1}
+                            onClick={() => onMoveSessionOrder?.(sess.id, slotIdx + 1)}
+                            aria-label={lang === 'fa' ? `انتقال ${sess.numFa} به ردیف پایین‌تر` : `Move ${sess.titleEn} down`}
+                            title={lang === 'fa' ? 'انتقال به پایین' : 'Move down'}
+                            className="p-1.5 rounded-lg hover:bg-[var(--cpai-warning-bg)] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed text-[var(--cpai-warning-text)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cpai-focus)]"
+                          >
+                            <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {isAdmin && (
+                            <button
+                              type="button"
+                              onClick={(e) => onToggleComplete(sess.id, e)}
+                              aria-label={isEffectiveDone ? `لغو وضعیت تکمیل ${sess.numFa}` : `ثبت تکمیل ${sess.numFa}`}
+                              aria-pressed={isEffectiveDone}
+                              title={isEffectiveDone ? 'لغو تکمیل' : 'ثبت تکمیل‌شده'}
+                              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                                isEffectiveDone
+                                  ? 'text-[var(--cpai-success-text)] hover:bg-[var(--cpai-success-bg)]'
+                                  : 'text-[var(--cpai-muted)] hover:text-[var(--cpai-success-text)] hover:bg-[var(--cpai-success-bg)]'
+                              }`}
+                            >
+                              <CheckCircle2 className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          )}
+                          {sess.modules.length > 0 && (
+                            <button
+                              type="button"
+                              data-testid={`tree-expand-${sess.id}`}
+                              onClick={(e) => toggleTreeExpand(sess.id, e)}
+                              aria-label={lang === 'fa' ? `نمایش زیرشاخه‌های ${sess.numFa}` : `Toggle modules for ${sess.titleEn}`}
+                              aria-expanded={isExpanded}
+                              title={lang === 'fa' ? 'بستن زیرشاخه درس‌ها' : 'Collapse modules'}
+                              className="p-1.5 rounded-lg text-[var(--cpai-muted)] hover:text-[var(--cpai-primary)] hover:bg-[var(--cpai-surface-subtle)] transition-colors cursor-pointer"
+                            >
+                              <ChevronDown
+                                aria-hidden="true"
+                                className={`w-4 h-4 transition-transform duration-200 ${
+                                  isExpanded ? 'rotate-180 text-[var(--cpai-primary)]' : ''
+                                }`}
+                              />
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  ) : (
+                  /* Inactive Collapsed Session: Clean Single Row with Lesson Counter */
+                  <div
+                    className={`rounded-[12px] border px-3 py-2.5 transition-[background-color,border-color,opacity] duration-150 flex items-center justify-between gap-2 ${
+                      canReorderCard ? 'cursor-grab active:cursor-grabbing' : ''
+                    } ${isDraggedCard ? 'opacity-50 scale-[0.98]' : ''} ${
+                      isDropTarget ? 'ring-2 ring-amber-400 border-amber-500' : ''
+                    } ${
+                      isCohortCurrent
+                        ? 'bg-[var(--cpai-warning-bg)] border-[var(--cpai-warning-border)]'
+                        : isEffectiveDone
+                        ? 'bg-[var(--cpai-success-bg)]/50 border-[var(--cpai-success-border)]'
+                        : 'bg-[var(--cpai-surface)] border-[var(--cpai-border)] hover:border-[var(--cpai-primary)]/50'
+                    }`}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setExpandedTreeSessionIds({ [sess.id]: true });
+                        if (canReorderCard) {
+                          onSelectSession(sess.id);
+                          return;
+                        }
+                        onOpenSession(sess.id);
+                      }}
+                      className="min-w-0 flex-1 text-right flex items-center gap-2 cursor-pointer rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cpai-focus)]"
+                    >
+                      <span
+                        dir="ltr"
+                        className="w-6 h-6 rounded-md bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] text-[13px] font-mono font-bold tabular-nums text-[var(--cpai-text)] flex items-center justify-center shrink-0"
+                      >
+                        {lang === 'fa' ? (slotIdx + 1).toLocaleString('fa-IR') : slotIdx + 1}
+                      </span>
+                      <span className="text-[14px] font-semibold text-[var(--cpai-text)] leading-snug whitespace-normal break-words">
+                        {lang === 'fa' ? sess.titleFa : sess.titleEn}
+                      </span>
+                    </button>
+
+                    <div
+                      className="flex items-center gap-1.5 shrink-0"
+                      onPointerDown={(e) => e.stopPropagation()}
+                    >
+                      {canReorderCard ? (
+                        <>
+                          <GripVertical className="w-4 h-4 text-amber-600 dark:text-amber-300 shrink-0" aria-hidden="true" />
+                          <button
+                            type="button"
+                            data-testid={`tree-move-up-${sess.id}`}
+                            disabled={slotIdx === 0}
+                            onClick={() => onMoveSessionOrder?.(sess.id, slotIdx - 1)}
+                            aria-label={lang === 'fa' ? `انتقال ${sess.numFa} به ردیف بالاتر` : `Move ${sess.titleEn} up`}
+                            className="p-1 rounded-lg hover:bg-[var(--cpai-warning-bg)] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed text-[var(--cpai-warning-text)]"
+                          >
+                            <ChevronUp className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                          <button
+                            type="button"
+                            data-testid={`tree-move-down-${sess.id}`}
+                            disabled={slotIdx === sessions.length - 1}
+                            onClick={() => onMoveSessionOrder?.(sess.id, slotIdx + 1)}
+                            aria-label={lang === 'fa' ? `انتقال ${sess.numFa} به ردیف پایین‌تر` : `Move ${sess.titleEn} down`}
+                            className="p-1 rounded-lg hover:bg-[var(--cpai-warning-bg)] disabled:opacity-30 cursor-pointer disabled:cursor-not-allowed text-[var(--cpai-warning-text)]"
+                          >
+                            <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          {isEffectiveDone && (
+                            <CheckCircle2 className="w-4 h-4 text-[var(--cpai-success-text)] shrink-0" aria-hidden="true" />
+                          )}
+                          {sess.modules.length > 0 && (
+                            <span className="px-2 py-0.5 rounded-md bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] text-[13px] font-medium text-[var(--cpai-muted)] tabular-nums whitespace-nowrap">
+                              {lang === 'fa'
+                                ? `${formatStepNumber(sess.modules.length, 'fa')} درس`
+                                : `${sess.modules.length}`}
+                            </span>
+                          )}
+                          {sess.modules.length > 0 && (
+                            <button
+                              type="button"
+                              data-testid={`tree-expand-${sess.id}`}
+                              onClick={(e) => toggleTreeExpand(sess.id, e)}
+                              aria-label={lang === 'fa' ? `نمایش درس‌های ${sess.numFa}` : `Expand modules for ${sess.titleEn}`}
+                              aria-expanded={false}
+                              className="p-1 rounded-lg text-[var(--cpai-muted)] hover:text-[var(--cpai-primary)] hover:bg-[var(--cpai-surface-subtle)] transition-colors cursor-pointer"
+                            >
+                              <ChevronDown className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  </div>
+                  )}
+
+                  {/* Level 2: Modules (Under Expanded Session) & Level 3: Steps (Under Active Module Only) */}
+                  {isExpanded && sess.modules.length > 0 && (
+                    <div
+                      role="group"
+                      aria-label={lang === 'fa' ? `ماژول‌های ${sess.numFa}` : `${sess.titleEn} modules`}
+                      className="mr-3 pr-3 mt-2 space-y-1.5 border-r-2 border-[var(--cpai-border)] animate-fadeIn"
+                    >
+                      {sess.modules.map((mod) => {
+                        const isModActive = activeModuleId === mod.id;
+                        const modCompleted = isModuleDone ? isModuleDone(mod.id, sess.id) : false;
+                        const showModSteps =
+                          isModActive &&
+                          !!activeModuleSteps &&
+                          activeModuleSteps.isStepListVisible !== false &&
+                          activeModuleSteps.steps.length > 0;
+
+                        return (
+                          <div key={mod.id} className="space-y-1">
+                            <div className="flex items-center gap-1.5 min-w-0">
+                              <button
+                                type="button"
+                                data-testid={`tree-module-leaf-${mod.id}`}
+                                aria-current={isModActive && paneViewMode === 'lesson' ? 'page' : undefined}
+                                onClick={() => (onOpenModule ? onOpenModule(mod.id) : onSelectSession(sess.id))}
+                                className={`flex-1 min-w-0 text-right rounded-[10px] px-3 py-2 text-[13.5px] leading-snug border flex items-center justify-between gap-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cpai-focus)] ${
+                                  isModActive && paneViewMode === 'lesson'
+                                    ? 'bg-[var(--cpai-primary)] text-white border-[var(--cpai-primary)] font-semibold'
+                                    : isModActive
+                                    ? 'bg-[var(--cpai-primary-soft)] border-[var(--cpai-primary)] text-[var(--cpai-primary-strong)] font-semibold'
+                                    : modCompleted
+                                    ? 'bg-[var(--cpai-success-bg)]/60 border-[var(--cpai-success-border)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] font-medium'
+                                    : 'bg-[var(--cpai-surface)] hover:bg-[var(--cpai-primary-soft)]/50 border-[var(--cpai-border)] text-[var(--cpai-text)] font-medium'
+                                }`}
+                              >
+                                <span className="flex items-start gap-2 min-w-0">
+                                  <span
+                                    className={`font-mono font-semibold text-[13px] shrink-0 whitespace-nowrap mt-0.5 ${
+                                      isModActive && paneViewMode === 'lesson'
+                                        ? 'text-white/95'
+                                        : 'text-[var(--cpai-primary)]'
+                                    }`}
+                                    dir="ltr"
+                                  >
+                                    {mod.num || '•'}
+                                  </span>
+                                  <span className="leading-snug whitespace-normal break-words">
+                                    {lang === 'fa' ? mod.titleFa || mod.id : mod.titleEn || mod.id}
+                                  </span>
+                                </span>
+                                {modCompleted && (
+                                  <CheckCircle2
+                                    className={`w-4 h-4 shrink-0 ${
+                                      isModActive && paneViewMode === 'lesson'
+                                        ? 'text-white'
+                                        : 'text-[var(--cpai-success-text)]'
+                                    }`}
+                                    aria-hidden="true"
+                                  />
+                                )}
+                              </button>
+                              {onOpenModuleExercise && (
+                                <button
+                                  type="button"
+                                  data-testid={`tree-module-ex-${mod.id}`}
+                                  onClick={() => onOpenModuleExercise(mod.id)}
+                                  aria-label={lang === 'fa' ? `تمرین ${mod.titleFa || mod.id}` : `Exercise for ${mod.titleEn || mod.id}`}
+                                  title={lang === 'fa' ? `تمرین عملی: ${mod.titleFa || mod.id}` : `Exercise: ${mod.titleEn || mod.id}`}
+                                  className={`w-8 h-8 rounded-[10px] border inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
+                                    isModActive && paneViewMode === 'exercise'
+                                      ? 'bg-[var(--cpai-primary)] text-white border-[var(--cpai-primary)]'
+                                      : 'bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-soft)] border-[var(--cpai-border)] text-[var(--cpai-muted)] hover:text-[var(--cpai-primary)]'
+                                  }`}
+                                >
+                                  <FlaskConical className="w-4 h-4" aria-hidden="true" />
+                                </button>
+                              )}
+                            </div>
+
+                            {/* Level 3: Steps of Active Lesson ONLY (Frameless, Thin Vertical Line, Indent) */}
+                            {showModSteps && activeModuleSteps && (
+                              <ol
+                                role="group"
+                                aria-label={lang === 'fa' ? 'گام‌های درس فعال' : 'Active lesson steps'}
+                                data-testid={`tree-module-steps-${mod.id}`}
+                                className="mt-1 mb-1.5 ms-2.5 ps-3 border-s border-[var(--cpai-border)] space-y-0.5 animate-fadeIn"
+                              >
+                                {activeModuleSteps.steps.map((step, sIdx) => {
+                                  const isStepActive = sIdx === activeModuleSteps.activeStepIndex;
+                                  const isStepVisited = activeModuleSteps.visitedStepIndices.has(sIdx);
+                                  return (
+                                    <li key={step.id}>
+                                      <button
+                                        type="button"
+                                        data-testid={`tree-step-item-${sIdx + 1}`}
+                                        aria-current={isStepActive ? 'step' : undefined}
+                                        onClick={() => {
+                                          if (onSelectStep) {
+                                            onSelectStep(sIdx);
+                                          } else {
+                                            activeModuleSteps.onSelectStep(sIdx);
+                                          }
+                                        }}
+                                        className={`w-full py-1.5 px-2 rounded-md text-start text-[13.5px] leading-snug flex items-center justify-between gap-2 transition-colors cursor-pointer ${
+                                          isStepActive
+                                            ? 'text-[var(--cpai-primary-strong)] font-bold bg-[var(--cpai-primary-soft)]/70'
+                                            : 'text-[var(--cpai-muted)] hover:text-[var(--cpai-text)] hover:bg-[var(--cpai-surface-subtle)] font-normal'
+                                        }`}
+                                      >
+                                        <span className="flex items-start gap-1.5 min-w-0">
+                                          <span
+                                            className={`font-mono tabular-nums shrink-0 ${
+                                              isStepActive ? 'text-[var(--cpai-primary)] font-bold' : 'text-[var(--cpai-muted)]'
+                                            }`}
+                                          >
+                                            {formatStepNumber(sIdx + 1, lang)}.
+                                          </span>
+                                          <span className="whitespace-normal break-words">{step.title}</span>
+                                        </span>
+                                        {isStepVisited && (
+                                          <Check
+                                            aria-hidden="true"
+                                            className={`w-3.5 h-3.5 shrink-0 ${
+                                              isStepActive ? 'text-[var(--cpai-primary)]' : 'text-[var(--cpai-primary)]/75'
+                                            }`}
+                                          />
+                                        )}
+                                      </button>
+                                    </li>
+                                  );
+                                })}
+                              </ol>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div
       dir="rtl"
-      className={`rounded-3xl bg-gradient-to-br from-[#fff7f5] to-[#fdf2f8] dark:from-[#1a1222] dark:to-[#221629] border border-[#f3e1e4] dark:border-[#382645] ${
-        compactSplit ? 'p-1.5 sm:p-2' : 'p-2.5 sm:p-3'
+      className={`rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] transition-all duration-300 ${
+        compactSplit ? 'p-3' : 'p-4 sm:p-5'
       }`}
     >
       {/* Admin Orbit Section Reordering Banner */}
@@ -1160,7 +1863,7 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
                     : cohortHighlights.weekdayFa}
                 </span>
               </span>
-              <span className="text-xs font-extrabold text-slate-900 dark:text-white truncate">
+              <span className="text-[13px] font-bold text-[var(--cpai-text)] leading-snug whitespace-normal break-words">
                 {lang === 'fa' ? cohortHighlights.bannerTitleFa : cohortHighlights.bannerTitleEn}
               </span>
             </div>
@@ -1171,7 +1874,7 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
                   type="button"
                   data-testid="orbit-jump-to-today-session-btn"
                   onClick={() => onSelectSession(cohortHighlights.primaryCurrentSessionId!)}
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[11px] font-extrabold shadow-xs transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-amber-500 hover:bg-amber-600 text-white text-[13px] font-bold shadow-xs transition-colors cursor-pointer shrink-0"
                 >
                   <Target className="w-3.5 h-3.5 shrink-0" />
                   <span>
@@ -1188,7 +1891,7 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[11px] font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
+            <p className="text-[13px] font-medium text-slate-600 dark:text-slate-300 leading-relaxed">
               {lang === 'fa' ? cohortHighlights.bannerSubtitleFa : cohortHighlights.bannerSubtitleEn}
             </p>
             {cohortHighlights.currentModules.length > 0 && onOpenModule && (
@@ -1199,10 +1902,10 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
                     type="button"
                     data-testid={`orbit-banner-module-${mod.id}`}
                     onClick={() => onOpenModule(mod.id)}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-amber-100/90 hover:bg-amber-200 dark:bg-amber-900/40 dark:hover:bg-amber-900/60 border border-amber-300/80 dark:border-amber-700/70 text-amber-950 dark:text-amber-100 text-[10.5px] font-extrabold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-100/90 hover:bg-amber-200 dark:bg-amber-900/40 dark:hover:bg-amber-900/60 border border-amber-300/80 dark:border-amber-700/70 text-amber-950 dark:text-amber-100 text-[13px] font-semibold transition-colors cursor-pointer text-start"
                   >
-                    <span className="font-mono">{mod.num}</span>
-                    <span className="max-w-[140px] truncate">{lang === 'fa' ? mod.titleFa : mod.titleEn}</span>
+                    <span className="font-mono shrink-0">{mod.num}</span>
+                    <span className="leading-snug whitespace-normal break-words">{lang === 'fa' ? mod.titleFa : mod.titleEn}</span>
                     <ArrowLeft className="w-3 h-3 shrink-0" />
                   </button>
                 ))}
@@ -1212,8 +1915,13 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
         </div>
       )}
 
-      {/* Desktop / tablet: rotatable radial pentagon orbit */}
-      <div ref={desktopContainerRef} className="hidden md:block">
+      {/* Desktop / tablet: rotatable radial pentagon orbit + top-left transitional Eye toggle */}
+      <div ref={desktopContainerRef} className="hidden md:block relative">
+        {onToggleViewMode && (
+          <div className="absolute top-1 left-1 z-30">
+            {renderViewModeToggleBtn()}
+          </div>
+        )}
         <div
           ref={stageOuterRef}
           dir="ltr"
@@ -1367,7 +2075,12 @@ const OrbitRoadmapHub: React.FC<OrbitRoadmapHubProps> = ({
       </div>
 
       {/* Mobile: hub on top, then vertical timeline */}
-      <div className="md:hidden flex flex-col items-center gap-5">
+      <div className="md:hidden flex flex-col items-center gap-4">
+        {onToggleViewMode && (
+          <div className="w-full flex justify-end">
+            {renderViewModeToggleBtn()}
+          </div>
+        )}
         {renderHub('small')}
         <div className="w-full relative pr-5 space-y-3">
           <span
@@ -1747,39 +2460,42 @@ const FloatingOrbitWidget: React.FC<FloatingOrbitWidgetProps> = ({
             {activeSess.modules.map((m) => {
               const isCurrent = activeTab === m.id;
               return (
-                <div key={m.id} className="flex items-stretch gap-1">
+                <div key={m.id} className="flex items-center gap-1.5">
                   <button
                     type="button"
                     onClick={() => onOpenModule(m.id)}
-                    className={`flex-1 min-w-0 px-2.5 py-1.5 rounded-xl text-right text-[11px] flex items-center gap-2 border transition-colors cursor-pointer ${
+                    className={`flex-1 min-w-0 px-3 py-2 rounded-[10px] text-right text-[13px] flex items-center gap-2 border transition-colors cursor-pointer ${
                       isCurrent && activePaneMode !== 'exercise'
-                        ? 'bg-gradient-to-r from-[#e0533c] to-[#c026d3] text-white border-transparent shadow-xs'
-                        : 'bg-white dark:bg-[#201729] text-[#0A101D] dark:text-[#faedf3] border-gray-200 dark:border-[#382645] hover:bg-orange-50 hover:border-orange-200'
+                        ? 'bg-[var(--cpai-primary)] text-white border-[var(--cpai-primary)]'
+                        : 'bg-[var(--cpai-surface)] text-[var(--cpai-text)] border-[var(--cpai-border)] hover:border-[var(--cpai-primary)]'
                     }`}
                   >
                     <span
                       dir="ltr"
-                      className={`px-1.5 py-0.5 rounded-full text-[10px] font-black font-mono shrink-0 ${
-                        isCurrent && activePaneMode !== 'exercise' ? 'bg-white/20 text-white' : 'bg-[#e0533c] text-white'
+                      className={`px-2 py-0.5 rounded-md text-[13px] font-semibold font-mono shrink-0 ${
+                        isCurrent && activePaneMode !== 'exercise'
+                          ? 'bg-white/20 text-white'
+                          : 'bg-[var(--cpai-surface-subtle)] text-[var(--cpai-primary)]'
                       }`}
                     >
                       {m.num}
                     </span>
-                    <span className="font-bold leading-tight truncate">{lang === 'fa' ? m.titleFa : m.titleEn}</span>
+                    <span className="font-semibold leading-snug whitespace-normal break-words">{lang === 'fa' ? m.titleFa : m.titleEn}</span>
                   </button>
                   {onOpenModuleExercise && (
                     <button
                       type="button"
                       onClick={() => onOpenModuleExercise(m.id)}
                       data-testid={`floating-mod-ex-btn-${m.id}`}
+                      aria-label={lang === 'fa' ? `تمرین عملی ماژول ${m.num}` : `Practice Module ${m.num}`}
                       title={lang === 'fa' ? `تمرین عملی ماژول ${m.num}` : `Practice Module ${m.num}`}
-                      className={`px-2 py-1.5 rounded-xl border text-[10px] font-extrabold shrink-0 cursor-pointer transition-colors ${
+                      className={`w-8 h-8 rounded-[10px] border inline-flex items-center justify-center shrink-0 cursor-pointer transition-colors ${
                         isCurrent && activePaneMode === 'exercise'
-                          ? 'bg-[#1f5163] text-white border-[#1f5163]'
-                          : 'bg-slate-50 dark:bg-[#201729] text-[#1f5163] dark:text-[#6fb3c6] border-gray-200 dark:border-[#382645] hover:border-[#1f5163]/50'
+                          ? 'bg-[var(--cpai-primary)] text-white border-[var(--cpai-primary)]'
+                          : 'bg-[var(--cpai-surface)] text-[var(--cpai-muted)] border-[var(--cpai-border)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary)]'
                       }`}
                     >
-                      {lang === 'fa' ? 'تمرین' : 'Lab'}
+                      <FlaskConical className="w-4 h-4" />
                     </button>
                   )}
                 </div>
@@ -1812,6 +2528,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
   aiQuota = null,
   onModuleViewportLockChange,
   onOrbitEntryVisibleChange,
+  onActiveModuleTitleChange,
   activeCohort = null,
   onOpenDashboard,
   onOpenDisciplineModal,
@@ -1844,6 +2561,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
     | 's1_sheets_forms'
     | 's1_calendar_docs'
     | 's1_apps_script'
+    | 's1_colab_ml'
     | 's2_markdown_mermaid'
     | 's2_git_dcc'
     | 's2_static_deploy'
@@ -1876,6 +2594,29 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
     }
     return [...DEFAULT_ORBIT_SESSION_ORDER];
   });
+  const [orbitViewMode, setOrbitViewMode] = useState<'orbit' | 'tree'>(() => {
+    try {
+      return localStorage.getItem('cpmai_orbit_view_mode_v1') === 'tree' ? 'tree' : 'orbit';
+    } catch {
+      return 'orbit';
+    }
+  });
+  const [readingMode, setReadingMode] = useState<'continuous' | 'single'>('continuous');
+  const [activeStepsBridge, setActiveStepsBridge] = useState<FocusedActiveModuleBridgeSnapshot | null>(null);
+  const [isTreeDrawerOpen, setIsTreeDrawerOpen] = useState<boolean>(false);
+  const [isAiToolsModalOpen, setIsAiToolsModalOpen] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (!isTreeDrawerOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        setIsTreeDrawerOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isTreeDrawerOpen]);
   const [isOrbitReorderMode, setIsOrbitReorderMode] = useState<boolean>(false);
   const [orbitReorderSaveStatus, setOrbitReorderSaveStatus] = useState<
     'idle' | 'saving' | 'saved' | 'error'
@@ -2145,22 +2886,30 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
   const contentPaneRef = useRef<HTMLDivElement | null>(null);
   const [isOrbitWidgetHidden, setIsOrbitWidgetHidden] = useState<boolean>(true);
   const [isWidgetModulesOpen, setIsWidgetModulesOpen] = useState<boolean>(false);
-  const [isOrbitHubView, setIsOrbitHubView] = useState<boolean>(true);
-  const [hasLaunchedLesson, setHasLaunchedLesson] = useState<boolean>(false);
+  const userSelectedModuleRef = useRef<boolean>(false);
+  const [isOrbitHubView, setIsOrbitHubView] = useState<boolean>(() => orbitViewMode !== 'tree');
+  const [hasLaunchedLesson, setHasLaunchedLesson] = useState<boolean>(() => orbitViewMode === 'tree');
+  const [isOrbitPaneCollapsed, setIsOrbitPaneCollapsed] = useState<boolean>(() => orbitViewMode !== 'tree');
 
-  // Automatically spin the Circular Orbit Wheel to the student's current/today class session
-  // whenever their cohort schedule loads or is updated by the admin (without hijacking manual rotation).
+  // Automatically focus the learner's current/today class session when their cohort schedule loads
+  // (and in persistent Tree View, align the initial open lesson until the user picks a module manually).
   useEffect(() => {
-    if (!orbitCohortHighlights?.primaryCurrentSessionId || hasLaunchedLesson) return;
+    if (!orbitCohortHighlights?.primaryCurrentSessionId || userSelectedModuleRef.current) return;
     const sig = `${orbitCohortHighlights.cohortId}:${orbitCohortHighlights.primaryCurrentSessionId}:${orbitCohortHighlights.currentModules
       .map((m) => m.id)
       .join(',')}`;
     if (autoFocusedCohortSigRef.current === sig) return;
     autoFocusedCohortSigRef.current = sig;
     setActiveSessionId(orbitCohortHighlights.primaryCurrentSessionId);
-  }, [orbitCohortHighlights, hasLaunchedLesson]);
-
-  const [isOrbitPaneCollapsed, setIsOrbitPaneCollapsed] = useState<boolean>(true);
+    if (orbitViewMode === 'tree' && !isOrbitHubView) {
+      const firstCohortModId =
+        orbitCohortHighlights.currentModules[0]?.id ||
+        FIVE_SESSIONS.find((s) => s.id === orbitCohortHighlights.primaryCurrentSessionId)?.modules[0]?.id;
+      if (firstCohortModId) {
+        setActiveTab(firstCohortModId as typeof activeTab);
+      }
+    }
+  }, [orbitCohortHighlights, orbitViewMode, isOrbitHubView]);
   const [isSpotlightPickMode, setIsSpotlightPickMode] = useState<boolean>(false);
   const [showOrbitNavHint, setShowOrbitNavHint] = useState<boolean>(() => {
     try {
@@ -2242,8 +2991,8 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
       numFa: 'جلسه ۱',
       hoursFa: '۵ ساعت',
       titleFa: 'ترکیب هوشمند مایکروسافت و گوگل؛ از اکسل و VBA تا ورک‌اسپیس',
-      titleEn: 'Session 1: Smart Mix of Microsoft Office (Excel/VBA/Python) & Google Workspace',
-      metaphorFa: `مخاطب فعال: ${workspaceAdaptation.disciplineShortFa} (${workspaceAdaptation.roleShortFa}) · مایکروسافت: اکسل EVM، ماکرو VBA (ChrW)، JS آفلاین و پایتون docx/pptx · گوگل: ${workspaceAdaptation.profile.rootFolderName}، IMPORTRANGE/QUERY و Apps Script + پرامپت AI`,
+      titleEn: 'Session 1: Smart Mix of Microsoft Office (Excel/VBA) & Google Workspace',
+      metaphorFa: `مخاطب فعال: ${workspaceAdaptation.disciplineShortFa} (${workspaceAdaptation.roleShortFa}) · مایکروسافت: اکسل EVM، ماکرو VBA (ChrW) و JS آفلاین · گوگل: ${workspaceAdaptation.profile.rootFolderName}، IMPORTRANGE/QUERY و Apps Script + پرامپت AI`,
       modules: [
         {
           id: 's1_ws_intro' as const,
@@ -2258,10 +3007,10 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
           id: 's1_office_evm' as const,
           sessionId: 's1' as const,
           num: '۱-۲',
-          titleFa: 'خودکارسازی اکسل و آفیس (EVM، ماکرو VBA، جاوااسکریپت و پایتون + AI)',
-          subFa: 'فرمول‌های PV/EV/CPI/SPI/TCPI، یونیکد فارسی ChrW، JS آفلاین، python-docx/pptx و ۱۱ تمرین (۷۵ دقیقه)',
-          titleEn: 'Excel & Office EVM Automation (VBA, JS, Python + AI)',
-          subEn: '5-Package EVM, Persian Unicode VBA, Offline HTML+JS, Python & 11 Exercises (75 min)'
+          titleFa: 'خودکارسازی اکسل و آفیس (EVM، ماکرو VBA و جاوااسکریپت + AI)',
+          subFa: 'فرمول‌های PV/EV/CPI/SPI/TCPI، یونیکد فارسی ChrW، JS آفلاین، Office Scripts و ۱۱ تمرین (۶۰ دقیقه)',
+          titleEn: 'Excel & Office EVM Automation (VBA, JS + AI)',
+          subEn: '5-Package EVM, Persian Unicode VBA, Offline HTML+JS, Office Scripts & 11 Exercises (60 min)'
         },
         {
           id: 's1_drive_archive' as const,
@@ -2298,6 +3047,15 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
           subFa: `پوشه‌ساز خودکار و ایمیل/تقویم هشدار «${workspaceAdaptation.profile.menuNameFa}» بدون کدنویسی دستی (۵۵ دقیقه)`,
           titleEn: 'Google Apps Script Automation with AI',
           subEn: 'Custom Sheet Menus, Drive Folders, Email/Calendar Triggers (55 min)'
+        },
+        {
+          id: 's1_colab_ml' as const,
+          sessionId: 's1' as const,
+          num: '۱-۷',
+          titleFa: 'گوگل کولب (Colab)؛ پیش‌بینی مصرف انرژی با رگرسیون خطی (فصل ۷)',
+          subFa: 'آموزش Scikit-Learn روی دمای هوای دماوند (بویلر و چیلر) و رسم نمودار پیش‌بینی (۵۰ دقیقه)',
+          titleEn: 'Google Colab: Energy Load Forecasting with Scikit-Learn',
+          subEn: 'Simple Linear Regression on Damavand Boiler Gas & Chiller Power (50 min)'
         }
       ]
     },
@@ -2628,6 +3386,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
     scrollToTop = false
   ) => {
     playTactileSound('thock');
+    userSelectedModuleRef.current = true;
     setActiveTab(tab);
     setIsSpotlightPickMode(false);
     if (tab === 'all') {
@@ -2639,10 +3398,12 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
       const found = MODULE_NAV_ITEMS.find((m) => m.id === tab);
       if (found) setActiveSessionId(found.sessionId);
       setPaneViewMode('lesson');
-      // Auto-retract the circular orbit once a module is chosen so the lesson starts at full 100% width
+      // Retract circular orbit to full width in Orbit mode, but keep persistent Tree sidebar open in Tree mode
       setHasLaunchedLesson(true);
       setIsOrbitHubView(false);
-      setIsOrbitPaneCollapsed(true);
+      if (orbitViewMode !== 'tree') {
+        setIsOrbitPaneCollapsed(true);
+      }
     }
     setIsQuickDrawerOpen(false);
     if (scrollToTop || (tab !== 'all' && typeof window !== 'undefined' && window.innerWidth >= 1280)) {
@@ -2654,6 +3415,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
 
   const openModuleExercise = (targetModuleId?: typeof activeTab) => {
     playTactileSound('thock');
+    userSelectedModuleRef.current = true;
     const currentSessObj = FIVE_SESSIONS.find((s) => s.id === activeSessionId) || FIVE_SESSIONS[0];
     const resolvedModuleId =
       targetModuleId && targetModuleId !== 'all'
@@ -2667,7 +3429,9 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
     setPaneViewMode('exercise');
     setHasLaunchedLesson(true);
     setIsOrbitHubView(false);
-    setIsOrbitPaneCollapsed(true);
+    if (orbitViewMode !== 'tree') {
+      setIsOrbitPaneCollapsed(true);
+    }
     setIsSpotlightPickMode(false);
     setIsQuickDrawerOpen(false);
     setTimeout(() => {
@@ -2680,17 +3444,26 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
     scrollToChapter = true
   ) => {
     playTactileSound('thock');
+    userSelectedModuleRef.current = true;
     setActiveSessionId(sessionId);
     const targetSession = FIVE_SESSIONS.find((s) => s.id === sessionId);
-    // In the full-scale Orbit Hub, clicking a session previews its modules beside the orbit
-    // until the learner clicks a module to launch full-width teaching.
-    if (!isOrbitHubView && targetSession && targetSession.modules.length > 0) {
-      setActiveTab(targetSession.modules[0].id);
+    // In Orbit Hub, clicking a session previews its modules beside the orbit.
+    // In Tree Cockpit, clicking a session opens its first module in the main pane while keeping the Tree sidebar open.
+    if ((!isOrbitHubView || orbitViewMode === 'tree') && targetSession && targetSession.modules.length > 0) {
+      const alreadyInSession = targetSession.modules.some((m) => m.id === activeTab);
+      if (!alreadyInSession || orbitViewMode !== 'tree') {
+        setActiveTab(targetSession.modules[0].id);
+        setPaneViewMode('lesson');
+      }
       setHasLaunchedLesson(true);
-      setIsOrbitPaneCollapsed(true);
+      if (orbitViewMode === 'tree') {
+        setIsOrbitHubView(false);
+      } else {
+        setIsOrbitPaneCollapsed(true);
+      }
     }
     setIsQuickDrawerOpen(false);
-    if (!isOrbitHubView && scrollToChapter) {
+    if ((!isOrbitHubView || orbitViewMode === 'tree') && scrollToChapter) {
       setTimeout(() => {
         scrollContentPaneToTop();
       }, 140);
@@ -2700,6 +3473,57 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
   const currentModuleIdx = MODULE_NAV_ITEMS.findIndex((m) => m.id === activeTab);
   const currentModuleMeta = currentModuleIdx >= 0 ? MODULE_NAV_ITEMS[currentModuleIdx] : null;
   const activeSessionObj = FIVE_SESSIONS.find((s) => s.id === activeSessionId) || FIVE_SESSIONS[0];
+  const currentModuleTools = useMemo(() => {
+    if (!currentModuleMeta) return [];
+    return getToolsForModule(
+      currentModuleMeta.num,
+      lang === 'fa' ? currentModuleMeta.titleFa : currentModuleMeta.titleEn
+    );
+  }, [currentModuleMeta, lang]);
+
+  useEffect(() => {
+    if (!onActiveModuleTitleChange) return;
+    if (isOrbitHubView) {
+      onActiveModuleTitleChange(
+        lang === 'fa' ? activeSessionObj.titleFa : activeSessionObj.titleEn
+      );
+      return;
+    }
+    if (currentModuleMeta) {
+      onActiveModuleTitleChange(
+        `${currentModuleMeta.num} · ${lang === 'fa' ? currentModuleMeta.titleFa : currentModuleMeta.titleEn}`
+      );
+      return;
+    }
+    onActiveModuleTitleChange('');
+  }, [onActiveModuleTitleChange, isOrbitHubView, currentModuleMeta, activeSessionObj, lang]);
+
+  const toggleOrbitViewMode = () => {
+    playTactileSound('switch');
+    const next = orbitViewMode === 'orbit' ? 'tree' : 'orbit';
+    try {
+      localStorage.setItem('cpmai_orbit_view_mode_v1', next);
+    } catch {
+      // ignore storage error
+    }
+    startTransition(() => {
+      setOrbitViewMode(next);
+      if (next === 'tree') {
+        setIsOrbitHubView(false);
+        setIsOrbitPaneCollapsed(false);
+        setHasLaunchedLesson(true);
+        setIsSpotlightPickMode(false);
+        const activeTabInSession = activeSessionObj.modules.some((m) => m.id === activeTab);
+        if (!activeTab || activeTab === 'all' || !activeTabInSession) {
+          const fallbackMod = activeSessionObj.modules[0]?.id || MODULE_NAV_ITEMS[0]?.id || 's1_ws_intro';
+          setActiveTab(fallbackMod as typeof activeTab);
+        }
+      } else {
+        setIsOrbitHubView(true);
+        setIsOrbitPaneCollapsed(true);
+      }
+    });
+  };
 
   const [moduleTopicAnchors, setModuleTopicAnchors] = useState<ModuleTopicAnchor[]>([]);
   const [activeTopicIdx, setActiveTopicIdx] = useState<number>(0);
@@ -2859,6 +3683,15 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
 
   const finishCurrentModuleToOrbit = () => {
     playTactileSound('success');
+    if (orbitViewMode === 'tree') {
+      const nextIdx =
+        currentModuleIdx >= 0 ? (currentModuleIdx + 1) % MODULE_NAV_ITEMS.length : 0;
+      const nextMod = MODULE_NAV_ITEMS[nextIdx];
+      if (nextMod) {
+        handleTabClick(nextMod.id, undefined, true);
+        return;
+      }
+    }
     const nextOrbitTarget = resolveNextOrbitTargetAfterModule(
       FIVE_SESSIONS,
       activeTab && activeTab !== 'all' ? activeTab : 's1_ws_intro'
@@ -3481,15 +4314,18 @@ Tasks:
 
   const isSplitCockpit = activeTab !== 'all';
 
-  const renderPromptSandbox = (docked: boolean) => (
+  const currentModuleDurationMatch = currentModuleMeta
+    ? (lang === 'fa' ? currentModuleMeta.subFa : currentModuleMeta.subEn).match(
+        /\(([^)]*(?:دقیقه|ساعت|min|hr)[^)]*)\)/
+      )
+    : null;
+  const currentModuleDurationLabel = currentModuleDurationMatch?.[1] || activeSessionObj.hoursFa;
+
+  const renderPromptSandbox = (_docked: boolean) => (
     <div
       id="prompt-sandbox"
-      data-testid={docked ? 'prompt-sandbox-drawer' : 'prompt-sandbox-inline'}
-      className={
-        docked
-          ? 'shrink-0 border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131c24]'
-          : 'rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131c24] shadow-xs overflow-hidden transition-all'
-      }
+      data-testid={_docked ? 'prompt-sandbox-drawer' : 'prompt-sandbox-inline'}
+      className="sticky bottom-0 z-30 shrink-0 rounded-t-[12px] border border-b-0 border-[var(--cpai-border)] bg-[var(--cpai-surface)] shadow-[0_-4px_18px_rgba(31,35,40,0.08)]"
     >
       <button
         type="button"
@@ -3498,54 +4334,37 @@ Tasks:
           setIsSandboxOpen((prev) => !prev);
         }}
         aria-expanded={isSandboxOpen}
-        className={`w-full text-right flex items-center justify-between gap-3 select-none hover:bg-slate-50 dark:hover:bg-[#18232e] transition-colors cursor-pointer ${
-          docked ? 'px-4 sm:px-5 py-2.5' : 'p-4 sm:p-5'
-        }`}
+        className="w-full h-[40px] min-h-[40px] px-4 sm:px-5 text-right flex items-center justify-between gap-3 select-none hover:bg-[var(--cpai-surface-subtle)] transition-colors cursor-pointer rounded-t-[12px]"
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className={`rounded-xl bg-[#1f5163]/10 text-[#1f5163] dark:text-[#6fb3c6] shrink-0 ${docked ? 'p-1.5' : 'p-2'}`}>
-            <Terminal className={docked ? 'w-4 h-4' : 'w-5 h-5'} />
-          </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className={`font-extrabold text-slate-900 dark:text-white truncate ${docked ? 'text-xs sm:text-sm' : 'text-sm sm:text-base'}`}>
-                {lang === 'fa' ? 'سندباکس شخصی‌سازی و تست پرامپت' : 'Interactive Prompt Customization Sandbox'}
-              </h2>
-              {content.trim().length > 0 && (
-                <span className="px-1.5 py-0.5 rounded-md bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold shrink-0 tabular-nums">
-                  {lang === 'fa'
-                    ? `${content.trim().split(/\s+/).length.toLocaleString('fa-IR')} واژه`
-                    : `${content.trim().split(/\s+/).length}w`}
-                </span>
-              )}
-            </div>
-            {!docked && (
-              <p className="text-xs text-slate-600 dark:text-slate-400">
-                {lang === 'fa'
-                  ? 'پرامپت‌های هر جلسه را اینجا ویرایش و شخصی‌سازی کنید و با یک کلیک در ChatGPT، Claude یا Gemini اجرا نمایید.'
-                  : 'Edit and customize prompts from any session here, then copy and launch in ChatGPT, Claude, or Gemini.'}
-              </p>
-            )}
-          </div>
+          <Terminal className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
+          <h2 className="font-semibold text-[13.5px] sm:text-[14px] text-[var(--cpai-text)] leading-snug whitespace-normal">
+            {lang === 'fa' ? 'سندباکس شخصی‌سازی و تست پرامپت' : 'Prompt Customization Sandbox'}
+          </h2>
+          {content.trim().length > 0 && (
+            <span className="px-2 py-0.5 rounded-md bg-[var(--cpai-success-bg)] text-[var(--cpai-success-text)] text-[13px] font-semibold shrink-0 tabular-nums">
+              {lang === 'fa'
+                ? `${content.trim().split(/\s+/).length.toLocaleString('fa-IR')} واژه`
+                : `${content.trim().split(/\s+/).length}w`}
+            </span>
+          )}
         </div>
-        <span className="text-xs font-bold text-[#1f5163] dark:text-[#6fb3c6] flex items-center gap-1 shrink-0">
+        <span className="text-[13px] font-semibold text-[var(--cpai-primary)] flex items-center gap-1.5 shrink-0 whitespace-nowrap">
           <span>{isSandboxOpen ? (lang === 'fa' ? 'بستن سندباکس' : 'Close') : (lang === 'fa' ? 'باز کردن سندباکس' : 'Open Sandbox')}</span>
-          <ChevronDown className={`w-4 h-4 transition-transform ${isSandboxOpen ? 'rotate-180' : ''}`} />
+          <ChevronUp className={`w-4 h-4 transition-transform ${isSandboxOpen ? 'rotate-180' : ''}`} />
         </span>
       </button>
 
       {isSandboxOpen && (
         <div
-          className={`border-t border-slate-200/70 dark:border-slate-800 space-y-2.5 ${
-            docked ? 'px-4 sm:px-5 py-2.5 max-h-[30vh] overflow-y-auto bg-slate-50/60 dark:bg-[#0f171e]' : 'p-5 pt-3 space-y-4'
-          }`}
+          className="border-t border-[var(--cpai-border)] px-4 sm:px-5 py-3.5 bg-[var(--cpai-surface)] space-y-3.5 max-h-[46vh] overflow-y-auto"
         >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-            <span className="text-xs font-semibold text-slate-800 dark:text-slate-200">
+            <span className="text-[14px] font-semibold text-[var(--cpai-text)]">
               {lang === 'fa' ? 'پیش‌نویس پرامپت اختصاصی شما:' : 'Your Custom Prompt Draft:'}
             </span>
 
-            <div className="flex items-center gap-2 text-xs flex-wrap">
+            <div className="flex items-center gap-2.5 text-[13px] flex-wrap">
               <button
                 type="button"
                 onClick={() =>
@@ -3555,16 +4374,16 @@ Tasks:
                       : disciplinePromptPair.engineeredPromptEn
                   )
                 }
-                className="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#1f5163]/10 hover:bg-[#1f5163]/20 text-[#1f5163] dark:text-[#6fb3c6] transition-colors flex items-center gap-1 cursor-pointer"
+                className="px-3 py-1.5 rounded-[10px] text-[13px] font-semibold bg-[var(--cpai-primary-soft)] hover:bg-[var(--cpai-primary)]/15 text-[var(--cpai-primary-strong)] transition-colors flex items-center gap-1.5 cursor-pointer"
               >
-                <Sparkles className="w-3 h-3" />
+                <Sparkles className="w-4 h-4" />
                 <span>
                   {lang === 'fa'
                     ? `بارگذاری الگوی دیسیپلین ${discMeta.shortTitleFa}`
                     : `Load ${discMeta.shortTitleEn} Template`}
                 </span>
               </button>
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums">
+              <span className="text-[13px] text-[var(--cpai-muted)] tabular-nums">
                 {lang === 'fa'
                   ? `${content.trim().length ? content.trim().split(/\s+/).length : 0} واژه · ${content.length} کاراکتر`
                   : `${content.trim().length ? content.trim().split(/\s+/).length : 0} words · ${content.length} chars`}
@@ -3573,9 +4392,9 @@ Tasks:
                 <button
                   type="button"
                   onClick={() => onChangeContent('')}
-                  className="flex items-center gap-1 text-[11px] text-rose-700 dark:text-rose-400 hover:underline cursor-pointer"
+                  className="flex items-center gap-1 text-[13px] text-[var(--cpai-error)] hover:underline cursor-pointer"
                 >
-                  <RotateCcw className="w-3 h-3" />
+                  <RotateCcw className="w-3.5 h-3.5" />
                   <span>{lang === 'fa' ? 'پاک کردن' : 'Clear'}</span>
                 </button>
               )}
@@ -3583,7 +4402,7 @@ Tasks:
           </div>
 
           <textarea
-            rows={docked ? 3 : 7}
+            rows={_docked ? 3 : 5}
             value={content}
             onChange={(e) => onChangeContent(e.target.value)}
             placeholder={
@@ -3591,7 +4410,7 @@ Tasks:
                 ? 'پرامپت خود را اینجا بنویسید، یا از بخش کتابخانه پرامپت‌های بالا یکی را انتخاب کنید تا اینجا بارگذاری شود...\nفرمول RCTO را فراموش نکنید:\n[Role] تو مشاور ارشد...\n[Context] شرکت ما...\n[Task] این ۵ کار را انجام بده...\n[Output] در قالب جدول...'
                 : 'Type your prompt here, or pick one from the library above...\nRemember the RCTO formula:\n[Role] You are a lead...\n[Context] Our organization...\n[Task] Perform these 5 steps...\n[Output] In a structured table...'
             }
-            className="w-full p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-[#0b1117] text-xs sm:text-sm font-mono text-slate-900 dark:text-slate-100 focus:outline-hidden focus:ring-2 focus:ring-[#1f5163] dark:focus:ring-[#6fb3c6] transition-all resize-y"
+            className="w-full p-4 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-[14px] font-mono text-[var(--cpai-text)] focus:outline-hidden focus:ring-2 focus:ring-[var(--cpai-primary)] transition-all resize-y"
           />
 
           <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5 pt-0.5">
@@ -3599,12 +4418,12 @@ Tasks:
               type="button"
               onClick={copySandboxToClipboard}
               disabled={!content.trim()}
-              className={`flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold shadow-xs transition-all cursor-pointer ${
+              className={`flex items-center justify-center gap-2 px-4 py-2 rounded-[10px] text-[13.5px] font-semibold transition-colors cursor-pointer ${
                 sandboxCopied
-                  ? 'bg-[#15803d] text-white'
+                  ? 'bg-[var(--cpai-success-text)] text-white'
                   : content.trim()
-                  ? 'bg-[#1f5163] hover:bg-[#163c4a] text-white'
-                  : 'bg-slate-200 dark:bg-slate-800 text-slate-500 dark:text-slate-400 cursor-not-allowed'
+                  ? 'bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white'
+                  : 'bg-[var(--cpai-surface-subtle)] text-[var(--cpai-muted)] cursor-not-allowed'
               }`}
             >
               {sandboxCopied ? (
@@ -3621,38 +4440,38 @@ Tasks:
             </button>
 
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] text-slate-500 dark:text-slate-400 font-medium hidden md:inline">
+              <span className="text-[13px] text-[var(--cpai-muted)] font-medium hidden md:inline">
                 {lang === 'fa' ? 'تست فوری در:' : 'Test in:'}
               </span>
 
               <button
                 type="button"
                 onClick={() => openCompanionWindow('https://chatgpt.com', 'chatgpt_companion')}
-                className="flex-1 sm:flex-initial flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-[#10a37f]/10 hover:bg-[#10a37f]/20 text-[#10a37f] border border-[#10a37f]/30 text-xs font-semibold transition-colors cursor-pointer"
+                className="flex-1 sm:flex-initial flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-[#10a37f]/10 hover:bg-[#10a37f]/20 text-[#10a37f] border border-[#10a37f]/30 text-[13px] font-semibold transition-colors cursor-pointer"
                 title={lang === 'fa' ? 'تست در پنجره کناری پلتفرم' : 'Test in side window'}
               >
                 <span>ChatGPT</span>
-                <ExternalLink className="w-3 h-3" />
+                <ExternalLink className="w-3.5 h-3.5" />
               </button>
 
               <button
                 type="button"
                 onClick={() => openCompanionWindow('https://claude.ai', 'claude_companion')}
-                className="flex-1 sm:flex-initial flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-[#d97706]/10 hover:bg-[#d97706]/20 text-[#d97706] border border-[#d97706]/30 text-xs font-semibold transition-colors cursor-pointer"
+                className="flex-1 sm:flex-initial flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-[#d97706]/10 hover:bg-[#d97706]/20 text-[#d97706] border border-[#d97706]/30 text-[13px] font-semibold transition-colors cursor-pointer"
                 title={lang === 'fa' ? 'تست در پنجره کناری پلتفرم' : 'Test in side window'}
               >
                 <span>Claude</span>
-                <ExternalLink className="w-3 h-3" />
+                <ExternalLink className="w-3.5 h-3.5" />
               </button>
 
               <button
                 type="button"
                 onClick={() => openCompanionWindow('https://gemini.google.com', 'gemini_companion')}
-                className="flex-1 sm:flex-initial flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-[#1a73e8]/10 hover:bg-[#1a73e8]/20 text-[#1a73e8] border border-[#1a73e8]/30 text-xs font-semibold transition-colors cursor-pointer"
+                className="flex-1 sm:flex-initial flex items-center justify-center gap-1 px-3 py-1.5 rounded-lg bg-[#1a73e8]/10 hover:bg-[#1a73e8]/20 text-[#1a73e8] border border-[#1a73e8]/30 text-[13px] font-semibold transition-colors cursor-pointer"
                 title={lang === 'fa' ? 'تست در پنجره کناری پلتفرم' : 'Test in side window'}
               >
                 <span>Gemini</span>
-                <ExternalLink className="w-3 h-3" />
+                <ExternalLink className="w-3.5 h-3.5" />
               </button>
             </div>
           </div>
@@ -3772,7 +4591,7 @@ Tasks:
                   >
                     <span
                       dir="ltr"
-                      className={`px-1.5 py-0.5 rounded-md font-mono text-[10.5px] font-bold tabular-nums shrink-0 transition-colors ${
+                      className={`px-2 py-0.5 rounded-md font-mono text-[13px] font-bold tabular-nums shrink-0 transition-colors ${
                         isSelected && paneViewMode === 'lesson'
                           ? 'bg-white/20 text-white'
                           : isDone
@@ -3784,12 +4603,12 @@ Tasks:
                     </span>
 
                     <div className="min-w-0 flex-1 text-right">
-                      <span className="font-bold text-[11px] leading-tight block truncate">
+                      <span className="font-bold text-[13.5px] leading-snug block whitespace-normal break-words">
                         {lang === 'fa' ? item.titleFa : item.titleEn}
                       </span>
                       {!isSplitCockpit && (
                         <span
-                          className={`text-[10px] leading-tight block mt-0.5 truncate ${
+                          className={`text-[13px] leading-snug block mt-0.5 whitespace-normal break-words ${
                             isSelected && paneViewMode === 'lesson'
                               ? 'text-white/80'
                               : 'text-slate-500 dark:text-slate-400'
@@ -3838,22 +4657,29 @@ Tasks:
           </div>
         </div>
 
-        {/* Circular Orbit Hub */}
+        {/* Circular Orbit Hub / Transitional Tree View */}
         <OrbitRoadmapHub
           lang={lang}
           sessions={FIVE_SESSIONS}
           activeSessionId={activeSessionId}
+          activeModuleId={activeTab}
+          paneViewMode={paneViewMode}
           completedSessions={completedSessions}
           progressPct={page0ProgressPct}
           compactSplit={isSplitCockpit}
           isAdmin={!!isAdmin}
+          viewMode={orbitViewMode}
+          onToggleViewMode={toggleOrbitViewMode}
           onSelectSession={(id) => handleOpenSession(id, false)}
           onOpenSession={(id) => handleOpenSession(id, true)}
           onToggleComplete={toggleSessionCompletion}
+          isModuleDone={(modId, sessId) => isModuleCompleted(modId, sessId)}
+          activeModuleSteps={activeStepsBridge}
           widgetHidden={isOrbitWidgetHidden}
           onRestoreWidget={() => setIsOrbitWidgetHidden(false)}
           cohortHighlights={orbitCohortHighlights}
           onOpenModule={(moduleId) => handleTabClick(moduleId as typeof activeTab, undefined, true)}
+          onOpenModuleExercise={(moduleId) => openModuleExercise(moduleId as typeof activeTab)}
           isReorderMode={!!isAdmin && isOrbitReorderMode}
           onToggleReorderMode={() => setIsOrbitReorderMode((prev) => !prev)}
           reorderSaveStatus={orbitReorderSaveStatus}
@@ -3872,7 +4698,7 @@ Tasks:
             <span className="font-extrabold text-[#1f5163] dark:text-[#6fb3c6] shrink-0">
               {lang === 'fa' ? `مسیر ${activeTrackMetaphor.trackLabelFa}:` : `${activeTrackMetaphor.trackLabelFa}:`}
             </span>
-            <span className={`font-medium text-slate-700 dark:text-slate-200 ${isSplitCockpit ? 'truncate' : 'leading-relaxed'}`}>
+            <span className="font-medium text-slate-700 dark:text-slate-200 leading-relaxed whitespace-normal break-words">
               {activeSessionObj.metaphorFa}
             </span>
           </div>
@@ -3925,19 +4751,19 @@ Tasks:
       {!isPresentationMode && !isSingleModuleScrollLocked && !isOrbitEntryVisible && (
         <header
           data-testid="page0-entry-header"
-          className={`rounded-2xl bg-white dark:bg-[#131c24] border border-slate-200 dark:border-slate-800 shadow-xs ${
-            isOrbitPaneCollapsed ? 'px-4 py-2 sm:px-5' : 'px-4 py-2.5 sm:px-5 sm:py-3'
+          className={`rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] ${
+            isOrbitPaneCollapsed ? 'px-5 py-3' : 'px-5 py-4 sm:px-6'
           }`}
         >
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2">
-            <div className="space-y-0.5 max-w-4xl min-w-0">
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="space-y-1 max-w-4xl min-w-0">
               {!isOrbitPaneCollapsed && (
-                <div className="flex flex-wrap items-center gap-2 text-[11.5px] text-slate-500 dark:text-slate-400">
+                <div className="flex flex-wrap items-center gap-2 text-[13px] text-[var(--cpai-muted)]">
                   <a
                     href="https://owjbc.com"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="bg-white p-0.5 rounded-lg border border-slate-200 shadow-2xs hover:scale-105 transition-transform shrink-0"
+                    className="bg-[var(--cpai-surface)] p-0.5 rounded-lg border border-[var(--cpai-border)] hover:opacity-90 transition-opacity shrink-0"
                     title="OWJ Business Council"
                   >
                     <img
@@ -3950,7 +4776,7 @@ Tasks:
                       }}
                     />
                   </a>
-                  <span className="font-semibold text-[#1f5163] dark:text-[#6fb3c6]">
+                  <span className="font-semibold text-[var(--cpai-primary)]">
                     {lang === 'fa' ? 'ماژول پیش‌نیاز · کارگاه مهندسی AI' : 'Prerequisite Studio · Applied AI Engineering'}
                   </span>
                   <span aria-hidden="true">·</span>
@@ -3960,37 +4786,37 @@ Tasks:
                 </div>
               )}
 
-              <h1 className="text-sm sm:text-base font-extrabold tracking-tight text-slate-900 dark:text-white leading-snug truncate">
+              <h1 className="text-[20px] sm:text-[24px] font-bold tracking-tight text-[var(--cpai-text)] leading-snug whitespace-normal break-words">
                 {lang === 'fa'
                   ? 'پرامپت‌نویسی، کالبدشکافی LLMها، Skills، MCP و Vibe Coding'
                   : 'Applied AI Engineering: Prompting, LLMs, Skills, MCP & Vibe Coding'}
               </h1>
               {!isSplitCockpit && (
-                <p className="text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-1">
+                <p className="text-[14px] text-[var(--cpai-muted)] leading-[1.9]">
                   {lang === 'fa'
-                    ? 'از ترکیب هوشمند آفیس مایکروسافت (اکسل EVM، ماکرو VBA و پایتون)، گوگل ورک‌اسپیس و گیت‌هاب (DCC) تا پرامپت‌نویسی RCTO، NotebookLM، استاندارد SKILL.md و اتصال زنده با MCP پیش از ورود به کتاب‌کار CPMAI.'
-                    : 'From Microsoft Office (Excel EVM, VBA & Python), Google Workspace & Apps Script, Markdown & GitHub DCC to RCTO prompting, NotebookLM, SKILL.md, MCP pipelines, and CPMAI.'}
+                    ? 'از ترکیب هوشمند آفیس مایکروسافت (اکسل EVM، ماکرو VBA و جاوااسکریپت)، گوگل ورک‌اسپیس و گیت‌هاب (DCC) تا پرامپت‌نویسی RCTO، NotebookLM، استاندارد SKILL.md و اتصال زنده با MCP پیش از ورود به کتاب‌کار CPMAI.'
+                    : 'From Microsoft Office (Excel EVM, VBA & JS), Google Workspace & Apps Script, Markdown & GitHub DCC to RCTO prompting, NotebookLM, SKILL.md, MCP pipelines, and CPMAI.'}
                 </p>
               )}
             </div>
 
-            {/* Streamlined Page-0 Actions (No Duplicates of Global Top Nav) */}
-            <div className="flex flex-wrap items-center gap-2 shrink-0">
+            {/* Streamlined Page-0 Actions */}
+            <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <button
                 type="button"
                 onClick={() => handleTabClick('s1_ws_intro', undefined, true)}
-                className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1f5163] hover:bg-[#163c4a] text-white font-bold text-xs shadow-xs transition-all cursor-pointer whitespace-nowrap"
+                className="flex items-center justify-center gap-2 px-4 py-2 rounded-[12px] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white font-semibold text-[13.5px] transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Play className="w-3.5 h-3.5 fill-white shrink-0" />
+                <Play className="w-4 h-4 fill-white shrink-0" />
                 <span>{lang === 'fa' ? 'شروع از جلسه ۱' : 'Start Session 1'}</span>
               </button>
 
               <button
                 type="button"
                 onClick={onOpenQuiz}
-                className="flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                className="flex items-center justify-center gap-2 px-4 py-2 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[var(--cpai-text)] text-[13.5px] font-medium transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Target className="w-3.5 h-3.5 text-[#15803d] dark:text-[#4ade80] shrink-0" />
+                <Target className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
                 <span>{lang === 'fa' ? 'آزمون سطح‌سنجی' : 'Quiz'}</span>
               </button>
             </div>
@@ -3998,28 +4824,36 @@ Tasks:
         </header>
       )}
 
-      {/* 100%-ZOOM FULL-CANVAS ORBIT HUB (Fits Desktop 100dvh Cleanly with Compact Bottom Footer) OR FULL-WIDTH LESSON COCKPIT */}
+      {/* 100%-ZOOM FULL-CANVAS ORBIT HUB */}
       {isSplitCockpit && isOrbitHubView ? (
         <section
           ref={navPillsRef}
           data-testid="page0-orbit-entry-hub"
-          className="lg:flex-1 lg:min-h-0 flex flex-col rounded-2xl bg-white dark:bg-[#131c24] border border-slate-200 dark:border-slate-800 shadow-xs p-2.5 sm:p-3 gap-2 animate-fadeIn lg:overflow-hidden"
+          className="lg:flex-1 lg:min-h-0 flex flex-col rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] p-5 sm:p-6 gap-5 animate-fadeIn lg:overflow-hidden"
         >
-          {/* Orbit Hub Top Control Strip (Merged Entry Actions to Keep Everything Above Fold at 100% Zoom) */}
-          <div dir="rtl" className="shrink-0 flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
-            <div className="flex items-center gap-2 min-w-0 flex-wrap">
-              <Compass className="w-4 h-4 text-[#1f5163] dark:text-[#6fb3c6] shrink-0" />
-              <h2 className="text-xs sm:text-sm font-black text-slate-900 dark:text-white truncate">
-                {lang === 'fa'
-                  ? 'نقشه راه دایره‌ای دوره، کارگاه NotebookLM و پایگاه داده'
-                  : 'Circular Course Roadmap, NotebookLM & Database Hub'}
+          {/* Orbit Hub Top Control Strip */}
+          <div dir="rtl" className="shrink-0 flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-[var(--cpai-border)]">
+            <div className="flex items-center gap-2.5 min-w-0 flex-wrap">
+              {orbitViewMode === 'tree' ? (
+                <FolderTree className="w-5 h-5 text-[var(--cpai-primary)] shrink-0" />
+              ) : (
+                <Compass className="w-5 h-5 text-[var(--cpai-primary)] shrink-0" />
+              )}
+              <h2 className="text-[18px] font-bold text-[var(--cpai-text)] leading-snug whitespace-normal break-words">
+                {orbitViewMode === 'tree'
+                  ? lang === 'fa'
+                    ? 'ساختار درختی و لیستی دوره، کارگاه NotebookLM و پایگاه داده'
+                    : 'Minimal Tree Roadmap, NotebookLM & Database Hub'
+                  : lang === 'fa'
+                    ? 'نقشه راه دایره‌ای دوره، کارگاه NotebookLM و پایگاه داده'
+                    : 'Circular Course Roadmap, NotebookLM & Database Hub'}
               </h2>
-              <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 text-[10.5px] font-bold text-[#1f5163] dark:text-[#6fb3c6] whitespace-nowrap">
+              <span className="hidden md:inline-flex items-center px-2.5 py-1 rounded-md bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] text-[13px] font-medium text-[var(--cpai-muted)] whitespace-nowrap">
                 {lang === 'fa' ? `۲۵ ساعت · ${activeTrackMetaphor.trackLabelFa}` : activeTrackMetaphor.trackLabelFa}
               </span>
             </div>
 
-            <div className="flex items-center gap-1.5 flex-wrap shrink-0">
+            <div className="flex items-center gap-2 flex-wrap shrink-0">
               {hasLaunchedLesson && currentModuleMeta && (
                 <button
                   type="button"
@@ -4029,9 +4863,9 @@ Tasks:
                     setIsOrbitHubView(false);
                     setIsOrbitPaneCollapsed(true);
                   }}
-                  className="px-2.5 py-1 rounded-xl bg-[#1f5163] hover:bg-[#163c4a] text-white text-[11px] font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-1.5 rounded-[12px] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white text-[13px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <BookOpen className="w-3.5 h-3.5 shrink-0" />
+                  <BookOpen className="w-4 h-4 shrink-0" />
                   <span>
                     {lang === 'fa'
                       ? `بازگشت به درس (${currentModuleMeta.num})`
@@ -4043,9 +4877,9 @@ Tasks:
               <button
                 type="button"
                 onClick={() => handleTabClick('s1_ws_intro', undefined, true)}
-                className="px-2.5 py-1 rounded-xl bg-[#1f5163] hover:bg-[#163c4a] text-white font-bold text-[11px] flex items-center gap-1 shadow-xs transition-all cursor-pointer whitespace-nowrap"
+                className="px-3.5 py-1.5 rounded-[12px] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white font-semibold text-[13px] flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
               >
-                <Play className="w-3 h-3 fill-white shrink-0" />
+                <Play className="w-3.5 h-3.5 fill-white shrink-0" />
                 <span>{lang === 'fa' ? 'شروع از جلسه ۱' : 'Start Session 1'}</span>
               </button>
 
@@ -4053,9 +4887,9 @@ Tasks:
                 <button
                   type="button"
                   onClick={onOpenQuiz}
-                  className="px-2.5 py-1 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-100 text-[11px] font-semibold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-1.5 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[var(--cpai-text)] text-[13px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <Target className="w-3.5 h-3.5 text-[#15803d] dark:text-[#4ade80] shrink-0" />
+                  <Target className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
                   <span>{lang === 'fa' ? 'آزمون سطح‌سنجی' : 'Quiz'}</span>
                 </button>
               )}
@@ -4065,9 +4899,9 @@ Tasks:
                   type="button"
                   data-testid="orbit-open-dashboard-btn"
                   onClick={onOpenDashboard}
-                  className="px-2.5 py-1 rounded-xl bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white dark:text-[#0F171A] text-[11px] font-bold flex items-center gap-1 shadow-2xs transition-colors cursor-pointer whitespace-nowrap"
+                  className="px-3.5 py-1.5 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[var(--cpai-text)] text-[13px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
+                  <LayoutDashboard className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
                   <span>{lang === 'fa' ? 'داشبورد من' : 'My Dashboard'}</span>
                 </button>
               )}
@@ -4080,13 +4914,13 @@ Tasks:
                     playTactileSound('switch');
                     setIsOrbitReorderMode((prev) => !prev);
                   }}
-                  className={`px-2.5 py-1 rounded-xl border text-[11px] font-extrabold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-[12px] border text-[13px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                     isOrbitReorderMode
-                      ? 'bg-amber-500 border-amber-500 text-white shadow-xs'
-                      : 'border-amber-300 dark:border-amber-700/70 bg-amber-50 dark:bg-amber-950/30 hover:bg-amber-100 text-amber-900 dark:text-amber-200'
+                      ? 'bg-amber-600 border-amber-600 text-white'
+                      : 'border-[var(--cpai-border)] bg-[var(--cpai-warning-bg)] text-[var(--cpai-warning-text)] hover:border-amber-500'
                   }`}
                 >
-                  <ArrowUpDown className="w-3.5 h-3.5 shrink-0" />
+                  <ArrowUpDown className="w-4 h-4 shrink-0" />
                   <span>
                     {isOrbitReorderMode
                       ? lang === 'fa'
@@ -4102,17 +4936,32 @@ Tasks:
               <button
                 type="button"
                 onClick={(e) => handleTabClick('all', e, false)}
-                className="px-2.5 py-1 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-[#1f5163]/50 text-[11px] font-semibold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
+                className="px-3 py-1.5 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[13px] font-medium text-[var(--cpai-text)] transition-colors cursor-pointer whitespace-nowrap"
               >
                 {lang === 'fa' ? 'نمایش یکجا' : 'Show All'}
               </button>
             </div>
           </div>
 
-          {/* Balanced 100%-Scale 2-Column Entry Stage: Full Circular Orbit + Active Session Modules */}
-          <div className="lg:flex-1 lg:min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch lg:overflow-hidden">
-            {/* Full-Scale Uncropped Circular Orbit (Right in RTL) */}
-            <div className="lg:col-span-7 lg:min-h-0 flex flex-col justify-center overflow-hidden">
+          {/* Balanced 2-Column Entry Stage */}
+          <div
+            data-testid="page0-orbit-entry-grid"
+            data-orbit-view-mode={orbitViewMode}
+            className={`lg:flex-1 lg:min-h-0 grid grid-cols-1 gap-6 items-stretch lg:overflow-hidden transition-all duration-300 ${
+              orbitViewMode === 'tree'
+                ? 'lg:grid-cols-[minmax(300px,360px)_1fr]'
+                : 'lg:grid-cols-12'
+            }`}
+          >
+            {/* Full-Scale Circular Orbit OR Compact Tree List */}
+            <div
+              data-testid="page0-orbit-stage-col"
+              className={`lg:min-h-0 flex flex-col overflow-hidden transition-all duration-300 ${
+                orbitViewMode === 'tree'
+                  ? 'justify-start h-full'
+                  : 'lg:col-span-7 justify-center'
+              }`}
+            >
               <OrbitRoadmapHub
                 lang={lang}
                 sessions={FIVE_SESSIONS}
@@ -4121,6 +4970,8 @@ Tasks:
                 progressPct={page0ProgressPct}
                 compactSplit={false}
                 isAdmin={!!isAdmin}
+                viewMode={orbitViewMode}
+                onToggleViewMode={toggleOrbitViewMode}
                 onSelectSession={(id) => handleOpenSession(id, false)}
                 onOpenSession={(id) => handleOpenSession(id, false)}
                 onToggleComplete={toggleSessionCompletion}
@@ -4136,30 +4987,35 @@ Tasks:
               />
             </div>
 
-            {/* Active Session Modules Selector (Left in RTL beside Orbit — fits height cleanly with inner list scroll if needed) */}
-            <div className="lg:col-span-5 lg:min-h-0 flex flex-col h-full overflow-hidden">
-              <div className="flex-1 min-h-0 flex flex-col justify-between gap-2.5 rounded-2xl bg-slate-50/80 dark:bg-[#0f171e] border border-slate-200/90 dark:border-slate-800 p-3 sm:p-3.5 overflow-hidden">
-                <div className="shrink-0 space-y-0.5 pb-2 border-b border-slate-200/80 dark:border-slate-800">
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-extrabold text-[#1f5163] dark:text-[#6fb3c6]">
+            {/* Active Session Modules Selector */}
+            <div
+              data-testid="page0-orbit-detail-col"
+              className={`lg:min-h-0 flex flex-col h-full overflow-hidden transition-all duration-300 ${
+                orbitViewMode === 'tree' ? '' : 'lg:col-span-5'
+              }`}
+            >
+              <div className="flex-1 min-h-0 flex flex-col justify-between gap-4 rounded-[12px] bg-[var(--cpai-bg)] border border-[var(--cpai-border)] p-5 overflow-hidden">
+                <div className="shrink-0 space-y-1.5 pb-3 border-b border-[var(--cpai-border)]">
+                  <div className="flex items-center justify-between gap-2 text-[13px]">
+                    <span className="font-bold text-[var(--cpai-primary)]">
                       {lang === 'fa' ? `${activeSessionObj.numFa} · ${activeSessionObj.hoursFa}` : activeSessionObj.numFa}
                     </span>
-                    <span className="text-[11px] font-bold text-slate-500 dark:text-slate-400 tabular-nums">
+                    <span className="font-medium text-[var(--cpai-muted)] tabular-nums whitespace-nowrap shrink-0">
                       {lang === 'fa'
                         ? `${activeSessionObj.modules.length.toLocaleString('fa-IR')} ماژول آموزشی`
                         : `${activeSessionObj.modules.length} Modules`}
                     </span>
                   </div>
-                  <h3 className="text-sm sm:text-[15px] font-black text-slate-900 dark:text-white leading-snug">
+                  <h3 className="text-[18px] font-bold text-[var(--cpai-text)] leading-snug">
                     {lang === 'fa' ? activeSessionObj.titleFa : activeSessionObj.titleEn}
                   </h3>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">
+                  <p className="text-[14px] text-[var(--cpai-muted)] leading-relaxed">
                     {activeSessionObj.metaphorFa}
                   </p>
                 </div>
 
                 {/* Clickable Full-Detail Module Cards */}
-                <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto space-y-1.5 pe-0.5">
+                <div className="lg:flex-1 lg:min-h-0 lg:overflow-y-auto space-y-2 pe-1">
                     {activeSessionObj.modules.map((item) => {
                       const isSelected = hasLaunchedLesson && activeTab === item.id;
                       const isDone = isModuleCompleted(item.id, activeSessionObj.id);
@@ -4170,62 +5026,62 @@ Tasks:
                       const modAllExDone = modExTotal > 0 && modExDone === modExTotal;
 
                       return (
-                        <div key={item.id} className="flex items-stretch gap-1.5 min-w-0">
+                        <div key={item.id} className="flex items-stretch gap-2 min-w-0">
                           <button
                             type="button"
                             data-testid={`orbit-entry-module-${item.id}`}
                             onClick={(e) => handleTabClick(item.id, e, true)}
-                            className={`flex-1 min-w-0 group rounded-xl px-2.5 py-2 text-right border transition-all duration-150 cursor-pointer flex items-center gap-2 ${
+                            className={`flex-1 min-w-0 group rounded-[12px] px-3.5 py-2.5 text-right border transition-colors cursor-pointer flex items-center gap-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cpai-focus)] ${
                               isSelected
-                                ? 'bg-[#1f5163] text-white border-[#1f5163] shadow-sm'
+                                ? 'bg-[var(--cpai-primary)] text-white border-[var(--cpai-primary)]'
                                 : isCohortNext
-                                  ? 'bg-amber-50/80 dark:bg-amber-950/20 hover:bg-amber-50 dark:hover:bg-amber-950/35 border-amber-300 dark:border-amber-700 text-slate-900 dark:text-slate-100'
+                                  ? 'bg-[var(--cpai-warning-bg)] border-[var(--cpai-warning-border)] text-[var(--cpai-text)]'
                                   : isDone || isCohortReviewed
-                                    ? 'bg-emerald-50/70 dark:bg-emerald-950/20 hover:bg-emerald-50 dark:hover:bg-emerald-950/35 border-emerald-200 dark:border-emerald-800/70 text-slate-900 dark:text-slate-100'
-                                    : 'bg-white dark:bg-[#151f28] hover:border-[#1f5163] hover:shadow-xs border-slate-200 dark:border-slate-800 text-slate-900 dark:text-slate-100'
+                                    ? 'bg-[var(--cpai-success-bg)] border-[var(--cpai-success-border)] text-[var(--cpai-text)]'
+                                    : 'bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] border-[var(--cpai-border)] text-[var(--cpai-text)]'
                             }`}
                           >
                             <span
                               dir="ltr"
-                              className={`px-1.5 py-0.5 rounded-md font-mono text-[11px] font-extrabold tabular-nums shrink-0 ${
+                              className={`px-2 py-0.5 rounded-md font-mono text-[13px] font-bold tabular-nums shrink-0 whitespace-nowrap ${
                                 isSelected
                                   ? 'bg-white/20 text-white'
                                   : isCohortNext
-                                    ? 'bg-amber-500/20 text-amber-800 dark:text-amber-200'
+                                    ? 'bg-amber-500/20 text-[var(--cpai-warning-text)]'
                                     : isDone || isCohortReviewed
-                                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                                      : 'bg-[#1f5163]/10 dark:bg-[#6fb3c6]/15 text-[#1f5163] dark:text-[#6fb3c6] group-hover:bg-[#1f5163] group-hover:text-white transition-colors'
+                                      ? 'bg-emerald-500/15 text-[var(--cpai-success-text)]'
+                                      : 'bg-[var(--cpai-primary-soft)] text-[var(--cpai-primary)] group-hover:bg-[var(--cpai-primary)] group-hover:text-white transition-colors'
                               }`}
                             >
                               {item.num}
                             </span>
                             <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-xs font-extrabold leading-snug truncate">
+                              <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                <span className="text-[14px] font-bold leading-snug whitespace-normal break-words">
                                   {lang === 'fa' ? item.titleFa : item.titleEn}
                                 </span>
                                 {isCohortNext && !isSelected && (
                                   <span
                                     data-testid="module-cohort-today-badge"
-                                    className="px-1.5 py-0.2 rounded-md bg-amber-500 text-white text-[9px] font-extrabold shrink-0 whitespace-nowrap shadow-2xs"
+                                    className="px-2 py-0.5 rounded-md bg-[var(--cpai-warning-bg)] border border-[var(--cpai-warning-border)] text-[var(--cpai-warning-text)] text-[13px] font-semibold shrink-0 whitespace-nowrap"
                                   >
-                                    {orbitCohortHighlights?.isClassDayToday ? 'جلسه امروز' : 'جلسه هفته جاری'}
+                                    {orbitCohortHighlights?.isClassDayToday ? 'امروز' : 'هفته جاری'}
                                   </span>
                                 )}
                                 {!isCohortNext && isCohortReviewed && !isSelected && (
                                   <span
                                     data-testid="module-cohort-reviewed-badge"
                                     data-locked-reviewed={!isAdmin ? 'true' : 'false'}
-                                    className="px-1.5 py-0.5 rounded-md bg-emerald-600 text-white text-[9px] font-extrabold shrink-0 whitespace-nowrap inline-flex items-center gap-0.5 shadow-2xs"
+                                    className="px-2 py-0.5 rounded-md bg-[var(--cpai-success-bg)] border border-[var(--cpai-success-border)] text-[var(--cpai-success-text)] text-[13px] font-semibold shrink-0 whitespace-nowrap inline-flex items-center gap-1"
                                   >
-                                    <CheckCircle2 className="w-2.5 h-2.5 shrink-0" />
-                                    <span>{lang === 'fa' ? 'طی شده · مرور' : 'Done · Review'}</span>
+                                    <CheckCircle2 className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
+                                    <span>{lang === 'fa' ? 'مرور' : 'Done'}</span>
                                   </span>
                                 )}
                               </div>
                               <div
-                                className={`text-[10.5px] truncate mt-0.5 ${
-                                  isSelected ? 'text-white/80' : 'text-slate-500 dark:text-slate-400'
+                                className={`text-[13px] leading-snug whitespace-normal break-words mt-0.5 ${
+                                  isSelected ? 'text-white/85' : 'text-[var(--cpai-muted)]'
                                 }`}
                               >
                                 {lang === 'fa' ? item.subFa : item.subEn}
@@ -4234,13 +5090,13 @@ Tasks:
                           {isDone ? (
                             <CheckCircle2
                               className={`w-4 h-4 shrink-0 ${
-                                isSelected ? 'text-emerald-300' : 'text-emerald-600 dark:text-emerald-400'
+                                isSelected ? 'text-white' : 'text-[var(--cpai-success-text)]'
                               }`}
                             />
                           ) : (
                             <ArrowLeft
-                              className={`w-3.5 h-3.5 shrink-0 transition-transform group-hover:-translate-x-0.5 ${
-                                isSelected ? 'text-white' : 'text-slate-400 group-hover:text-[#1f5163] dark:group-hover:text-[#6fb3c6]'
+                              className={`w-4 h-4 shrink-0 transition-transform group-hover:-translate-x-0.5 ${
+                                isSelected ? 'text-white' : 'text-[var(--cpai-muted)] group-hover:text-[var(--cpai-primary)]'
                               }`}
                             />
                           )}
@@ -4250,15 +5106,16 @@ Tasks:
                           type="button"
                           onClick={() => openModuleExercise(item.id)}
                           data-testid={`mod-ex-btn-${item.id}`}
-                          className={`px-2.5 rounded-xl border text-[11px] font-extrabold flex items-center gap-1 shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
+                          className={`px-3 rounded-[12px] border text-[13px] font-semibold flex items-center gap-1.5 shrink-0 cursor-pointer transition-colors whitespace-nowrap ${
                             modAllExDone
-                              ? 'bg-emerald-50 dark:bg-emerald-950/25 border-emerald-300 dark:border-emerald-700 text-emerald-700 dark:text-emerald-300'
-                              : 'bg-white dark:bg-[#151f28] border-slate-200 dark:border-slate-800 text-[#1f5163] dark:text-[#6fb3c6] hover:border-[#1f5163]'
+                              ? 'bg-[var(--cpai-success-bg)] border-[var(--cpai-success-border)] text-[var(--cpai-success-text)]'
+                              : 'bg-[var(--cpai-surface)] border-[var(--cpai-border)] text-[var(--cpai-primary)] hover:border-[var(--cpai-primary)]'
                           }`}
                           title={lang === 'fa' ? `تمرین عملی ماژول ${item.num}` : `Lab for ${item.num}`}
                         >
+                          <FlaskConical className="w-4 h-4 shrink-0" aria-hidden="true" />
                           <span>{lang === 'fa' ? 'تمرین' : 'Lab'}</span>
-                          {modAllExDone && <CheckCircle2 className="w-3 h-3 shrink-0" />}
+                          {modAllExDone && <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />}
                         </button>
                       </div>
                     );
@@ -4269,9 +5126,9 @@ Tasks:
                   type="button"
                   data-testid="orbit-entry-start-session-btn"
                   onClick={(e) => handleTabClick(activeSessionObj.modules[0].id, e, true)}
-                  className="shrink-0 w-full py-2 px-4 rounded-xl bg-[#1f5163] hover:bg-[#163c4a] text-white text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+                  className="shrink-0 w-full py-2.5 px-4 rounded-[12px] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white text-[14px] font-semibold flex items-center justify-center gap-2 transition-colors cursor-pointer"
                 >
-                  <Play className="w-3.5 h-3.5 fill-white shrink-0" />
+                  <Play className="w-4 h-4 fill-white shrink-0" />
                   <span>
                     {lang === 'fa'
                       ? `شروع آموزش ${activeSessionObj.numFa} با نمای ۱۰۰٪`
@@ -4288,208 +5145,349 @@ Tasks:
         className={
           isSplitCockpit
             ? isOrbitPaneCollapsed
-              ? 'flex-1 min-h-0 h-full grid grid-cols-1 gap-3 items-stretch overflow-hidden'
-              : 'flex-1 min-h-0 h-full grid grid-cols-1 xl:grid-cols-[minmax(580px,45%)_1fr] gap-4 items-stretch overflow-hidden'
+              ? 'flex-1 min-h-0 h-full grid grid-cols-1 gap-6 items-stretch overflow-hidden'
+              : `flex-1 min-h-0 h-full grid grid-cols-1 gap-6 items-stretch overflow-hidden transition-all duration-300 ${
+                  orbitViewMode === 'tree'
+                    ? 'lg:grid-cols-[minmax(300px,350px)_1fr]'
+                    : 'xl:grid-cols-[minmax(580px,45%)_1fr]'
+                }`
             : 'space-y-6'
         }
       >
-        {/* PANE 1 (Start / Right in RTL): Shown only in Show-All mode or if user explicitly expands split view */}
+        {/* PANE 1 (Start / Right in RTL): Single-Card Persistent Tree Sidebar or Orbit/List Nav */}
         {(!isSplitCockpit || !isOrbitPaneCollapsed) && (
         <div
           ref={navPillsRef}
           data-testid="page0-orbit-pane"
-          className={`p-3 sm:p-3.5 rounded-2xl bg-white dark:bg-[#131c24] border border-slate-200 dark:border-slate-800 shadow-xs space-y-2 ${
-            isSplitCockpit ? 'h-full min-h-0 overflow-y-auto flex flex-col' : ''
-          }`}
+          className={
+            isSplitCockpit && orbitViewMode === 'tree'
+              ? 'hidden lg:flex lg:flex-col p-5 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] lg:h-full min-h-0 overflow-hidden'
+              : `p-5 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-3 ${
+                  isSplitCockpit ? 'h-full min-h-0 overflow-y-auto flex flex-col' : ''
+                }`
+          }
         >
-          {/* Top Control Bar (Map Controls Only) */}
-          <div dir="rtl" className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80 dark:border-slate-800">
-            <h2 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white">
-              {lang === 'fa'
-                ? 'نقشه راه دوره و کارگاه NotebookLM'
-                : 'Course Roadmap & NotebookLM'}
-            </h2>
+          {isSplitCockpit && orbitViewMode === 'tree' ? (
+            <OrbitRoadmapHub
+              lang={lang}
+              sessions={FIVE_SESSIONS}
+              activeSessionId={activeSessionId}
+              activeModuleId={activeTab}
+              paneViewMode={paneViewMode}
+              completedSessions={completedSessions}
+              progressPct={page0ProgressPct}
+              compactSplit={isSplitCockpit}
+              isAdmin={!!isAdmin}
+              viewMode={orbitViewMode}
+              onToggleViewMode={toggleOrbitViewMode}
+              onSelectSession={(id) => handleOpenSession(id, false)}
+              onOpenSession={(id) => handleOpenSession(id, true)}
+              onToggleComplete={toggleSessionCompletion}
+              isModuleDone={(modId, sessId) => isModuleCompleted(modId, sessId)}
+              activeModuleSteps={activeStepsBridge}
+              onCollapseSidebar={() => {
+                playTactileSound('switch');
+                setIsOrbitPaneCollapsed(true);
+              }}
+              widgetHidden={isOrbitWidgetHidden}
+              onRestoreWidget={() => setIsOrbitWidgetHidden(false)}
+              cohortHighlights={orbitCohortHighlights}
+              onOpenModule={(moduleId) => handleTabClick(moduleId as typeof activeTab, undefined, true)}
+              onOpenModuleExercise={(moduleId) => openModuleExercise(moduleId as typeof activeTab)}
+              isReorderMode={!!isAdmin && isOrbitReorderMode}
+              onToggleReorderMode={() => setIsOrbitReorderMode((prev) => !prev)}
+              reorderSaveStatus={orbitReorderSaveStatus}
+              onMoveSessionOrder={handleMoveSessionOrder}
+              onStepSessionOrder={handleStepSessionOrder}
+              onResetSessionOrder={handleResetSessionOrder}
+            />
+          ) : (
+            <>
+              {/* Top Control Bar (Map Controls Only) */}
+              <div dir="rtl" className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--cpai-border)]">
+                <h2 className="text-[16px] font-bold text-[var(--cpai-text)]">
+                  {lang === 'fa'
+                    ? 'نقشه راه دوره و کارگاه NotebookLM'
+                    : 'Course Roadmap & NotebookLM'}
+                </h2>
 
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <button
-                type="button"
-                onClick={(e) => handleTabClick('s1_ws_intro', e, false)}
-                className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap ${
-                  activeTab === 's1_ws_intro'
-                    ? 'bg-[#1f5163]/10 dark:bg-[#6fb3c6]/15 border-[#1f5163]/40 text-[#1f5163] dark:text-[#6fb3c6]'
-                    : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#1f5163]/40'
-                }`}
-              >
-                <span>{lang === 'fa' ? 'دموی ۱۵ دقیقه‌ای' : '15m Demo'}</span>
-              </button>
+                <div className="flex items-center gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    onClick={(e) => handleTabClick('s1_ws_intro', e, false)}
+                    className={`px-3 py-1.5 rounded-[10px] border text-[13px] font-semibold flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap ${
+                      activeTab === 's1_ws_intro'
+                        ? 'bg-[var(--cpai-primary-soft)] border-[var(--cpai-primary)] text-[var(--cpai-primary-strong)]'
+                        : 'bg-[var(--cpai-surface)] border-[var(--cpai-border)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)]'
+                    }`}
+                  >
+                    <span>{lang === 'fa' ? 'دموی ۱۵ دقیقه‌ای' : '15m Demo'}</span>
+                  </button>
 
-              {!isSplitCockpit && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSandboxOpen(true);
-                    setTimeout(() => {
-                      document.getElementById('prompt-sandbox')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-                    }, 60);
-                  }}
-                  className="px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/60 hover:border-[#1f5163]/50 text-[11px] text-slate-700 dark:text-slate-200 font-semibold flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
-                >
-                  <Terminal className="w-3.5 h-3.5 text-[#1f5163] dark:text-[#6fb3c6]" />
-                  <span>{lang === 'fa' ? 'سندباکس پرامپت' : 'Sandbox'}</span>
-                </button>
-              )}
+                  {!isSplitCockpit && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setIsSandboxOpen(true);
+                        setTimeout(() => {
+                          document.getElementById('prompt-sandbox')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+                        }, 60);
+                      }}
+                      className="px-3 py-1.5 rounded-[10px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[13px] text-[var(--cpai-text)] font-medium flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                    >
+                      <Terminal className="w-4 h-4 text-[var(--cpai-primary)]" />
+                      <span>{lang === 'fa' ? 'سندباکس پرامپت' : 'Sandbox'}</span>
+                    </button>
+                  )}
 
-              <button
-                type="button"
-                onClick={(e) => {
-                  if (activeTab === 'all') {
-                    setActiveTab('s1_ws_intro');
-                    setIsOrbitHubView(true);
-                    setIsOrbitPaneCollapsed(true);
-                  } else {
-                    handleTabClick('all', e, false);
-                  }
-                }}
-                className={`px-2.5 py-1 rounded-lg border text-[11px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
-                  activeTab === 'all'
-                    ? 'bg-[#1f5163] text-white border-[#1f5163]'
-                    : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#1f5163]/50'
-                }`}
-              >
-                {activeTab === 'all'
-                  ? lang === 'fa' ? '✓ بازگشت به مدار ۱۰۰٪' : '✓ Back to Orbit Hub'
-                  : lang === 'fa' ? 'نمایش یکجای تمام جلسه‌ها' : 'Show All Sessions'}
-              </button>
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      if (activeTab === 'all') {
+                        setActiveTab('s1_ws_intro');
+                        setIsOrbitHubView(true);
+                        setIsOrbitPaneCollapsed(true);
+                      } else {
+                        handleTabClick('all', e, false);
+                      }
+                    }}
+                    className={`px-3 py-1.5 rounded-[10px] border text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap ${
+                      activeTab === 'all'
+                        ? 'bg-[var(--cpai-primary)] text-white border-[var(--cpai-primary)]'
+                        : 'bg-[var(--cpai-surface)] border-[var(--cpai-border)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)]'
+                    }`}
+                  >
+                    {activeTab === 'all'
+                      ? lang === 'fa' ? '✓ بازگشت به مدار ۱۰۰٪' : '✓ Back to Orbit Hub'
+                      : lang === 'fa' ? 'نمایش یکجای تمام جلسه‌ها' : 'Show All Sessions'}
+                  </button>
 
-              {isSplitCockpit && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    playTactileSound('switch');
-                    setIsOrbitPaneCollapsed(true);
-                  }}
-                  data-testid="collapse-orbit-pane-btn"
-                  title={lang === 'fa' ? 'مخفی کردن مدار دایره‌ای و تمام‌عرض کردن بخش تدریس' : 'Collapse circular map for full-width teaching'}
-                  className="px-2.5 py-1 rounded-lg border border-[#1f5163]/30 bg-[#1f5163]/10 dark:bg-[#6fb3c6]/15 hover:bg-[#1f5163]/20 text-[11px] font-bold text-[#1f5163] dark:text-[#6fb3c6] flex items-center gap-1 cursor-pointer transition-colors whitespace-nowrap"
-                >
-                  <PanelRightClose className="w-3.5 h-3.5 shrink-0" />
-                  <span>{lang === 'fa' ? 'تمام‌عرض کردن درس' : 'Full Width'}</span>
-                </button>
-              )}
-            </div>
-          </div>
+                  {isSplitCockpit && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playTactileSound('switch');
+                        setIsOrbitPaneCollapsed(true);
+                      }}
+                      data-testid="collapse-orbit-pane-btn"
+                      title={lang === 'fa' ? 'مخفی کردن مدار دایره‌ای و تمام‌عرض کردن بخش تدریس' : 'Collapse circular map for full-width teaching'}
+                      className="px-3 py-1.5 rounded-[10px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[13px] font-semibold text-[var(--cpai-primary)] flex items-center gap-1.5 cursor-pointer transition-colors whitespace-nowrap"
+                    >
+                      <PanelRightClose className="w-4 h-4 shrink-0" />
+                      <span>{lang === 'fa' ? 'تمام‌عرض کردن درس' : 'Full Width'}</span>
+                    </button>
+                  )}
+                </div>
+              </div>
 
-          {/* 5-Session Circular Orbit (Untouched) + Clean Module Stepper */}
-          {renderCurriculumNav()}
+              {/* 5-Session Circular Orbit + Clean Module Stepper */}
+              {renderCurriculumNav()}
+            </>
+          )}
         </div>
         )}
 
-        {/* PANE 2 (End / Left in RTL): Fixed Module Context Header + Independently Scrollable Module Content + Docked Sandbox */}
+        {/* PANE 2 (End / Left in RTL): Transparent Stage Container (Removes Nested Frame) */}
+        <FocusedStepDisplayModeProvider
+          mode={isSplitCockpit && orbitViewMode === 'tree' ? 'topbar' : 'sidebar'}
+          hideModuleHeader={isSplitCockpit}
+          readingMode={readingMode}
+          onChangeReadingMode={setReadingMode}
+          onSyncActiveModule={setActiveStepsBridge}
+        >
         <div
           data-testid="page0-content-pane"
           className={
             isSplitCockpit
-              ? 'h-full min-h-0 rounded-2xl bg-white/80 dark:bg-[#131c24]/85 border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden flex flex-col'
+              ? 'h-full min-h-0 flex flex-col gap-4 overflow-hidden'
               : 'space-y-6'
           }
         >
-          {/* Pinned Top Module Context Strip (Non-scrolling Toolbar in Split View; streamlined in Presentation Mode) */}
+          {/* Single Clean Lesson Bar: Breadcrumb Path + Single Title + Step Dots + Header Controls */}
           {isSplitCockpit && currentModuleMeta && (
             <div
               data-testid="page0-pane-header"
               data-spotlight-ignore="true"
-              className={`relative shrink-0 z-30 bg-white/95 dark:bg-[#131c24]/95 border-b border-slate-200/80 dark:border-slate-800 flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 ${
-                isPresentationMode ? 'px-2.5 py-1' : 'px-2.5 sm:px-3.5 py-1.5'
-              }`}
+              className="relative shrink-0 z-30 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] px-4 sm:px-5 py-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3"
             >
-              <div className="flex items-center gap-2 min-w-0">
-                <div className="relative shrink-0">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playTactileSound('switch');
-                      dismissOrbitNavHint();
-                      setIsSpotlightPickMode(false);
-                      setIsOrbitHubView(true);
-                    }}
-                    data-testid="restore-orbit-pane-btn"
-                    className="group px-2.5 py-1 rounded-lg bg-[#1f5163] hover:bg-[#163c4a] text-white text-[11px] font-bold flex items-center gap-1.5 shadow-xs transition-colors cursor-pointer whitespace-nowrap"
-                    title={
-                      lang === 'fa'
-                        ? 'باز کردن مدار دایره‌ای برای رفتن به جلسات و ماژول‌های بعدی'
-                        : 'Open circular orbit roadmap to switch sessions & modules'
-                    }
-                  >
-                    <Compass className="w-3.5 h-3.5 shrink-0" />
-                    <span>{lang === 'fa' ? 'مدار' : 'Orbit'}</span>
-                    <span
-                      aria-hidden="true"
-                      className="hidden sm:inline w-px h-3 bg-white/25"
-                    />
-                    <span className="hidden sm:inline text-[10px] font-medium text-white/85 group-hover:text-white">
-                      {lang === 'fa' ? 'تغییر ماژول' : 'Modules'}
-                    </span>
-                  </button>
-
-                  {/* Smart First-Entry Callout Hint Pointing to the Orbit Button */}
-                  {showOrbitNavHint && !isPresentationMode && (
-                    <div
-                      data-testid="orbit-nav-hint"
-                      dir={lang === 'fa' ? 'rtl' : 'ltr'}
-                      className="absolute top-full start-0 mt-2.5 z-40 w-72 sm:w-80 rounded-xl bg-slate-900 dark:bg-[#0b131b] text-white border border-sky-400/35 shadow-2xl p-3 space-y-2 animate-fadeIn"
+              <div className="flex items-start sm:items-center gap-3 min-w-0 flex-1">
+                {/* Mobile / Collapsed Drawer Trigger ("فهرست") or Orbit Toggle */}
+                {orbitViewMode === 'tree' ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playTactileSound('switch');
+                        setIsSpotlightPickMode(false);
+                        setIsTreeDrawerOpen(true);
+                      }}
+                      data-testid="mobile-tree-drawer-open-btn"
+                      className="lg:hidden px-3.5 py-1.5 rounded-[10px] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                      title={lang === 'fa' ? 'باز کردن فهرست سه‌سطحی دوره و گام‌ها' : 'Open course & steps tree'}
                     >
+                      <ListTree className="w-4 h-4 shrink-0" />
+                      <span>{lang === 'fa' ? 'فهرست' : 'Index'}</span>
+                    </button>
+                    {isOrbitPaneCollapsed && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playTactileSound('switch');
+                          setIsSpotlightPickMode(false);
+                          setIsOrbitPaneCollapsed(false);
+                        }}
+                        data-testid="restore-orbit-pane-btn"
+                        className="hidden lg:inline-flex px-3.5 py-1.5 rounded-[10px] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white text-[13px] font-semibold items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap shrink-0"
+                        title={lang === 'fa' ? 'نمایش سایدبار درختی جلسات و گام‌ها' : 'Show course tree sidebar'}
+                      >
+                        <ListTree className="w-4 h-4 shrink-0" />
+                        <span>{lang === 'fa' ? 'فهرست' : 'Index'}</span>
+                      </button>
+                    )}
+                  </>
+                ) : (
+                  <div className="relative shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playTactileSound('switch');
+                        dismissOrbitNavHint();
+                        setIsSpotlightPickMode(false);
+                        setIsOrbitHubView(true);
+                      }}
+                      data-testid="restore-orbit-pane-btn"
+                      className="group px-3.5 py-1.5 rounded-[10px] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white text-[13px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                      title={
+                        lang === 'fa'
+                          ? 'باز کردن مدار دایره‌ای برای رفتن به جلسات و ماژول‌های بعدی'
+                          : 'Open circular orbit roadmap to switch sessions & modules'
+                      }
+                    >
+                      <Compass className="w-4 h-4 shrink-0" />
+                      <span>{lang === 'fa' ? 'مدار' : 'Orbit'}</span>
                       <span
                         aria-hidden="true"
-                        className="absolute -top-1.5 start-5 w-3 h-3 rotate-45 bg-slate-900 dark:bg-[#0b131b] border-t border-s border-sky-400/35"
+                        className="hidden sm:inline w-px h-3.5 bg-white/25"
                       />
-                      <div className="flex items-start gap-2">
-                        <span className="mt-1 w-2 h-2 rounded-full bg-sky-400 animate-pulse shrink-0" />
-                        <div className="space-y-0.5 text-right flex-1 min-w-0">
-                          <div className="text-xs font-extrabold text-sky-300">
+                      <span className="hidden sm:inline text-[13px] font-medium text-white/90 group-hover:text-white">
+                        {lang === 'fa' ? 'تغییر ماژول' : 'Modules'}
+                      </span>
+                    </button>
+
+                    {/* Smart First-Entry Callout Hint Pointing to the Orbit Button */}
+                    {showOrbitNavHint && !isPresentationMode && (
+                      <div
+                        data-testid="orbit-nav-hint"
+                        dir={lang === 'fa' ? 'rtl' : 'ltr'}
+                        className="absolute top-full start-0 mt-2.5 z-40 w-80 rounded-[12px] bg-[var(--cpai-surface)] text-[var(--cpai-text)] border border-[var(--cpai-primary)] shadow-lg p-4 space-y-2.5 animate-fadeIn"
+                      >
+                        <div className="space-y-1 text-right">
+                          <div className="text-[14px] font-bold text-[var(--cpai-primary)]">
                             {lang === 'fa' ? 'راهنمای رفتن به ماژول‌های بعدی' : 'Switch Modules Anytime'}
                           </div>
-                          <p className="text-[11px] text-slate-200 leading-relaxed">
+                          <p className="text-[13.5px] text-[var(--cpai-muted)] leading-relaxed">
                             {lang === 'fa'
                               ? 'برای انتخاب جلسه یا ماژول بعدی، هر زمان خواستید روی دکمه «مدار» در همین گوشه کلیک کنید.'
                               : 'Click the Orbit button in this corner anytime to jump to other sessions and modules.'}
                           </p>
                         </div>
+                        <div className="flex items-center justify-end pt-1">
+                          <button
+                            type="button"
+                            data-testid="dismiss-orbit-hint-btn"
+                            onClick={dismissOrbitNavHint}
+                            className="px-3 py-1.5 rounded-[10px] bg-[var(--cpai-primary)] text-white text-[13px] font-semibold transition-colors cursor-pointer"
+                          >
+                            {lang === 'fa' ? 'متوجه شدم' : 'Got it'}
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex items-center justify-end gap-1.5 pt-0.5">
-                        <button
-                          type="button"
-                          data-testid="dismiss-orbit-hint-btn"
-                          onClick={dismissOrbitNavHint}
-                          className="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[10.5px] font-bold transition-colors cursor-pointer"
-                        >
-                          {lang === 'fa' ? 'متوجه شدم' : 'Got it'}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-
-                <span
-                  dir="ltr"
-                  className="px-1.5 py-0.5 rounded-md bg-[#1f5163] dark:bg-[#6fb3c6] text-white dark:text-[#0b1117] font-mono text-[10.5px] font-bold tabular-nums shrink-0"
-                >
-                  {currentModuleMeta.num}
-                </span>
-                {!isPresentationMode && (
-                  <div className="min-w-0 max-w-[180px] sm:max-w-[260px] 2xl:max-w-[380px]">
-                    <div className="text-[11.5px] font-extrabold text-slate-800 dark:text-slate-100 truncate">
-                      {lang === 'fa' ? currentModuleMeta.titleFa : currentModuleMeta.titleEn}
-                    </div>
+                    )}
                   </div>
                 )}
+
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[13px] text-[var(--cpai-muted)] leading-snug">
+                    <span className="font-semibold text-[var(--cpai-primary)]">
+                      {lang === 'fa' ? 'ماژول' : 'Module'}{' '}
+                      <bdi dir="ltr" className="font-mono">
+                        {currentModuleMeta.num}
+                      </bdi>
+                    </span>
+                    <span aria-hidden="true">·</span>
+                    <span>
+                      {lang === 'fa'
+                        ? `${activeSessionObj.numFa}: ${activeSessionObj.titleFa}`
+                        : `${activeSessionObj.numFa}: ${activeSessionObj.titleEn}`}
+                    </span>
+                    {currentModuleDurationLabel && (
+                      <>
+                        <span aria-hidden="true">·</span>
+                        <span className="tabular-nums">{currentModuleDurationLabel}</span>
+                      </>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {!isPresentationMode && (
+                      <h1 className="text-[20px] sm:text-[22px] font-bold text-[var(--cpai-text)] leading-snug whitespace-normal break-words">
+                        {lang === 'fa' ? currentModuleMeta.titleFa : currentModuleMeta.titleEn}
+                      </h1>
+                    )}
+
+                    {/* Step Progress Dots beside Lesson Title (Tooltip on Hover/Focus) */}
+                    {activeStepsBridge &&
+                      activeStepsBridge.isStepListVisible !== false &&
+                      activeStepsBridge.steps.length > 1 && (
+                        <nav
+                          aria-label={lang === 'fa' ? 'پیشرفت گام‌های درس' : 'Step progress'}
+                          data-testid="header-step-dots"
+                          className="inline-flex items-center gap-1 shrink-0"
+                        >
+                          {activeStepsBridge.steps.map((step, sIdx) => {
+                            const isStepActive = sIdx === activeStepsBridge.activeStepIndex;
+                            const isStepVisited = activeStepsBridge.visitedStepIndices.has(sIdx);
+                            return (
+                              <button
+                                key={step.id}
+                                type="button"
+                                onClick={() => activeStepsBridge.onSelectStep(sIdx)}
+                                title={step.title}
+                                aria-label={`${formatStepNumber(sIdx + 1, lang)}. ${step.title}`}
+                                aria-current={isStepActive ? 'step' : undefined}
+                                data-testid={`header-step-dot-${sIdx + 1}`}
+                                className="group relative p-1 rounded-full cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--cpai-focus)]"
+                              >
+                                <span
+                                  className={`block rounded-full transition-all duration-200 ${
+                                    isStepActive
+                                      ? 'w-5 h-2.5 bg-[var(--cpai-primary)]'
+                                      : isStepVisited
+                                      ? 'w-2.5 h-2.5 bg-[var(--cpai-primary)]/50 group-hover:bg-[var(--cpai-primary)]'
+                                      : 'w-2.5 h-2.5 bg-[var(--cpai-border)] group-hover:bg-[var(--cpai-muted)]'
+                                  }`}
+                                />
+                                <span
+                                  role="tooltip"
+                                  className="pointer-events-none opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity absolute top-full mt-1.5 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 z-50 px-2.5 py-1 rounded-lg bg-[var(--cpai-text)] text-[var(--cpai-bg)] text-[13px] font-medium whitespace-nowrap shadow-md"
+                                >
+                                  {step.title}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </nav>
+                      )}
+                  </div>
+                </div>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0 flex-wrap xl:flex-nowrap">
+              <div className="flex items-center gap-2 shrink-0 flex-wrap">
                 {activeTab && (
                   <div
                     role="tablist"
                     aria-label={lang === 'fa' ? 'درس یا تمرین ماژول' : 'Lesson or Exercise'}
-                    className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700"
+                    className="inline-flex items-center p-1 rounded-[10px] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)]"
                   >
                     <button
                       type="button"
@@ -4500,13 +5498,13 @@ Tasks:
                         playTactileSound('switch');
                         setPaneViewMode('lesson');
                       }}
-                      className={`px-1.5 py-0.5 rounded-md text-[10.5px] font-bold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`px-2.5 py-1 rounded-lg text-[13px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                         paneViewMode === 'lesson'
-                          ? 'bg-white dark:bg-[#131c24] text-[#1f5163] dark:text-[#6fb3c6] shadow-2xs'
-                          : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                          ? 'bg-[var(--cpai-surface)] text-[var(--cpai-primary)] shadow-2xs'
+                          : 'text-[var(--cpai-muted)] hover:text-[var(--cpai-text)]'
                       }`}
                     >
-                      <BookOpen className="w-3 h-3 shrink-0" />
+                      <BookOpen className="w-4 h-4 shrink-0" />
                       <span>{lang === 'fa' ? 'درس' : 'Lesson'}</span>
                     </button>
                     <button
@@ -4515,20 +5513,20 @@ Tasks:
                       aria-selected={paneViewMode === 'exercise'}
                       data-testid="pane2-exercise-tab"
                       onClick={() => openModuleExercise(currentModuleMeta.id)}
-                      className={`px-1.5 py-0.5 rounded-md text-[10.5px] font-extrabold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`px-2.5 py-1 rounded-lg text-[13px] font-semibold flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                         paneViewMode === 'exercise'
-                          ? 'bg-[#1f5163] text-white shadow-2xs'
-                          : 'text-[#1f5163] dark:text-[#6fb3c6] hover:bg-white/70 dark:hover:bg-[#131c24]/70'
+                          ? 'bg-[var(--cpai-primary)] text-white'
+                          : 'text-[var(--cpai-primary)] hover:bg-[var(--cpai-surface)]/70'
                       }`}
                     >
-                      <ClipboardCheck className="w-3 h-3 shrink-0" />
+                      <ClipboardCheck className="w-4 h-4 shrink-0" />
                       <span>{lang === 'fa' ? 'تمرین' : 'Lab'}</span>
                       <span
                         dir="ltr"
-                        className={`text-[9.5px] font-mono px-1 rounded tabular-nums ${
+                        className={`text-[13px] font-mono px-1.5 rounded tabular-nums ${
                           paneViewMode === 'exercise'
                             ? 'bg-white/20 text-white'
-                            : 'bg-[#1f5163]/10 dark:bg-[#6fb3c6]/15 text-[#1f5163] dark:text-[#6fb3c6]'
+                            : 'bg-[var(--cpai-primary-soft)] text-[var(--cpai-primary-strong)]'
                         }`}
                       >
                         {getCompletedExercisesCountForModule(currentModuleMeta.id, moduleExDoneMap)}/
@@ -4547,12 +5545,12 @@ Tasks:
                       onClick={() => toggleModuleCompletion(currentModuleMeta.id, currentModuleMeta.sessionId)}
                       data-testid="toggle-module-complete-btn"
                       data-locked-by-cohort={lockedByCohort ? 'true' : 'false'}
-                      className={`px-2 py-1 rounded-lg border text-[10.5px] font-bold flex items-center gap-1 transition-colors whitespace-nowrap ${
+                      className={`px-3 py-1.5 rounded-[10px] border text-[13px] font-semibold flex items-center gap-1.5 transition-colors whitespace-nowrap ${
                         lockedByCohort
-                          ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs cursor-not-allowed opacity-95'
+                          ? 'bg-[var(--cpai-success-bg)] border-[var(--cpai-success-border)] text-[var(--cpai-success-text)] cursor-not-allowed'
                           : currentModuleDone
-                            ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs cursor-pointer'
-                            : 'bg-emerald-50/70 dark:bg-emerald-950/30 border-emerald-300 dark:border-emerald-700/60 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-100 dark:hover:bg-emerald-900/40 cursor-pointer'
+                            ? 'bg-[var(--cpai-primary)] border-[var(--cpai-primary)] text-white cursor-pointer'
+                            : 'bg-[var(--cpai-surface)] border-[var(--cpai-border)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary)] cursor-pointer'
                       }`}
                       title={
                         lockedByCohort
@@ -4560,28 +5558,85 @@ Tasks:
                             ? 'این ماژول توسط مدرس به عنوان طی‌شده ثبت شده و تیک آن قابل برداشتن نیست؛ هر زمان می‌توانید محتوای آن را مرور کنید.'
                             : 'Marked completed by instructor (locked). You can review this module anytime.'
                           : lang === 'fa'
-                            ? 'ثبت پیشرفت این ماژول در مدار دایره‌ای'
+                            ? 'ثبت پیشرفت این ماژول'
                             : 'Mark module complete'
                       }
                     >
-                      <CheckCircle2 className="w-3 h-3 shrink-0" />
-                      {lockedByCohort && <Lock className="w-2.5 h-2.5 shrink-0 opacity-90" />}
+                      <CheckCircle2 className="w-4 h-4 shrink-0" />
+                      {lockedByCohort && <Lock className="w-3.5 h-3.5 shrink-0 opacity-90" />}
                       <span>
                         {lockedByCohort
                           ? lang === 'fa'
-                            ? 'طی شده (تأیید مدرس)'
+                            ? 'طی شده'
                             : 'Done (Verified)'
                           : currentModuleDone
                             ? lang === 'fa'
-                              ? 'تکمیل'
+                              ? 'تکمیل شد'
                               : 'Done'
                             : lang === 'fa'
-                              ? 'ثبت'
+                              ? 'ثبت تکمیل'
                               : 'Done'}
                       </span>
                     </button>
                   );
                 })()}
+
+                {/* Single Header Trigger for Radial AI Tools Menu */}
+                {currentModuleTools.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTactileSound('switch');
+                      setIsAiToolsModalOpen(true);
+                    }}
+                    data-testid="ai-tools-radial-trigger"
+                    className="px-3 py-1.5 rounded-[10px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary)] text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap"
+                    title={lang === 'fa' ? 'منوی ابزارهای هوش مصنوعی این ماژول' : 'Open module AI tools menu'}
+                  >
+                    <Sparkles className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
+                    <span>{lang === 'fa' ? 'ابزارهای هوش مصنوعی' : 'AI Tools'}</span>
+                  </button>
+                )}
+
+                {/* Reading Mode Switcher (کل ماژول / تک‌گام) Next to Spotlight Focus */}
+                {activeStepsBridge &&
+                  activeStepsBridge.supportsReadingMode &&
+                  activeStepsBridge.steps.length > 1 && (
+                    <div
+                      role="group"
+                      aria-label={lang === 'fa' ? 'نحوه نمایش گام‌ها' : 'Step reading mode'}
+                      className="inline-flex items-center p-1 rounded-[10px] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] shrink-0"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => setReadingMode('continuous')}
+                        data-testid="module-mode-continuous"
+                        title={lang === 'fa' ? 'مرور پیوسته تمام گام‌های ماژول با اسکرول' : 'Continuous scroll across all steps'}
+                        className={`px-2.5 py-1 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                          readingMode === 'continuous'
+                            ? 'bg-[var(--cpai-surface)] text-[var(--cpai-primary)] shadow-2xs border border-[var(--cpai-border)]'
+                            : 'text-[var(--cpai-muted)] hover:text-[var(--cpai-text)]'
+                        }`}
+                      >
+                        <Layers className="w-3.5 h-3.5 shrink-0" />
+                        <span>{lang === 'fa' ? 'کل ماژول' : 'All Steps'}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setReadingMode('single')}
+                        data-testid="module-mode-single"
+                        title={lang === 'fa' ? 'تمرکز تک‌گام' : 'Single step focus'}
+                        className={`px-2.5 py-1 rounded-lg text-[13px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
+                          readingMode === 'single'
+                            ? 'bg-[var(--cpai-surface)] text-[var(--cpai-primary)] shadow-2xs border border-[var(--cpai-border)]'
+                            : 'text-[var(--cpai-muted)] hover:text-[var(--cpai-text)]'
+                        }`}
+                      >
+                        <Columns2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>{lang === 'fa' ? 'تک‌گام' : 'Step Focus'}</span>
+                      </button>
+                    </div>
+                  )}
 
                 <button
                   type="button"
@@ -4590,10 +5645,10 @@ Tasks:
                     setIsSpotlightPickMode((prev) => !prev);
                   }}
                   data-testid="spotlight-zoom-toggle"
-                  className={`px-2 py-1 rounded-lg border text-[10.5px] font-bold flex items-center gap-1 transition-all cursor-pointer whitespace-nowrap ${
+                  className={`px-3 py-1.5 rounded-[10px] border text-[13px] font-medium flex items-center gap-1.5 transition-colors cursor-pointer whitespace-nowrap ${
                     isSpotlightPickMode
-                      ? 'bg-sky-600 border-sky-600 text-white shadow-xs ring-2 ring-sky-400/40'
-                      : 'bg-sky-50/70 dark:bg-sky-950/30 border-sky-200 dark:border-sky-800/70 text-sky-700 dark:text-sky-300 hover:bg-sky-100 dark:hover:bg-sky-900/40'
+                      ? 'bg-[var(--cpai-primary)] border-[var(--cpai-primary)] text-white'
+                      : 'bg-[var(--cpai-surface)] border-[var(--cpai-border)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary)]'
                   }`}
                   title={
                     lang === 'fa'
@@ -4601,104 +5656,30 @@ Tasks:
                       : 'Spotlight & zoom any section while blurring the rest (or Alt + Click any block)'
                   }
                 >
-                  <ScanSearch className="w-3.5 h-3.5 shrink-0" />
+                  <ScanSearch className="w-4 h-4 shrink-0" />
                   <span>
                     {isSpotlightPickMode
                       ? lang === 'fa'
                         ? 'انتخاب بخش...'
                         : 'Picking...'
                       : lang === 'fa'
-                        ? 'فوکوس و زوم'
-                        : 'Spotlight Zoom'}
+                        ? 'فوکوس'
+                        : 'Spotlight'}
                   </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    playTactileSound('switch');
-                    setIsSandboxOpen((prev) => !prev);
-                  }}
-                  data-testid="pane2-sandbox-toggle"
-                  className={`px-2 py-1 rounded-lg border text-[10.5px] font-semibold flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
-                    isSandboxOpen
-                      ? 'bg-[#1f5163]/10 dark:bg-[#6fb3c6]/15 border-[#1f5163]/40 text-[#1f5163] dark:text-[#6fb3c6]'
-                      : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:border-[#1f5163]/50'
-                  }`}
-                >
-                  <Terminal className="w-3 h-3 text-[#1f5163] dark:text-[#6fb3c6]" />
-                  <span>{lang === 'fa' ? 'سندباکس' : 'Sandbox'}</span>
-                </button>
-
-                <span
-                  data-testid="module-topic-counter"
-                  dir="ltr"
-                  className="inline-flex items-center text-[10.5px] font-mono font-bold text-slate-600 dark:text-slate-300 tabular-nums px-1.5 py-0.5 rounded-md bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700"
-                  title={lang === 'fa' ? 'موضوع فعال در همین ماژول' : 'Active topic within this module'}
-                >
-                  {activeTopicIdx + 1}/{totalModuleTopics}
-                </span>
-
-                <button
-                  type="button"
-                  onClick={scrollContentPaneToTop}
-                  className="px-1.5 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-[#1f5163] text-[10.5px] font-bold text-[#1f5163] dark:text-[#6fb3c6] transition-colors cursor-pointer"
-                  title={lang === 'fa' ? 'بازگشت به بالای درس' : 'Scroll to top'}
-                >
-                  ↑
-                </button>
-
-                <button
-                  type="button"
-                  data-testid="module-topic-prev-btn"
-                  disabled={isAtFirstModuleTopic}
-                  onClick={handlePrevModuleTopic}
-                  className="px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:border-[#1f5163] disabled:opacity-40 disabled:cursor-not-allowed text-[10.5px] font-bold text-slate-700 dark:text-slate-200 transition-colors cursor-pointer whitespace-nowrap"
-                  title={lang === 'fa' ? 'موضوع قبلی در همین ماژول' : 'Previous topic inside this module'}
-                >
-                  {lang === 'fa' ? 'قبلی' : 'Prev'}
-                </button>
-                <button
-                  type="button"
-                  data-testid="module-topic-next-btn"
-                  data-last-topic={isAtLastModuleTopic ? 'true' : 'false'}
-                  onClick={handleNextModuleTopic}
-                  className={`px-2.5 py-1 rounded-lg text-[10.5px] font-bold transition-colors cursor-pointer whitespace-nowrap ${
-                    isAtLastModuleTopic
-                      ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs'
-                      : 'bg-[#1f5163] hover:bg-[#163c4a] text-white'
-                  }`}
-                  title={
-                    isAtLastModuleTopic
-                      ? lang === 'fa'
-                        ? 'اتمام این ماژول و بازگشت به مدار دایره‌ای برای انتخاب ماژول بعدی'
-                        : 'Finish this module and return to Circular Orbit Hub'
-                      : lang === 'fa'
-                      ? 'موضوع بعدی در همین ماژول'
-                      : 'Next topic inside this module'
-                  }
-                >
-                  {isAtLastModuleTopic
-                    ? lang === 'fa'
-                      ? 'اتمام ← مدار ↻'
-                      : 'Finish → Orbit ↻'
-                    : lang === 'fa'
-                    ? 'بعدی'
-                    : 'Next'}
                 </button>
               </div>
             </div>
           )}
 
-          {/* Independently Scrollable Module Reading Body (Desktop locks module header + sidebar; only content scrolls) */}
+          {/* Independently Scrollable Module Reading Body */}
           <div
             ref={contentPaneRef}
             data-testid="page0-content-scroll"
             className={
               isSplitCockpit
-                ? `flex-1 min-h-0 overflow-y-auto scroll-smooth space-y-4 ${
-                    isPresentationMode ? 'p-1 sm:p-1.5' : 'p-3 sm:p-4'
-                  } ${activeTab !== null ? 'cpai-split-stage' : ''}`
+                ? `flex-1 min-h-0 overflow-y-auto scroll-smooth space-y-6 ${
+                    activeTab !== null ? 'cpai-split-stage' : ''
+                  }`
                 : 'space-y-6'
             }
           >
@@ -4838,6 +5819,16 @@ Tasks:
                   )}
                   {(activeTab === 'all' || activeTab === 's1_apps_script') && (
                     <Session1AppsScriptModule
+                      lang={lang}
+                      industryTrack={industryTrack}
+                      disciplineId={effectiveDiscipline}
+                      roleId={roleId}
+                      onLoadToSandbox={loadPromptToSandbox}
+                      onOpenDisciplineModal={onOpenDisciplineModal}
+                    />
+                  )}
+                  {(activeTab === 'all' || activeTab === 's1_colab_ml') && (
+                    <Session1ColabRegressionModule
                       lang={lang}
                       industryTrack={industryTrack}
                       disciplineId={effectiveDiscipline}
@@ -5105,81 +6096,27 @@ Tasks:
         </>
       )}
 
-      {/* Inline Prompt Sandbox in Full-Width / Show-All Flow */}
-      {!isSplitCockpit && renderPromptSandbox(false)}
-
-      {/* Mobile Intra-Module Pager Controls */}
-      {activeTab && activeTab !== 'all' && (
-        <div
-          data-cpai-stage-footer="true"
-          className="lg:hidden shrink-0 mx-3 mb-3 p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#131c24] border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3 shadow-xs"
-        >
-          <button
-            type="button"
-            disabled={isAtFirstModuleTopic}
-            onClick={handlePrevModuleTopic}
-            className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 text-slate-800 dark:text-slate-100 transition-all cursor-pointer"
-          >
-            <span>{lang === 'fa' ? '← بخش قبلی' : '← Prev Topic'}</span>
-          </button>
-
-          <div className="flex items-center gap-2">
-            <span dir="ltr" className="text-xs font-mono font-bold text-slate-500 dark:text-slate-400 tabular-nums">
-              {activeTopicIdx + 1} / {totalModuleTopics}
-            </span>
-            <button
-              type="button"
-              onClick={scrollContentPaneToTop}
-              className="p-1.5 rounded-lg text-xs font-bold text-[#1f5163] dark:text-[#6fb3c6] hover:bg-[#1f5163]/10 transition-colors cursor-pointer"
-              title={lang === 'fa' ? 'بازگشت به بالای مطلب' : 'Scroll to top'}
-            >
-              ↑
-            </button>
-          </div>
-
-          <button
-            type="button"
-            onClick={handleNextModuleTopic}
-            className={`flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer ${
-              isAtLastModuleTopic
-                ? 'bg-emerald-600 hover:bg-emerald-700 text-white'
-                : 'bg-[#1f5163] hover:bg-[#163c4a] text-white'
-            }`}
-          >
-            <span>
-              {isAtLastModuleTopic
-                ? lang === 'fa'
-                  ? 'اتمام و بازگشت به مدار ↻'
-                  : 'Finish → Orbit ↻'
-                : lang === 'fa'
-                ? 'بخش بعدی →'
-                : 'Next Topic →'}
-            </span>
-          </button>
-        </div>
-      )}
-
       {/* Prominent Footer Call to Action: Proceed to Page 1 (Hidden when CPMAI Methodology is hidden) */}
       {!hideMethodologyCta && (!isSplitCockpit || activeSessionId === 's5') && (
         <div
           data-cpai-stage-footer="true"
           className={
             isSplitCockpit
-              ? 'shrink-0 mx-3 mb-3 lg:mx-0 lg:mb-0 px-4 py-2.5 rounded-xl bg-white dark:bg-[#131c24] border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-2.5 shadow-2xs'
-              : 'p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#131c24] border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-xs'
+              ? 'shrink-0 px-5 py-3.5 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] flex flex-col sm:flex-row items-center justify-between gap-3 shadow-[var(--cpai-shadow)]'
+              : 'p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[var(--cpai-shadow)]'
           }
         >
-          <div className="space-y-0.5 text-center sm:text-right min-w-0">
-            <span className="text-[11px] font-bold text-[#1f5163] dark:text-[#6fb3c6] block">
+          <div className="space-y-1 text-center sm:text-right min-w-0">
+            <span className="text-[13px] font-semibold text-[var(--cpai-primary)] block">
               {lang === 'fa' ? 'پایان پیش‌نیاز · ورود به متدولوژی استاندارد پروژه' : 'Prerequisite Complete · Enter Official CPMAI Standard'}
             </span>
-            <h4 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate">
+            <h4 className="text-[15px] sm:text-[16px] font-bold text-[var(--cpai-text)] leading-snug whitespace-normal break-words">
               {lang === 'fa'
                 ? 'ورود به فاز اول CPMAI: درک کسب‌وکار (صفحه ۱ از ۲۱)'
                 : 'Proceed to CPMAI Phase I: Business Understanding (Page 1)'}
             </h4>
             {!isSplitCockpit && (
-              <p className="text-xs text-slate-600 dark:text-slate-300">
+              <p className="text-[14px] text-[var(--cpai-muted)] leading-relaxed">
                 {lang === 'fa'
                   ? 'اکنون که جعبه‌ابزار LLM را در اختیار دارید، تعریف نیازمندی‌ها، اهداف و داستان کاربر پروژه هوش مصنوعی را آغاز کنید.'
                   : 'Armed with the LLM toolkit, define business goals, constraints, and sprint user stories.'}
@@ -5190,20 +6127,91 @@ Tasks:
           <button
             type="button"
             onClick={onGoToPage1}
-            className="w-full sm:w-auto flex items-center justify-center gap-2 px-4 py-2 text-xs font-bold rounded-lg bg-[#1f5163] hover:bg-[#163c4a] text-white transition-all shadow-xs shrink-0 cursor-pointer"
+            className="w-full sm:w-auto flex items-center justify-center gap-2 px-5 py-2.5 text-[14px] font-semibold rounded-[10px] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white transition-colors shrink-0 cursor-pointer"
           >
             <span>{lang === 'fa' ? 'شروع فاز اول CPMAI (صفحه ۱)' : 'Start CPMAI Phase I (Page 1)'}</span>
-            {lang === 'fa' ? <ArrowLeft className="w-3.5 h-3.5" /> : <ArrowRight className="w-3.5 h-3.5" />}
+            {lang === 'fa' ? <ArrowLeft className="w-4 h-4" /> : <ArrowRight className="w-4 h-4" />}
           </button>
         </div>
       )}
           </div>
-
-          {/* Docked Collapsible Prompt Sandbox Drawer (Hidden while collapsed in Presentation Mode to maximize slide area) */}
-          {isSplitCockpit && (!isPresentationMode || isSandboxOpen) && renderPromptSandbox(true)}
         </div>
+        </FocusedStepDisplayModeProvider>
       </div>
       )}
+
+      {/* 40px Sticky Bottom Prompt Sandbox Bar (Click anywhere on bar to open drawer) */}
+      {!isOrbitHubView && (!isPresentationMode || isSandboxOpen) && renderPromptSandbox(isSplitCockpit)}
+
+      {/* Slide-Over 3-Level Tree Drawer (Mobile / Small Screens When Click "فهرست") */}
+      {isSplitCockpit && isTreeDrawerOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lang === 'fa' ? 'فهرست جلسات، درس‌ها و گام‌ها' : 'Course index'}
+          data-testid="mobile-tree-drawer"
+          className="fixed inset-0 z-50 lg:hidden flex"
+        >
+          <div
+            aria-hidden="true"
+            onClick={() => setIsTreeDrawerOpen(false)}
+            className="fixed inset-0 bg-slate-950/50 backdrop-blur-[1px]"
+          />
+          <div className="relative z-10 ms-0 me-auto w-[min(90vw,360px)] max-w-full h-full bg-[var(--cpai-surface)] border-e border-[var(--cpai-border)] p-4 flex flex-col shadow-xl overflow-hidden">
+            <OrbitRoadmapHub
+              lang={lang}
+              sessions={FIVE_SESSIONS}
+              activeSessionId={activeSessionId}
+              activeModuleId={activeTab}
+              paneViewMode={paneViewMode}
+              completedSessions={completedSessions}
+              progressPct={page0ProgressPct}
+              compactSplit
+              isAdmin={!!isAdmin}
+              viewMode="tree"
+              onToggleViewMode={() => {
+                setIsTreeDrawerOpen(false);
+                toggleOrbitViewMode();
+              }}
+              onSelectSession={(id) => handleOpenSession(id, false)}
+              onOpenSession={(id) => handleOpenSession(id, true)}
+              onToggleComplete={toggleSessionCompletion}
+              isModuleDone={(modId, sessId) => isModuleCompleted(modId, sessId)}
+              activeModuleSteps={activeStepsBridge}
+              onSelectStep={(sIdx) => {
+                activeStepsBridge?.onSelectStep(sIdx);
+                setIsTreeDrawerOpen(false);
+              }}
+              onCollapseSidebar={() => setIsTreeDrawerOpen(false)}
+              cohortHighlights={orbitCohortHighlights}
+              onOpenModule={(moduleId) => {
+                handleTabClick(moduleId as typeof activeTab, undefined, true);
+                setIsTreeDrawerOpen(false);
+              }}
+              onOpenModuleExercise={(moduleId) => {
+                openModuleExercise(moduleId as typeof activeTab);
+                setIsTreeDrawerOpen(false);
+              }}
+              isReorderMode={!!isAdmin && isOrbitReorderMode}
+              onToggleReorderMode={() => setIsOrbitReorderMode((prev) => !prev)}
+              reorderSaveStatus={orbitReorderSaveStatus}
+              onMoveSessionOrder={handleMoveSessionOrder}
+              onStepSessionOrder={handleStepSessionOrder}
+              onResetSessionOrder={handleResetSessionOrder}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Frameless Hollow Floating Orbital Dial (All Major AI Tools & Google Workspace Apps) */}
+      <AiToolsRadialModal
+        isOpen={isAiToolsModalOpen}
+        onClose={() => setIsAiToolsModalOpen(false)}
+        lang={lang}
+        tools={currentModuleTools}
+        moduleKey={currentModuleMeta?.num}
+        moduleTitle={currentModuleMeta ? (lang === 'fa' ? currentModuleMeta.titleFa : currentModuleMeta.titleEn) : undefined}
+      />
 
       {/* Interactive In-Place Section Spotlight Zoom (Isolate & Magnify Any Block While Blurring the Rest) */}
       <SectionSpotlightZoom
@@ -5225,8 +6233,13 @@ Tasks:
           isBigOrbitCollapsed={isOrbitPaneCollapsed}
           onRestoreBigOrbit={() => {
             playTactileSound('thock');
-            setIsOrbitHubView(true);
-            setIsOrbitPaneCollapsed(true);
+            if (orbitViewMode === 'tree') {
+              setIsOrbitHubView(false);
+              setIsOrbitPaneCollapsed(false);
+            } else {
+              setIsOrbitHubView(true);
+              setIsOrbitPaneCollapsed(true);
+            }
           }}
           onOpenSession={(id) => handleOpenSession(id, true)}
           onOpenModule={(modId) => {
@@ -5237,8 +6250,13 @@ Tasks:
           activePaneMode={paneViewMode}
           onBackToMap={() => {
             playTactileSound('thock');
-            setIsOrbitHubView(true);
-            setIsOrbitPaneCollapsed(true);
+            if (orbitViewMode === 'tree') {
+              setIsOrbitHubView(false);
+              setIsOrbitPaneCollapsed(false);
+            } else {
+              setIsOrbitHubView(true);
+              setIsOrbitPaneCollapsed(true);
+            }
           }}
           onClose={() => setIsOrbitWidgetHidden(true)}
         />

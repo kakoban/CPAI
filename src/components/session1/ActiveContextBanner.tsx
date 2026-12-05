@@ -24,21 +24,17 @@ export const ActiveContextBanner: React.FC<ActiveContextBannerProps> = ({
     <div
       data-testid="active-context-customization-banner"
       data-presentation-hide="true"
-      className="rounded-xl border border-[#1f5163]/25 dark:border-[#6fb3c6]/25 bg-[#1f5163]/[0.05] dark:bg-[#6fb3c6]/[0.07] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs"
+      className="py-1.5 border-b border-[var(--cpai-border)] flex flex-wrap lg:flex-nowrap items-center justify-between gap-x-4 gap-y-1.5 text-[13.5px]"
     >
-      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-        <span className="font-bold text-[#1f5163] dark:text-[#6fb3c6] shrink-0">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0 leading-relaxed">
+        <span className="text-[var(--cpai-muted)] shrink-0">
           {isFa ? 'مثال‌های شخصی‌سازی‌شده برای:' : 'Customized for:'}
         </span>
-        <span className="px-2 py-0.5 rounded-md bg-white dark:bg-[#131c24] border border-[var(--cpai-border)] font-semibold text-[var(--cpai-text)]">
-          {ctx.trackShortFa}
-        </span>
-        <span className="text-[var(--cpai-muted)]">/</span>
-        <span className="px-2 py-0.5 rounded-md bg-white dark:bg-[#131c24] border border-[var(--cpai-border)] font-semibold text-[var(--cpai-text)]">
-          {ctx.disciplineShortFa}
-        </span>
-        <span className="text-[var(--cpai-muted)]">/</span>
-        <span className="px-2 py-0.5 rounded-md bg-[#1f5163]/10 dark:bg-[#6fb3c6]/15 border border-[#1f5163]/30 dark:border-[#6fb3c6]/30 font-bold text-[#1f5163] dark:text-[#6fb3c6]">
+        <span className="font-medium text-[var(--cpai-text)]">{ctx.trackShortFa}</span>
+        <span aria-hidden="true" className="text-[var(--cpai-border)]">/</span>
+        <span className="font-medium text-[var(--cpai-text)]">{ctx.disciplineShortFa}</span>
+        <span aria-hidden="true" className="text-[var(--cpai-border)]">/</span>
+        <span className="font-semibold text-[var(--cpai-primary-strong)]">
           {isFa ? `رده: ${ctx.roleShortFa}` : ctx.roleShortFa}
         </span>
       </div>
@@ -47,9 +43,9 @@ export const ActiveContextBanner: React.FC<ActiveContextBannerProps> = ({
         <button
           type="button"
           onClick={onOpenDisciplineModal}
-          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-[#1f5163]/35 dark:border-[#6fb3c6]/35 bg-white dark:bg-[#131c24] hover:border-[#1f5163] text-[11px] font-bold text-[#1f5163] dark:text-[#6fb3c6] transition-colors cursor-pointer shrink-0"
+          className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[var(--cpai-primary)] hover:text-[var(--cpai-primary-strong)] hover:underline transition-colors cursor-pointer shrink-0 bg-transparent border-0 p-0"
         >
-          <SlidersHorizontal className="w-3 h-3 shrink-0" />
+          <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
           <span>{isFa ? 'تغییر شرکت / دیسیپلین / رده' : 'Change Context'}</span>
         </button>
       )}
@@ -80,16 +76,16 @@ export const AiPromptActionCard: React.FC<AiPromptActionCardProps> = ({
 }) => {
   const isFa = lang === 'fa';
   return (
-    <div className="rounded-[var(--cpai-radius)] border border-indigo-500/30 bg-indigo-500/[0.04] dark:bg-indigo-950/20 p-4 space-y-3">
-      <div className="flex items-start gap-2.5">
-        <div className="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 mt-0.5">
-          <Bot className="w-4 h-4" />
+    <div className="rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] shadow-[var(--cpai-shadow)] p-5 sm:p-6 space-y-4">
+      <div className="flex items-start gap-3">
+        <div className="w-9 h-9 rounded-[10px] bg-[var(--cpai-primary-soft)] text-[var(--cpai-primary)] flex items-center justify-center shrink-0 mt-0.5">
+          <Bot className="w-5 h-5" />
         </div>
         <div className="space-y-1 min-w-0">
-          <div className="text-xs sm:text-sm font-extrabold text-indigo-800 dark:text-indigo-300">
+          <div className="text-[18px] font-bold text-[var(--cpai-text)] leading-snug">
             {isFa ? `انجام همین کار با هوش مصنوعی: ${title}` : `Automate with AI: ${title}`}
           </div>
-          <p className="text-xs text-[var(--cpai-muted)] leading-relaxed">{description}</p>
+          <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">{description}</p>
         </div>
       </div>
 
@@ -105,7 +101,7 @@ export const AiPromptActionCard: React.FC<AiPromptActionCardProps> = ({
           <button
             type="button"
             onClick={() => onLoadToSandbox(prompt)}
-            className="inline-flex items-center gap-1.5 min-h-[34px] px-2.5 py-1 rounded-lg border border-indigo-500/40 bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition-colors cursor-pointer"
+            className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-[10px] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white text-[13px] font-semibold transition-colors cursor-pointer"
           >
             <Play className="w-3.5 h-3.5" />
             <span>{isFa ? 'تست در سندباکس' : 'Test in Sandbox'}</span>

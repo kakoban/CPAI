@@ -176,6 +176,21 @@ export const Page0EngineeringMasterclass: React.FC<Page0EngineeringMasterclassPr
         sidebarTitleEn="8 Masterclass Tools"
         stepUnitFa="ابزار"
         stepUnitEn="tools"
+        pinnedCardFooter={
+          <FocusedLessonFooter
+            lang={lang}
+            compact
+            boundary={boundary}
+            onPrev={() => handleSelectStep(boundary.currentIndex - 1)}
+            onNext={() => handleSelectStep(boundary.currentIndex + 1)}
+            prevLabelFa="ابزار قبلی"
+            prevLabelEn="Previous tool"
+            nextLabelFa="ابزار بعدی"
+            nextLabelEn="Next tool"
+            stepUnitFa="ابزار"
+            stepUnitEn="Tool"
+          />
+        }
       >
         <div className="space-y-5">
 
@@ -970,19 +985,6 @@ export const Page0EngineeringMasterclass: React.FC<Page0EngineeringMasterclassPr
           </div>
         </div>
       )}
-
-          <FocusedLessonFooter
-            lang={lang}
-            boundary={boundary}
-            onPrev={() => handleSelectStep(boundary.currentIndex - 1)}
-            onNext={() => handleSelectStep(boundary.currentIndex + 1)}
-            prevLabelFa="ابزار قبلی"
-            prevLabelEn="Previous tool"
-            nextLabelFa="ابزار بعدی"
-            nextLabelEn="Next tool"
-            stepUnitFa="ابزار"
-            stepUnitEn="Tool"
-          />
         </div>
       </FocusedLessonLayout>
     </div>

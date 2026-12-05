@@ -163,7 +163,7 @@ test('computeOrbitCohortHighlights identifies class day in Asia/Tehran and highl
   const wedCohort = getDefaultCohortSchedules().find((c) => c.id === 'cohort_wed_damavand_tehran')!;
   const cohortWithSchedule = {
     ...wedCohort,
-    reviewedModules: ['s1_ws_intro', 's1_office_evm', 's1_drive_archive', 's1_sheets_forms', 's1_calendar_docs', 's1_apps_script'],
+    reviewedModules: ['s1_ws_intro', 's1_office_evm', 's1_drive_archive', 's1_sheets_forms', 's1_calendar_docs', 's1_apps_script', 's1_colab_ml'],
     nextModules: ['notebooklm', 'skills_lab'],
     instructorNote: 'لطفاً فایل قرارداد نمونه را همراه داشته باشید.'
   };
@@ -201,7 +201,7 @@ test('computeOrbitCohortHighlights identifies class day in Asia/Tehran and highl
   const reviewedOnly = computeOrbitCohortHighlights(
     {
       ...wedCohort,
-      reviewedModules: ['s1_ws_intro', 's1_office_evm', 's1_drive_archive', 's1_sheets_forms', 's1_calendar_docs', 's1_apps_script'],
+      reviewedModules: ['s1_ws_intro', 's1_office_evm', 's1_drive_archive', 's1_sheets_forms', 's1_calendar_docs', 's1_apps_script', 's1_colab_ml'],
       nextModules: []
     },
     '2026-11-25T10:00:00Z'

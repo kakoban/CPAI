@@ -276,6 +276,25 @@ export const ClaudeEnterpriseConnectors: React.FC<ClaudeEnterpriseConnectorsProp
       isStepListVisible={activeView === 'lesson'}
       isMobileDrawerOpen={isMobileDrawerOpen}
       onToggleMobileDrawer={setIsMobileDrawerOpen}
+      pinnedCardFooter={
+        activeView === 'lesson' ? (
+          <FocusedLessonFooter
+            lang={lang}
+            compact
+            boundary={boundary}
+            onPrev={() => handleSelectStep(boundary.currentIndex - 1)}
+            onNext={() => handleSelectStep(boundary.currentIndex + 1)}
+            secondaryAction={{
+              label: isFa ? 'مقایسه و حریم خصوصی' : 'Matrix & Privacy',
+              onClick: () => setActiveView('reference')
+            }}
+            finalStepCta={{
+              label: isFa ? 'مشاهده جدول مقایسه و حریم خصوصی' : 'View Matrix & Privacy',
+              onClick: () => setActiveView('reference')
+            }}
+          />
+        ) : undefined
+      }
     >
       {activeView === 'lesson' ? (
         <article className="space-y-6">
@@ -666,21 +685,6 @@ export const ClaudeEnterpriseConnectors: React.FC<ClaudeEnterpriseConnectorsProp
           <LessonTakeawayCallout
             lang={lang}
             text={isFa ? currentStep.takeawayFa : currentStep.takeawayEn}
-          />
-
-          <FocusedLessonFooter
-            lang={lang}
-            boundary={boundary}
-            onPrev={() => handleSelectStep(boundary.currentIndex - 1)}
-            onNext={() => handleSelectStep(boundary.currentIndex + 1)}
-            secondaryAction={{
-              label: isFa ? 'مقایسه و حریم خصوصی' : 'Matrix & Privacy',
-              onClick: () => setActiveView('reference')
-            }}
-            finalStepCta={{
-              label: isFa ? 'مشاهده جدول مقایسه و حریم خصوصی' : 'View Matrix & Privacy',
-              onClick: () => setActiveView('reference')
-            }}
           />
         </article>
       ) : (

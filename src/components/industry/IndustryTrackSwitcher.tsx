@@ -66,18 +66,18 @@ export const IndustryTrackSwitcher: React.FC<IndustryTrackSwitcherProps> = ({
         dir="rtl"
         data-testid="industry-track-switcher-btn"
         title={`فضای فعال: ${TRACK_LABELS[currentTrack] || trackInfo?.shortTitleFa || ''} (کلیک برای تغییر بین حوزه تخصصی و خانه و خانواده)`}
-        className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-xl text-xs font-bold border transition-colors cursor-pointer whitespace-nowrap shrink-0 hover:border-[var(--cpai-primary)] ${badgeColor} ${className}`}
+        className={`inline-flex items-center gap-1.5 min-h-[38px] px-3 rounded-[12px] text-[13px] font-semibold border transition-colors cursor-pointer whitespace-nowrap shrink-0 hover:border-[var(--cpai-primary)] ${badgeColor} ${className}`}
       >
-        <ActiveIcon className="w-3.5 h-3.5 shrink-0" />
+        <ActiveIcon className="w-4 h-4 shrink-0" />
         <span className="whitespace-nowrap">{TRACK_LABELS[currentTrack]}</span>
-        <ChevronDown className="w-3 h-3 opacity-60 shrink-0" />
+        <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
       </button>
     );
   }
 
   return (
     <div
-      className={`inline-flex items-center flex-wrap gap-1 p-1 rounded-xl bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] shrink-0 ${className}`}
+      className={`inline-flex items-center flex-wrap gap-1 p-1 rounded-[12px] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] shrink-0 ${className}`}
       dir="rtl"
     >
       {visibleTracks.map((trackId) => {
@@ -96,9 +96,9 @@ export const IndustryTrackSwitcher: React.FC<IndustryTrackSwitcherProps> = ({
             key={trackId}
             type="button"
             onClick={() => onSelectTrack(trackId)}
-            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] text-[13px] font-semibold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
               isActive
-                ? 'bg-[var(--cpai-primary)] text-white dark:text-[#0F171A] shadow-2xs'
+                ? 'bg-[var(--cpai-primary)] text-white dark:text-[#0F1417]'
                 : 'text-[var(--cpai-muted)] hover:text-[var(--cpai-text)] hover:bg-[var(--cpai-surface)]'
             }`}
           >

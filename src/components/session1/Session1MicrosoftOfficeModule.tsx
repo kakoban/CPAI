@@ -225,26 +225,6 @@ Sub SetupAll()
     ThisWorkbook.Worksheets(NameData()).Activate
 End Sub`;
 
-const PYTHON_WINDOWS_CMDS = `pip install openpyxl python-docx python-pptx
-python evm_report.py
-python evm_slides.py
-
-# با فایل دلخواه (مسیر فارسی یا فاصله‌دار را داخل گیومه بگذارید):
-python evm_report.py "داده من.xlsx" "گزارش.docx"
-python evm_slides.py "داده من.xlsx" "ارائه.pptx"
-
-# باز کردن خروجی:
-start EVM_Report.docx`;
-
-const PYTHON_METRICS_CORE = `def metrics(name, bac, pp, ap, ac):
-    pv, ev = bac * pp, bac * ap
-    cpi = ev / ac if ac > 0 else None
-    spi = ev / pv if pv > 0 else None
-    eac = bac / cpi if cpi else None
-    low = min(x for x in (cpi, spi) if x is not None)
-    status = "cr" if low < 0.9 else "wn" if low < 1 else "ok"
-    ...`;
-
 export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModuleProps> = ({
   lang,
   industryTrack,
@@ -272,7 +252,7 @@ export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModu
 
           <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-2 text-xs sm:text-sm">
             <div className="font-bold text-[#1f5163] dark:text-[#6fb3c6]">
-              چرا قبل از گوگل ورک‌اسپیس سراغ اکسل دسکتاپ، VBA، جاوااسکریپت و پایتون می‌رویم؟
+              چرا قبل از گوگل ورک‌اسپیس سراغ اکسل دسکتاپ، VBA و جاوااسکریپت می‌رویم؟
             </div>
             <p className="text-[var(--cpai-muted)] leading-relaxed">
               در فضای واقعی سازمان‌ها (از{' '}
@@ -280,19 +260,19 @@ export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModu
               داده‌ها داخل فایل‌های آفیس و اکسل دسکتاپ تولید می‌شوند. در این ماژول از یک تمرین واقعی{' '}
               <strong className="text-[var(--cpai-text)]">ارزش کسب‌شده (EVM)</strong> شروع می‌کنیم، منطق آن را با فرمول،{' '}
               <strong className="text-[var(--cpai-text)]">VBA</strong>،{' '}
-              <strong className="text-[var(--cpai-text)]">جاوااسکریپت</strong> و{' '}
-              <strong className="text-[var(--cpai-text)]">پایتون</strong> خودکار می‌کنیم و در پایان هر گام می‌بینیم چطور با یک{' '}
+              <strong className="text-[var(--cpai-text)]">HTML+JS آفلاین</strong> و{' '}
+              <strong className="text-[var(--cpai-text)]">Office Scripts</strong> خودکار می‌کنیم و در پایان هر گام می‌بینیم چطور با یک{' '}
               <strong className="text-[var(--cpai-text)]">مدل زبانی (AI)</strong> همین اسکریپت‌ها را در چند ثانیه بسازیم و خطایابی
               کنیم — و سپس در ماژول‌های ۱-۳ تا ۱-۶ همین منطق را به{' '}
               <strong className="text-[var(--cpai-text)]">گوگل ورک‌اسپیس</strong> منتقل می‌نماییم.
             </p>
           </div>
 
-          {/* ۱. نقشه راه ۵ ابزار و قاعده انتخاب */}
+          {/* ۱. نقشه راه ۴ ابزار و قاعده انتخاب */}
           <div className="space-y-2.5">
             <h4 className="font-extrabold text-sm sm:text-base text-[var(--cpai-text)] flex items-center gap-2">
               <FileSpreadsheet className="w-4 h-4 text-[#1f5163] dark:text-[#6fb3c6] shrink-0" />
-              <span>۱. نقشه راه ۵ مرحله‌ای ابزارهای آفیس و قاعده انتخاب</span>
+              <span>۱. نقشه راه ۴ مرحله‌ای ابزارهای آفیس و قاعده انتخاب</span>
             </h4>
             <div className="overflow-x-auto rounded-xl border border-[var(--cpai-border)]">
               <table className="w-full text-xs sm:text-sm text-right border-collapse">
@@ -334,17 +314,10 @@ export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModu
                     <td className="p-2.5 font-bold text-amber-700 dark:text-amber-300">بله</td>
                     <td className="p-2.5">پیشرفته</td>
                   </tr>
-                  <tr>
-                    <td className="p-2.5 font-mono font-bold">۵</td>
-                    <td className="p-2.5 font-semibold">Python</td>
-                    <td className="p-2.5">اکسل ← گزارش Word ← ارائه PowerPoint</td>
-                    <td className="p-2.5">فقط برای نصب</td>
-                    <td className="p-2.5">متوسط</td>
-                  </tr>
                 </tbody>
               </table>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs">
               <div className="p-3 rounded-lg bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)]">
                 <strong className="block text-[var(--cpai-text)]">اکسل دسکتاپ معمولی</strong>
                 <span className="text-[var(--cpai-muted)]">خودکارسازی مستقیم ← VBA</span>
@@ -352,10 +325,6 @@ export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModu
               <div className="p-3 rounded-lg bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)]">
                 <strong className="block text-[var(--cpai-text)]">نمایش بدون نصب اکسل</strong>
                 <span className="text-[var(--cpai-muted)]">در کلاس یا مرورگر ← HTML آفلاین</span>
-              </div>
-              <div className="p-3 rounded-lg bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)]">
-                <strong className="block text-[var(--cpai-text)]">خروجی Word و PowerPoint</strong>
-                <span className="text-[var(--cpai-muted)]">تولید اسناد از اکسل ← Python</span>
               </div>
               <div className="p-3 rounded-lg bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)]">
                 <strong className="block text-[var(--cpai-text)]">اکسل آنلاین / M365</strong>
@@ -448,82 +417,82 @@ export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModu
 
           {/* ۳. داده مرجع پاسخ‌نامه + تطبیق دیسیپلین/رده کاربر */}
           <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-            <div className="p-3.5 rounded-xl border border-[var(--cpai-border)] bg-[var(--cpai-surface)] space-y-2.5">
+            <div className="p-5 sm:p-6 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] shadow-[var(--cpai-shadow)] space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="font-bold text-xs sm:text-sm text-[var(--cpai-text)]">
+                <span className="font-bold text-[18px] text-[var(--cpai-text)]">
                   داده مبنا و پاسخ‌نامه کنترلی (BAC کل = ۲٬۰۰۰ میلیون تومان)
                 </span>
-                <span className="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">
+                <span className="text-[13px] font-mono px-2.5 py-0.5 rounded-md bg-[var(--cpai-success-bg)] text-[var(--cpai-success-text)] font-semibold">
                   Answer Key
                 </span>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full text-[11px] sm:text-xs text-right border-collapse">
+                <table className="w-full text-[13.5px] text-right border-collapse">
                   <thead className="bg-[var(--cpai-surface-subtle)] border-b border-[var(--cpai-border)]">
                     <tr>
-                      <th className="p-1.5">بسته (معادل در {ctx.disciplineShortFa})</th>
-                      <th className="p-1.5">BAC</th>
-                      <th className="p-1.5">برنامه/واقعی</th>
-                      <th className="p-1.5">AC</th>
-                      <th className="p-1.5">CPI</th>
-                      <th className="p-1.5">SPI</th>
-                      <th className="p-1.5">وضعیت</th>
+                      <th className="p-2.5">بسته (معادل در {ctx.disciplineShortFa})</th>
+                      <th className="p-2.5">BAC</th>
+                      <th className="p-2.5">برنامه/واقعی</th>
+                      <th className="p-2.5">AC</th>
+                      <th className="p-2.5">CPI</th>
+                      <th className="p-2.5">SPI</th>
+                      <th className="p-2.5">وضعیت</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[var(--cpai-border)]">
                     {[
-                      { orig: 'حفاری', bac: 400, p: '100%/100%', ac: 420, cpi: '0.95', spi: '1.00', st: 'هشدار', cls: 'text-amber-600' },
-                      { orig: 'سازه', bac: 600, p: '80%/70%', ac: 450, cpi: '0.93', spi: '0.88', st: 'بحرانی', cls: 'text-rose-600 font-bold' },
-                      { orig: 'نصب', bac: 300, p: '50%/40%', ac: 140, cpi: '0.86', spi: '0.80', st: 'بحرانی', cls: 'text-rose-600 font-bold' },
-                      { orig: 'تأسیسات', bac: 500, p: '30%/30%', ac: 140, cpi: '1.07', spi: '1.00', st: 'سالم', cls: 'text-emerald-600' },
-                      { orig: 'محوطه‌سازی', bac: 200, p: '20%/10%', ac: 30, cpi: '0.67', spi: '0.50', st: 'بحرانی', cls: 'text-rose-600 font-bold' }
+                      { orig: 'حفاری', bac: 400, p: '100%/100%', ac: 420, cpi: '0.95', spi: '1.00', st: 'هشدار', cls: 'text-[var(--cpai-warning-text)]' },
+                      { orig: 'سازه', bac: 600, p: '80%/70%', ac: 450, cpi: '0.93', spi: '0.88', st: 'بحرانی', cls: 'text-[var(--cpai-error)] font-bold' },
+                      { orig: 'نصب', bac: 300, p: '50%/40%', ac: 140, cpi: '0.86', spi: '0.80', st: 'بحرانی', cls: 'text-[var(--cpai-error)] font-bold' },
+                      { orig: 'تأسیسات', bac: 500, p: '30%/30%', ac: 140, cpi: '1.07', spi: '1.00', st: 'سالم', cls: 'text-[var(--cpai-success-text)]' },
+                      { orig: 'محوطه‌سازی', bac: 200, p: '20%/10%', ac: 30, cpi: '0.67', spi: '0.50', st: 'بحرانی', cls: 'text-[var(--cpai-error)] font-bold' }
                     ].map((row, idx) => (
                       <tr key={row.orig}>
-                        <td className="p-1.5">
+                        <td className="p-2.5">
                           <span className="font-semibold">{row.orig}</span>{' '}
-                          <span className="text-[10px] text-[var(--cpai-muted)]">
+                          <span className="text-[13px] text-[var(--cpai-muted)]">
                             ({ctx.profile.evmPackages[idx]?.nameFa})
                           </span>
                         </td>
-                        <td className="p-1.5 font-mono">{row.bac}</td>
-                        <td className="p-1.5 font-mono">{row.p}</td>
-                        <td className="p-1.5 font-mono">{row.ac}</td>
-                        <td className="p-1.5 font-mono">{row.cpi}</td>
-                        <td className="p-1.5 font-mono">{row.spi}</td>
-                        <td className={`p-1.5 ${row.cls}`}>{row.st}</td>
+                        <td className="p-2.5 font-mono">{row.bac}</td>
+                        <td className="p-2.5 font-mono">{row.p}</td>
+                        <td className="p-2.5 font-mono">{row.ac}</td>
+                        <td className="p-2.5 font-mono">{row.cpi}</td>
+                        <td className="p-2.5 font-mono">{row.spi}</td>
+                        <td className={`p-2.5 ${row.cls}`}>{row.st}</td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
-              <div className="p-2.5 rounded-lg bg-[var(--cpai-surface-subtle)] text-[11px] font-mono text-center" dir="ltr">
+              <div className="p-3 rounded-[10px] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] text-[13px] font-mono text-center" dir="ltr">
                 Total Project: PV=1220 | EV=1110 | AC=1180 | CV=-70 | SV=-110 | CPI=0.941 | SPI=0.910 | EAC=2126 | VAC=-126 | TCPI=1.085
               </div>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-[#1f5163]/30 bg-[#1f5163]/[0.04] space-y-2 text-xs sm:text-sm">
-              <div className="font-bold text-[#1f5163] dark:text-[#6fb3c6]">
+            <div className="p-5 sm:p-6 rounded-[12px] border border-[var(--cpai-primary)]/30 bg-[var(--cpai-primary-soft)]/60 space-y-3">
+              <div className="font-bold text-[18px] text-[var(--cpai-primary-strong)] leading-snug">
                 ترجمه این تمرین برای «{ctx.disciplineShortFa}» در رده «{ctx.roleShortFa}»
               </div>
-              <p className="text-[var(--cpai-muted)] leading-relaxed">
+              <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                 در بافت <strong className="text-[var(--cpai-text)]">{ctx.profile.orgUnitFa}</strong>، جای ۵ بسته عمومی بالا از همین ۵
                 بسته تخصصی دیسیپلین شما استفاده کنید تا هنگام تمرین با AI و اکسل خروجی مستقیماً برای{' '}
                 <strong className="text-[var(--cpai-text)]">{ctx.roleDeliverableFa}</strong> قابل استفاده باشد:
               </p>
-              <ul className="space-y-1 text-xs text-[var(--cpai-text)]">
+              <ul className="space-y-2 text-[14px] text-[var(--cpai-text)]">
                 {ctx.profile.evmPackages.map((pkg, idx) => (
-                  <li key={pkg.nameFa} className="flex items-center justify-between gap-2 px-2.5 py-1 rounded-lg bg-[var(--cpai-surface)] border border-[var(--cpai-border)]">
+                  <li key={pkg.nameFa} className="flex items-center justify-between gap-2 px-3 py-2 rounded-[10px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)]">
                     <span>
                       {idx + 1}. {pkg.nameFa}
                     </span>
-                    <span dir="ltr" className="font-mono text-[11px] text-[var(--cpai-muted)]">
+                    <span dir="ltr" className="font-mono text-[13px] text-[var(--cpai-muted)]">
                       BAC {pkg.bac} · Plan {Math.round(pkg.planPct * 100)}% · Act {Math.round(pkg.actualPct * 100)}%
                     </span>
                   </li>
                 ))}
               </ul>
-              <div className="text-[11px] text-[var(--cpai-muted)] pt-1">
-                <strong>زاویه تصمیم این رده:</strong> {ctx.roleTone.roleDecisionLensFa}
+              <div className="text-[14px] text-[var(--cpai-muted)] pt-1">
+                <strong className="text-[var(--cpai-text)]">زاویه تصمیم این رده:</strong> {ctx.roleTone.roleDecisionLensFa}
               </div>
             </div>
           </div>
@@ -601,10 +570,10 @@ export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModu
             copyLabel="کپی کد کامل VBA"
           />
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
-            <div className="p-3.5 rounded-xl border border-[var(--cpai-border)] bg-[var(--cpai-surface)] space-y-2">
-              <div className="font-bold text-sm text-[var(--cpai-text)]">توضیح مفاهیم کلیدی کد</div>
-              <ul className="space-y-1 text-[var(--cpai-muted)] leading-relaxed">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 items-stretch">
+            <div className="p-5 sm:p-6 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] shadow-[var(--cpai-shadow)] space-y-3">
+              <div className="font-bold text-[18px] text-[var(--cpai-text)]">توضیح مفاهیم کلیدی کد</div>
+              <ul className="space-y-2 text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                 <li><CopyableCodeChip value="Option Explicit" />: اجباری‌کردن تعریف متغیر برای کشف فوری غلط املایی</li>
                 <li><CopyableCodeChip value="On Error Resume Next" /> / <CopyableCodeChip value="If ws Is Nothing" />: بررسی ایمن وجود شیت</li>
                 <li><CopyableCodeChip value="Cells(Rows.Count, &quot;A&quot;).End(xlUp).Row" />: آخرین ردیف پر ستون A (مثل Ctrl+↑)</li>
@@ -614,9 +583,9 @@ export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModu
               </ul>
             </div>
 
-            <div className="p-3.5 rounded-xl border border-[var(--cpai-border)] bg-[var(--cpai-surface)] space-y-2">
-              <div className="font-bold text-sm text-[var(--cpai-text)]">جدول خطاهای رایج VBA و رفع سریع</div>
-              <div className="max-h-56 overflow-y-auto space-y-1.5 text-[11px]">
+            <div className="p-5 sm:p-6 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] shadow-[var(--cpai-shadow)] space-y-3">
+              <div className="font-bold text-[18px] text-[var(--cpai-text)]">جدول خطاهای رایج VBA و رفع سریع</div>
+              <div className="divide-y divide-[var(--cpai-border)] text-[14.5px]">
                 {[
                   ['Sub or Function not defined', 'کد ناقص paste شده ← هر ۵ ماکرو + توابع U و Q در یک Module + Compile'],
                   ['Subscript out of range', 'اختلاف نام شیت (فاصله یا ی/ي عربی) ← استفاده از NameData / NameReport'],
@@ -625,8 +594,8 @@ export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModu
                   ['گزارش صفر یا آینه‌ای است', 'H و I عدد نیستند (#DIV/0!) یا شیت RTL است ← بررسی داده / جابه‌جایی دکمه'],
                   ['داده‌هایم پاک شد / TCPI=N/A', 'SetupAll شیت را می‌سازد (فقط CriticalReport بزنید)؛ AC>=BAC طبیعی است']
                 ].map(([err, fix]) => (
-                  <div key={err} className="p-2 rounded-lg bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)]">
-                    <span className="font-bold text-rose-700 dark:text-rose-300">{err}: </span>
+                  <div key={err} className="py-2.5 first:pt-0 last:pb-0 leading-[1.8]">
+                    <span className="font-semibold text-[var(--cpai-error)]">{err}: </span>
                     <span className="text-[var(--cpai-muted)]">{fix}</span>
                   </div>
                 ))}
@@ -634,9 +603,9 @@ export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModu
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-2 text-xs sm:text-sm">
-            <div className="font-bold text-[var(--cpai-text)]">۶ قاعده طلایی نوشتن ماکرو با هوش مصنوعی</div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs text-[var(--cpai-muted)]">
+          <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-3">
+            <div className="text-[18px] font-bold text-[var(--cpai-text)]">۶ قاعده طلایی نوشتن ماکرو با هوش مصنوعی</div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-[15px] text-[var(--cpai-muted)] leading-[1.9]">
               <div>۱. نام شیت‌ها، ستون‌ها و ردیف شروع را دقیق بگویید تا AI حدس نزند.</div>
               <div>۲. مرحله‌ای جلو بروید (اول نسخه ساده، بعد رنگ‌بندی، بعد نمودار).</div>
               <div>۳. متن عین خطا + خط زردشده را به AI بدهید.</div>
@@ -732,81 +701,6 @@ export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModu
         'برای ارائه در کلاس یا اجرا روی سیستم‌های فاقد اکسل، فایل HTML+JS آفلاین سریع‌ترین راه است؛ و با کمک AI در کمتر از ۳۰ ثانیه نسخه اختصاصی دیسیپلین خودتان را می‌سازید.'
     },
     {
-      id: 's1-2-python-office',
-      title: isFa ? 'بخش سوم: پایتون (اکسل ← گزارش Word ← ارائه PowerPoint)' : 'Python Pipeline (Excel → Word → PowerPoint)',
-      category: isFa ? 'اتوماسیون با Python' : 'Python Automation',
-      subtitle: isFa
-        ? 'نصب، منطق برنامه، دستورات ویندوز، رفع خطاها و تبدیل ماکرو به پایتون با AI'
-        : 'openpyxl + python-docx + python-pptx on Windows + AI conversion',
-      content: (
-        <div className="space-y-5 text-[14.5px] sm:text-[15.5px] leading-[1.85] text-[var(--cpai-text)]">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5 text-xs sm:text-sm">
-            <div className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1">
-              <div className="font-bold text-[#1f5163] dark:text-[#6fb3c6]"><CopyableCodeChip value="evm_input.xlsx" /></div>
-              <p className="text-[var(--cpai-muted)]">داده ورودی (ستون‌های A تا E، ردیف ۱ سرستون). درصد را هم ۸۰ و هم ۰٫۸ می‌فهمد.</p>
-            </div>
-            <div className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1">
-              <div className="font-bold text-emerald-700 dark:text-emerald-400"><CopyableCodeChip value="evm_report.py" /></div>
-              <p className="text-[var(--cpai-muted)]">خواندن با <CopyableCodeChip value="openpyxl" />، محاسبه مستقل همه شاخص‌ها و تولید گزارش Word راست‌به‌چپ (<CopyableCodeChip value="python-docx" />).</p>
-            </div>
-            <div className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1">
-              <div className="font-bold text-purple-700 dark:text-purple-400"><CopyableCodeChip value="evm_slides.py" /></div>
-              <p className="text-[var(--cpai-muted)]">تولید ۵ اسلاید PowerPoint (<CopyableCodeChip value="python-pptx" />): عنوان، شاخص‌ها، نمودار، جدول، بحرانی‌ها (کنار <CopyableCodeChip value="evm_report.py" /> باشد).</p>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            <CopyableCodeBox
-              code={PYTHON_WINDOWS_CMDS}
-              title="نصب کتابخانه‌ها و اجرای اسکریپت در ویندوز (CMD / PowerShell)"
-              badge="Windows CLI"
-              dir="ltr"
-              lang={lang}
-              copyLabel="کپی دستورات"
-            />
-            <CopyableCodeBox
-              code={PYTHON_METRICS_CORE}
-              title="هسته منطق محاسبه در evm_report.py (آستانه با متغیر CRITICAL)"
-              badge="Python Core"
-              dir="ltr"
-              lang={lang}
-              copyLabel="کپی کد"
-            />
-          </div>
-
-          <div className="p-4 rounded-xl border border-[var(--cpai-border)] bg-[var(--cpai-surface)] space-y-2 text-xs">
-            <div className="font-bold text-sm text-[var(--cpai-text)]">خطاهای رایج ویندوز هنگام اجرا و راه‌حل سریع</div>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-              {[
-                ['is not recognized as an internal command', 'اسم فایل را تنها زده‌اید ← حتماً python evm_slides.py بزنید.'],
-                ['can\'t open file ... No such file', 'اسکریپت در پوشه فعلی نیست ← با dir *.py چک و کنار هم کپی کنید.'],
-                ['FileNotFoundError: \'evm_input.xlsx\'', 'فایل اکسل کنار اسکریپت نیست ← کنار فایل بگذارید یا مسیرش را آرگومان بدهید.'],
-                ['No module named \'pptx\'', 'کتابخانه نصب نیست ← pip install python-pptx را بزنید.'],
-                ['\'~~~~^^^^\' is not recognized', 'متن ارور قبلی را در CMD پیست کرده‌اید؛ بی‌خطر است، فقط دستور اصلی را بزنید.'],
-                ['Permission denied هنگام ذخیره', 'فایل Word یا PowerPoint خروجی هنوز باز است ← ببندید و دوباره اجرا کنید.']
-              ].map(([err, fix]) => (
-                <div key={err} className="p-2.5 rounded-lg bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)]">
-                  <span className="font-mono font-bold text-rose-700 dark:text-rose-300" dir="ltr">{err}: </span>
-                  <span className="text-[var(--cpai-muted)]">{fix}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <AiPromptActionCard
-            lang={lang}
-            title={`ساخت یا سفارشی‌سازی گزارش پایتون Word و PowerPoint برای ${ctx.disciplineShortFa}`}
-            description={`از AI بخواهید اسکریپت کامل تولید گزارش Word و اسلاید PowerPoint را دقیقاً با ساختار ستون‌ها، برندینگ و جمع‌بندی سطح «${ctx.roleShortFa}» بنویسد یا ماکرو VBA قبلی را به Python تبدیل کند.`}
-            prompt={ctx.aiPrompts.s1_2_python_gen}
-            badge="Python + AI"
-            onLoadToSandbox={onLoadToSandbox}
-          />
-        </div>
-      ),
-      takeaway:
-        'پایتون بهترین پل بین داده‌های خام اکسل و خروجی‌های رسمی Word و PowerPoint است؛ با یک پرامپت دقیق به AI می‌توانید کل اسکریپت را متناسب با گزارش مدیریتی سازمانتان بسازید.'
-    },
-    {
       id: 's1-2-exercises-glossary',
       title: isFa ? 'تمرین‌های ۱۱گانه، چک‌لیست ۱۰۰ امتیازی، واژه‌نامه و مربی AI' : '11 Exercises, Rubric, Glossary & AI Coach Prompts',
       category: isFa ? 'تمرین، ارزیابی و AI' : 'Practice & AI Coaching',
@@ -842,10 +736,10 @@ export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModu
                     ['۵', 'متوسط', 'در BuildDataSheet ردیف ششم («برق‌رسانی» یا ردیف دیسیپلین خود) اضافه کنید و حلقه‌ها را تنظیم کنید', 'VBA'],
                     ['۶', 'متوسط', 'با AI ماکرو بنویسید که ردیف‌های بحرانی شیت «داده» را قرمز کند', 'VBA + AI'],
                     ['۷', 'متوسط', 'یک خطای عمدی بسازید (نام شیت را در کد عوض کنید)، خطا را ببینید و با پرامپت خطایابی رفع کنید', 'VBA + AI'],
-                    ['۸', 'متوسط', 'evm_report.py را با داده خودتان اجرا کنید و گزارش Word را بررسی کنید', 'Python'],
-                    ['۹', 'پیشرفته', 'در evm_slides.py آستانه را عوض کنید و تفاوت اسلایدها را توضیح دهید', 'Python'],
+                    ['۸', 'متوسط', 'فایل تک‌صفحه‌ای evm-class.html را با پرامپت AI برای دیسیپلین خودتان بسازید و فیلتر بحرانی را تست کنید', 'HTML+JS'],
+                    ['۹', 'پیشرفته', 'با کمک AI منطق CriticalReport را به اسکریپت Office Scripts (اکسل آنلاین) تبدیل و آستانه را تست کنید', 'Office Scripts'],
                     ['۱۰', 'پیشرفته', 'با AI ماکرویی بنویسید که برای هر بسته بحرانی یک ایمیل پیش‌نویس در Outlook بسازد', 'VBA + AI'],
-                    ['۱۱', 'پروژه', 'داده ۱۰ بسته کاری از پروژه خودتان بگیرید و کل چرخه (اکسل ← گزارش ← ارائه) را در ۵ دقیقه ارائه کنید', 'همه']
+                    ['۱۱', 'پروژه', 'داده ۱۰ بسته کاری از پروژه خودتان بگیرید و کل چرخه (اکسل ← ماکرو ← داشبورد HTML) را در ۵ دقیقه ارائه کنید', 'همه']
                   ].map(([n, lvl, desc, tool]) => (
                     <tr key={n}>
                       <td className="p-2 font-mono font-bold">{n}</td>
@@ -863,7 +757,7 @@ export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModu
               <div>• <strong>تمرین ۲:</strong> <CopyableCodeChip value='=IF(MIN(H2,I2)<0.9,"بحرانی",IF(MIN(H2,I2)<1,"هشدار","سالم"))' /></div>
               <div>• <strong>تمرین ۴:</strong> با ۰٫۹۶، «حفاری» (۰٫۹۵۲) هم بحرانی می‌شود و تعداد بحرانی‌ها <strong>۴</strong> می‌گردد.</div>
               <div>• <strong>تمرین ۵ و ۶:</strong> تغییر <CopyableCodeChip value="To 6" /> به <CopyableCodeChip value="To 7" /> (یا استفاده از <CopyableCodeChip value="lastRow" />) و رنگ <CopyableCodeChip value="RGB(255,199,206)" />.</div>
-              <div>• <strong>تمرین ۷ و ۹:</strong> خطای <CopyableCodeChip value="Subscript out of range" /> و تغییر شمارش کارت‌ها در اسلاید آخر به ۴ بسته (۳ کارت + خط «و ۱ بسته بحرانی دیگر»).</div>
+              <div>• <strong>تمرین ۷ و ۹:</strong> خطای <CopyableCodeChip value="Subscript out of range" /> از ناهماهنگی نام شیت است؛ در Office Scripts هم دقیقاً همین نام شیت را داخل <CopyableCodeChip value='workbook.getWorksheet("داده")' /> می‌گذاریم.</div>
             </div>
           </div>
 
@@ -893,9 +787,9 @@ export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModu
                     <button
                       type="button"
                       onClick={() => onLoadToSandbox(item.prompt)}
-                      className="inline-flex items-center gap-1 min-h-[30px] px-2 py-0.5 rounded-lg border border-indigo-500/40 bg-indigo-600 text-white text-[11px] font-semibold cursor-pointer"
+                      className="inline-flex items-center gap-1 min-h-[34px] px-3 py-1 rounded-[10px] border border-[var(--cpai-primary)] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white text-[13px] font-semibold cursor-pointer transition-colors"
                     >
-                      <Play className="w-3 h-3" />
+                      <Play className="w-3.5 h-3.5" />
                       <span>سندباکس</span>
                     </button>
                   }
@@ -905,28 +799,28 @@ export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModu
           </div>
 
           {/* چک لیست ۱۰۰ امتیازی و واژه‌نامه */}
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 text-xs">
-            <div className="p-4 rounded-xl bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-2">
-              <div className="font-bold text-sm text-[var(--cpai-text)] flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 text-[14px]">
+            <div className="p-5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2.5">
+              <div className="font-bold text-[18px] text-[var(--cpai-text)] flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[var(--ok-ink)] shrink-0" />
                 <span>چک‌لیست ارزیابی (۱۰۰ امتیاز)</span>
               </div>
-              <ul className="space-y-1 text-[var(--cpai-muted)]">
+              <ul className="space-y-1.5 text-[15px] leading-[1.85] text-[var(--cpai-muted)]">
                 <li>• محاسبات EVM درست و مطابق پاسخ‌نامه: <strong>۳۰ امتیاز</strong></li>
                 <li>• اجرای بی‌خطای ماکرو و گزارش درست: <strong>۲۵ امتیاز</strong></li>
                 <li>• توضیح هر بخش کد با زبان خودتان: <strong>۱۵ امتیاز</strong></li>
                 <li>• استفاده درست از AI (پرامپت دقیق، سنجش نتیجه، خطایابی): <strong>۱۵ امتیاز</strong></li>
-                <li>• خروجی پایتون (Word و PowerPoint) با داده شخصی: <strong>۱۰ امتیاز</strong></li>
+                <li>• داشبورد آفلاین HTML+JS یا اسکریپت Office Scripts با داده شخصی: <strong>۱۰ امتیاز</strong></li>
                 <li>• تحلیل مدیریتی («چه باید کرد؟» در رده {ctx.roleShortFa}): <strong>۵ امتیاز</strong></li>
               </ul>
             </div>
 
-            <div className="p-4 rounded-xl bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-2">
-              <div className="font-bold text-sm text-[var(--cpai-text)] flex items-center gap-1.5">
-                <BookOpen className="w-4 h-4 text-[#1f5163] dark:text-[#6fb3c6] shrink-0" />
+            <div className="p-5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2.5">
+              <div className="font-bold text-[18px] text-[var(--cpai-text)] flex items-center gap-2">
+                <BookOpen className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
                 <span>واژه‌نامه سریع مایکروسافت آفیس و EVM</span>
               </div>
-              <div className="grid grid-cols-2 gap-1.5 text-[11px] text-[var(--cpai-muted)]">
+              <div className="grid grid-cols-2 gap-2 text-[13px] leading-relaxed text-[var(--cpai-muted)]">
                 <div><strong>BAC:</strong> بودجه در تکمیل</div>
                 <div><strong>PV / EV / AC:</strong> برنامه‌ای / کسب‌شده / واقعی</div>
                 <div><strong>CPI / SPI:</strong> شاخص هزینه / زمان‌بندی</div>
@@ -952,13 +846,13 @@ export const Session1MicrosoftOfficeModule: React.FC<Session1MicrosoftOfficeModu
       moduleCode={isFa ? 'ماژول ۱-۲' : 'Module 1-2'}
       moduleTitle={
         isFa
-          ? 'مایکروسافت آفیس و اکسل هوشمند؛ خودکارسازی EVM با VBA، جاوااسکریپت، پایتون و AI'
-          : 'Microsoft Office & Excel Automation: EVM with VBA, JS, Python & AI'
+          ? 'مایکروسافت آفیس و اکسل هوشمند؛ خودکارسازی EVM با VBA، جاوااسکریپت و AI'
+          : 'Microsoft Office & Excel Automation: EVM with VBA, JS & AI'
       }
       moduleSubtitle={
         isFa
           ? `۶۰ دقیقه · پیش از گوگل ورک‌اسپیس · ${ctx.disciplineShortFa} (${ctx.roleShortFa})`
-          : `60 min · Desktop Excel, VBA, JS & Python before Google Workspace`
+          : `60 min · Desktop Excel, VBA & JavaScript before Google Workspace`
       }
       steps={steps}
     />

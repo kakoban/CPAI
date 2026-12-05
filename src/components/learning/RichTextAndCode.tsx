@@ -75,10 +75,10 @@ export const CopyableCodeChip: React.FC<CopyableCodeChipProps> = ({
       tabIndex={interactive ? 0 : undefined}
       aria-label={interactive ? (copied ? `کپی شد: ${value}` : `کپی ${value}`) : undefined}
       title={interactive ? (copied ? 'کپی شد ✓' : `کلیک برای کپی: ${value}`) : value}
-      className={`allow-copy select-text inline-flex items-center gap-1.5 align-middle mx-0.5 px-2 py-0.5 rounded-md border font-mono text-[0.83em] font-medium transition-all ${
+      className={`allow-copy select-text inline-flex items-center gap-1.5 align-middle mx-0.5 px-2 py-0.5 rounded-md border font-mono text-[max(13px,0.88em)] font-medium transition-colors ${
         copied
-          ? 'border-emerald-500/70 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-          : 'border-[var(--cpai-primary)]/35 bg-[var(--cpai-primary-soft)]/70 dark:bg-[#132934] text-[var(--cpai-primary-strong)] dark:text-[#8de0f3] hover:border-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-soft)]'
+          ? 'border-[var(--cpai-success-border)] bg-[var(--cpai-success-bg)] text-[var(--cpai-success-text)]'
+          : 'border-[var(--cpai-border)] bg-[var(--cpai-surface-subtle)] text-[var(--cpai-text)] hover:border-[var(--cpai-primary)]'
       } ${interactive ? 'cursor-pointer active:scale-[0.98]' : ''} ${className}`}
     >
       <span className="break-all">{value}</span>
@@ -295,35 +295,35 @@ export const CopyableCodeBox: React.FC<CopyableCodeBoxProps> = ({
 
   return (
     <div
-      className={`rounded-xl border border-[var(--cpai-border)] bg-[var(--cpai-surface)] overflow-hidden shadow-2xs ${className}`}
+      className={`rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] overflow-hidden shadow-[var(--cpai-shadow)] ${className}`}
     >
-      <div className="px-3.5 py-2.5 bg-[var(--cpai-surface-subtle)] border-b border-[var(--cpai-border)] flex flex-wrap items-center justify-between gap-2">
+      <div className="px-4 py-3 bg-[var(--cpai-surface-subtle)] border-b border-[var(--cpai-border)] flex flex-wrap items-center justify-between gap-2.5">
         <div className="flex items-center gap-2 min-w-0">
           <Code2 aria-hidden="true" className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
           {title && (
-            <span className="text-xs sm:text-sm font-semibold text-[var(--cpai-text)] truncate">
+            <span className="text-[14px] font-semibold text-[var(--cpai-text)] leading-snug whitespace-normal break-words">
               {title}
             </span>
           )}
           {badge && (
             <span
               dir="ltr"
-              className="px-2 py-0.5 rounded-md text-[10px] font-mono font-bold uppercase tracking-wide bg-[var(--cpai-primary-soft)] text-[var(--cpai-primary-strong)] border border-[var(--cpai-primary)]/30 shrink-0"
+              className="px-2 py-0.5 rounded-md text-[13px] font-mono font-medium bg-[var(--cpai-surface)] text-[var(--cpai-muted)] border border-[var(--cpai-border)] shrink-0"
             >
               {badge}
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap">
           {extraActions}
           <button
             type="button"
             data-testid={copyButtonTestId}
             onClick={handleCopyClick}
-            className={`inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg border text-xs font-semibold transition-all cursor-pointer shrink-0 ${
+            className={`inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-[10px] border text-[13px] font-semibold transition-colors cursor-pointer shrink-0 ${
               isCopied
-                ? 'border-emerald-500/70 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                ? 'border-[var(--cpai-success-border)] bg-[var(--cpai-success-bg)] text-[var(--cpai-success-text)]'
                 : 'border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[var(--cpai-text)]'
             }`}
           >
@@ -331,11 +331,11 @@ export const CopyableCodeBox: React.FC<CopyableCodeBoxProps> = ({
               aria-hidden="true"
               className={`inline-flex items-center justify-center w-4 h-4 rounded border transition-colors ${
                 isCopied
-                  ? 'border-emerald-600 bg-emerald-600 text-white'
-                  : 'border-[var(--cpai-primary)]/40 bg-[var(--cpai-surface-subtle)] text-[var(--cpai-primary)]'
+                  ? 'border-[var(--cpai-success-text)] bg-[var(--cpai-success-text)] text-white'
+                  : 'border-[var(--cpai-border)] bg-[var(--cpai-surface-subtle)] text-[var(--cpai-primary)]'
               }`}
             >
-              {isCopied ? <Check className="w-2.5 h-2.5 stroke-[2.75]" /> : <Copy className="w-2.5 h-2.5" />}
+              {isCopied ? <Check className="w-3 h-3 stroke-[2.75]" /> : <Copy className="w-3 h-3" />}
             </span>
             <span>{isCopied ? resolvedCopiedLabel : resolvedCopyLabel}</span>
           </button>
@@ -344,19 +344,19 @@ export const CopyableCodeBox: React.FC<CopyableCodeBoxProps> = ({
 
       <pre
         dir={resolvedDir}
-        className={`allow-copy select-text p-3.5 sm:p-4 overflow-x-auto leading-relaxed whitespace-pre-wrap ${
+        className={`allow-copy select-text p-4 sm:p-5 overflow-x-auto leading-[1.85] whitespace-pre-wrap ${
           resolvedDir === 'rtl' ? 'text-right' : 'text-left'
         } ${
           variant === 'prompt'
-            ? 'bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] text-xs sm:text-[13px] font-sans'
-            : 'bg-[#0c131a] text-[#e6edf3] text-xs font-mono'
-        } ${maxHeightClass}`}
+            ? 'bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] text-[14.5px] font-sans'
+            : 'bg-[#1F2328] text-[#F3F4F6] text-[13.5px] font-mono'
+        }`}
       >
         <code>{code}</code>
       </pre>
 
       {footerNote && (
-        <div className="px-3.5 py-2.5 bg-[var(--cpai-surface-subtle)] border-t border-[var(--cpai-border)] text-xs text-[var(--cpai-muted)] leading-relaxed">
+        <div className="px-4 py-3 bg-[var(--cpai-surface-subtle)] border-t border-[var(--cpai-border)] text-[13.5px] text-[var(--cpai-muted)] leading-relaxed">
           {footerNote}
         </div>
       )}

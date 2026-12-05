@@ -14,6 +14,7 @@ const ALL_EXPECTED_PAGE0_MODULES = [
   's1_sheets_forms',
   's1_calendar_docs',
   's1_apps_script',
+  's1_colab_ml',
   's2_markdown_mermaid',
   's2_git_dcc',
   's2_static_deploy',
@@ -38,7 +39,7 @@ const ALL_EXPECTED_PAGE0_MODULES = [
   's5_vibecoding'
 ];
 
-test('every Page 0 module (all 28) has a dedicated custom exercise deck', () => {
+test('every Page 0 module (all 29) has a dedicated custom exercise deck', () => {
   const registeredIds = getAllModuleExerciseIds();
   for (const moduleId of ALL_EXPECTED_PAGE0_MODULES) {
     assert.ok(

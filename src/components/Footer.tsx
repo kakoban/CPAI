@@ -14,7 +14,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, compact = false }) => {
     return (
       <footer
         data-testid="app-compact-footer"
-        className="shrink-0 w-full px-3 sm:px-6 py-1.5 border-t border-[#d9dad5]/80 dark:border-[#2d3942] bg-white/85 dark:bg-[#0f1720]/85 backdrop-blur-sm text-[11px] text-[#5d6b73] dark:text-[#9aa8b0] flex flex-wrap items-center justify-between gap-2"
+        className="shrink-0 w-full px-4 sm:px-6 py-2 border-t border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-[13px] text-[var(--cpai-muted)] flex flex-wrap items-center justify-between gap-2"
       >
         <div className="flex items-center gap-3 flex-wrap">
           <div>
@@ -23,28 +23,28 @@ export const Footer: React.FC<FooterProps> = ({ lang, compact = false }) => {
               href="https://owjbc.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="font-semibold text-[#1c2830] dark:text-[#e8ebe9] hover:text-[#e0533c] dark:hover:text-[#fb7185] transition-colors underline decoration-[#e0533c]/40 underline-offset-2"
+              className="font-semibold text-[var(--cpai-text)] hover:text-[var(--cpai-primary)] transition-colors underline decoration-[var(--cpai-primary)]/40 underline-offset-4"
             >
               {t.org}
             </a>
           </div>
-          <span className="text-[#d9dad5] dark:text-[#2d3942] hidden sm:inline">·</span>
-          <div className="flex items-center gap-2.5 font-medium">
-            <a href="https://owjbc.com" target="_blank" rel="noopener noreferrer" className="hover:text-[#e0533c] dark:hover:text-[#fb7185] transition-colors">
+          <span className="text-[var(--cpai-border)] hidden sm:inline">·</span>
+          <div className="flex items-center gap-3 font-medium">
+            <a href="https://owjbc.com" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cpai-primary)] transition-colors">
               owjbc.com
             </a>
-            <span className="text-[#d9dad5] dark:text-[#2d3942]">·</span>
-            <a href="https://www.instagram.com/owjbc/" target="_blank" rel="noopener noreferrer" className="hover:text-[#e0533c] dark:hover:text-[#fb7185] transition-colors">
+            <span className="text-[var(--cpai-border)]">·</span>
+            <a href="https://www.instagram.com/owjbc/" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cpai-primary)] transition-colors">
               {t.instagram}
             </a>
-            <span className="text-[#d9dad5] dark:text-[#2d3942]">·</span>
-            <a href="https://t.me/OWJBC" target="_blank" rel="noopener noreferrer" className="hover:text-[#e0533c] dark:hover:text-[#fb7185] transition-colors">
+            <span className="text-[var(--cpai-border)]">·</span>
+            <a href="https://t.me/OWJBC" target="_blank" rel="noopener noreferrer" className="hover:text-[var(--cpai-primary)] transition-colors">
               {t.telegram}
             </a>
           </div>
         </div>
 
-        <div className="text-[10.5px] text-[#5d6b73] dark:text-[#9aa8b0] truncate max-w-full" dir="ltr">
+        <div className="text-[13px] text-[var(--cpai-muted)] leading-relaxed max-w-full" dir="ltr">
           &copy; {new Date().getFullYear()} Project Management Institute, Inc. Provided as part of a PMI&copy; CPMAI course by OWJ Business Council.
         </div>
       </footer>
@@ -52,7 +52,7 @@ export const Footer: React.FC<FooterProps> = ({ lang, compact = false }) => {
   }
 
   return (
-    <footer className="mt-10 pt-5 border-t border-[#d9dad5] dark:border-[#2d3942] text-xs text-[#5d6b73] dark:text-[#9aa8b0] space-y-2.5">
+    <footer className="mt-10 pt-5 border-t border-[var(--cpai-border)] text-[13px] text-[var(--cpai-muted)] space-y-2.5">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
           <span>{t.by} </span>
@@ -60,43 +60,43 @@ export const Footer: React.FC<FooterProps> = ({ lang, compact = false }) => {
             href="https://owjbc.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="font-medium text-[#1c2830] dark:text-[#e8ebe9] hover:text-[#e0533c] dark:hover:text-[#fb7185] transition-colors underline decoration-[#e0533c]/40 underline-offset-4"
+            className="font-semibold text-[var(--cpai-text)] hover:text-[var(--cpai-primary)] transition-colors underline decoration-[var(--cpai-primary)]/40 underline-offset-4"
           >
             {t.org}
           </a>
         </div>
 
-        <div className="flex items-center gap-4 text-xs font-medium">
+        <div className="flex items-center gap-4 text-[13px] font-medium">
           <a
             href="https://owjbc.com"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-[#e0533c] dark:hover:text-[#fb7185] transition-colors"
+            className="hover:text-[var(--cpai-primary)] transition-colors"
           >
             owjbc.com
           </a>
-          <span className="text-[#d9dad5] dark:text-[#2d3942]">·</span>
+          <span className="text-[var(--cpai-border)]">·</span>
           <a
             href="https://www.instagram.com/owjbc/"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-[#e0533c] dark:hover:text-[#fb7185] transition-colors"
+            className="hover:text-[var(--cpai-primary)] transition-colors"
           >
             {t.instagram}
           </a>
-          <span className="text-[#d9dad5] dark:text-[#2d3942]">·</span>
+          <span className="text-[var(--cpai-border)]">·</span>
           <a
             href="https://t.me/OWJBC"
             target="_blank"
             rel="noopener noreferrer"
-            className="hover:text-[#e0533c] dark:hover:text-[#fb7185] transition-colors"
+            className="hover:text-[var(--cpai-primary)] transition-colors"
           >
             {t.telegram}
           </a>
         </div>
       </div>
 
-      <div className="text-[11px] text-[#5d6b73] dark:text-[#9aa8b0] leading-relaxed" dir="ltr">
+      <div className="text-[13px] text-[var(--cpai-muted)] leading-relaxed" dir="ltr">
         &copy; {new Date().getFullYear()} Project Management Institute, Inc. All rights reserved. This material is being provided as part of a PMI&copy; CPMAI course by OWJ Business Council.
       </div>
     </footer>

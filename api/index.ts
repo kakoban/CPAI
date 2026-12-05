@@ -2032,6 +2032,7 @@ const CANONICAL_ORBIT_MODULE_IDS = [
   's1_sheets_forms',
   's1_calendar_docs',
   's1_apps_script',
+  's1_colab_ml',
   's2_markdown_mermaid',
   's2_git_dcc',
   's2_static_deploy',

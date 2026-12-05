@@ -90,7 +90,7 @@ export const IndustryTrackSelectorModal: React.FC<IndustryTrackSelectorModalProp
                 {organizationLabel && (
                   <>
                     <span aria-hidden="true">·</span>
-                    <span className="truncate">{organizationLabel}</span>
+                    <span className="leading-snug">{organizationLabel}</span>
                   </>
                 )}
               </div>

@@ -554,27 +554,27 @@ ${customOutputFormat.trim()}
         <div ref={topSectionRef} className="scroll-mt-4 space-y-4 border-b border-[#d9dad5] dark:border-[#2d3942] pb-4">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
             <div className="flex items-start sm:items-center gap-3">
-              <div className="p-2.5 rounded-2xl bg-gradient-to-br from-[#7c3aed]/20 via-[#0d9488]/20 to-[#2563eb]/20 text-[#7c3aed] dark:text-[#a78bfa] border border-[#7c3aed]/30 shadow-xs shrink-0">
+              <div className="p-3 rounded-[12px] bg-[var(--cpai-primary-soft)] text-[var(--cpai-primary)] border border-[var(--cpai-border)] shrink-0">
                 <Workflow className="w-6 h-6" />
               </div>
               <div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-[10px] font-mono font-extrabold uppercase px-2.5 py-0.5 rounded-full bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30">
+                  <span className="text-[13px] font-mono font-medium px-2.5 py-0.5 rounded-md bg-[var(--cpai-surface-subtle)] text-[var(--cpai-muted)] border border-[var(--cpai-border)]">
                     ۱. استاندارد جهانی SKILL.md
                   </span>
-                  <span className="text-[10px] font-mono font-extrabold px-2.5 py-0.5 rounded-full bg-teal-500/15 text-teal-700 dark:text-teal-300 border border-teal-500/30">
+                  <span className="text-[13px] font-mono font-medium px-2.5 py-0.5 rounded-md bg-[var(--cpai-surface-subtle)] text-[var(--cpai-muted)] border border-[var(--cpai-border)]">
                     ۲. مغز دوم Obsidian + Claude + Hermes
                   </span>
-                  <span className="text-[10px] font-mono font-extrabold px-2.5 py-0.5 rounded-full bg-blue-500/15 text-blue-700 dark:text-blue-300 border border-blue-500/30">
+                  <span className="text-[13px] font-mono font-medium px-2.5 py-0.5 rounded-md bg-[var(--cpai-surface-subtle)] text-[var(--cpai-muted)] border border-[var(--cpai-border)]">
                     ۳. باکس تفکیک‌شده پروتکل MCP
                   </span>
                 </div>
-                <h2 className="text-base sm:text-xl font-black text-[#1c2830] dark:text-[#e8ebe9] mt-1">
+                <h2 className="text-[20px] sm:text-[24px] font-bold text-[var(--cpai-text)] mt-1.5">
                   {lang === 'fa'
                     ? 'بخش ۸: مسترکلاس جامع ساخت AI Skills + راه‌اندازی «مغز دوم» در Obsidian (و باکس مجزای MCP)'
                     : 'Section 8: Comprehensive AI Skills Masterclass + Obsidian Second Brain & Standalone MCP Box'}
                 </h2>
-                <p className="text-xs text-[#5d6b73] dark:text-[#9aa8b0] mt-0.5">
+                <p className="text-[15px] text-[var(--cpai-muted)] mt-1 leading-relaxed">
                   {lang === 'fa'
                     ? 'شامل: ۱) کارگاه ساخت مهارت‌های دائمی (SKILL.md) · ۲) آموزش کامل ۱۳ فصلی ساخت حافظه دائمی رایگان برای هوش مصنوعی با Obsidian، Claude و Hermes · ۳) باکس تفکیک‌شده پروتکل MCP'
                     : 'Includes: 1) SKILL.md Masterclass · 2) 13-Chapter Obsidian + Claude + Hermes Permanent AI Memory Course · 3) Dedicated MCP Box'}
@@ -584,21 +584,21 @@ ${customOutputFormat.trim()}
           </div>
 
           {/* 3-Tab Clean Segmented Selector */}
-          <div className="p-1.5 rounded-2xl bg-black/[0.03] dark:bg-white/[0.04] border border-[#ecdcd8] dark:border-[#382645] grid grid-cols-1 md:grid-cols-3 gap-2">
+          <div className="p-2 rounded-[12px] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] grid grid-cols-1 md:grid-cols-3 gap-2.5">
             <button
               type="button"
               onClick={() => {
                 playTactileSound('thock');
                 setSubTab('agent_skills');
               }}
-              className={`p-3 rounded-xl text-right transition-all duration-150 cursor-pointer flex flex-col justify-between gap-1 select-none active:scale-[0.98] ${
+              className={`p-3.5 rounded-[10px] text-right transition-colors cursor-pointer flex flex-col justify-between gap-1.5 select-none ${
                 subTab === 'agent_skills'
-                  ? 'bg-gradient-to-r from-[#e0533c] to-[#c026d3] text-white shadow-sm'
-                  : 'bg-white dark:bg-[#201729] text-[#261a1d] dark:text-[#faedf3] border border-[#ecdcd8]/80 dark:border-[#382645]/80 hover:border-[#e0533c]/40'
+                  ? 'bg-[var(--cpai-primary)] text-white'
+                  : 'bg-[var(--cpai-surface)] text-[var(--cpai-text)] border border-[var(--cpai-border)] hover:border-[var(--cpai-primary)]'
               }`}
             >
               <div className="flex items-center justify-between gap-2 w-full">
-                <div className="flex items-center gap-1.5 font-extrabold text-xs">
+                <div className="flex items-center gap-2 font-bold text-[14px]">
                   <Workflow className="w-4 h-4 shrink-0" />
                   <span>
                     {lang === 'fa'
@@ -606,11 +606,11 @@ ${customOutputFormat.trim()}
                       : '1. AI Skills Masterclass (SKILL.md)'}
                   </span>
                 </div>
-                <span dir="ltr" className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${subTab === 'agent_skills' ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/5 text-[#755e66] dark:text-[#ad99ab]'}`}>
+                <span dir="ltr" className={`text-[13px] font-mono px-2 py-0.5 rounded-md ${subTab === 'agent_skills' ? 'bg-white/20 text-white' : 'bg-[var(--cpai-surface-subtle)] text-[var(--cpai-muted)]'}`}>
                   ۱۲ گام
                 </span>
               </div>
-              <div className={`text-[10px] leading-tight ${subTab === 'agent_skills' ? 'text-white/85' : 'text-[#755e66] dark:text-[#ad99ab]'}`}>
+              <div className={`text-[13px] leading-snug ${subTab === 'agent_skills' ? 'text-white/90' : 'text-[var(--cpai-muted)]'}`}>
                 استاندارد جهانی SKILL.md + آزمایشگاه تست تله‌ها و اسکیل‌ساز زنده
               </div>
             </button>
@@ -621,14 +621,14 @@ ${customOutputFormat.trim()}
                 playTactileSound('thock');
                 setSubTab('obsidian_vault');
               }}
-              className={`p-3 rounded-xl text-right transition-all duration-150 cursor-pointer flex flex-col justify-between gap-1 select-none active:scale-[0.98] ${
+              className={`p-3.5 rounded-[10px] text-right transition-colors cursor-pointer flex flex-col justify-between gap-1.5 select-none ${
                 subTab === 'obsidian_vault'
-                  ? 'bg-gradient-to-r from-[#0d9488] to-[#0f766e] text-white shadow-sm'
-                  : 'bg-white dark:bg-[#201729] text-[#261a1d] dark:text-[#faedf3] border border-[#ecdcd8]/80 dark:border-[#382645]/80 hover:border-[#0d9488]/40'
+                  ? 'bg-[var(--cpai-primary)] text-white'
+                  : 'bg-[var(--cpai-surface)] text-[var(--cpai-text)] border border-[var(--cpai-border)] hover:border-[var(--cpai-primary)]'
               }`}
             >
               <div className="flex items-center justify-between gap-2 w-full">
-                <div className="flex items-center gap-1.5 font-extrabold text-xs">
+                <div className="flex items-center gap-2 font-bold text-[14px]">
                   <Brain className="w-4 h-4 shrink-0" />
                   <span>
                     {lang === 'fa'
@@ -636,11 +636,11 @@ ${customOutputFormat.trim()}
                       : '2. Obsidian Second Brain + Claude & Hermes'}
                   </span>
                 </div>
-                <span dir="ltr" className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${subTab === 'obsidian_vault' ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/5 text-[#755e66] dark:text-[#ad99ab]'}`}>
+                <span dir="ltr" className={`text-[13px] font-mono px-2 py-0.5 rounded-md ${subTab === 'obsidian_vault' ? 'bg-white/20 text-white' : 'bg-[var(--cpai-surface-subtle)] text-[var(--cpai-muted)]'}`}>
                   ۱۳ فصل
                 </span>
               </div>
-              <div className={`text-[10px] leading-tight ${subTab === 'obsidian_vault' ? 'text-white/85' : 'text-[#755e66] dark:text-[#ad99ab]'}`}>
+              <div className={`text-[13px] leading-snug ${subTab === 'obsidian_vault' ? 'text-white/90' : 'text-[var(--cpai-muted)]'}`}>
                 ساخت Vault، ساختار پوشه‌ها و اتصال به هوش مصنوعی با ابزار Hermes
               </div>
             </button>
@@ -651,14 +651,14 @@ ${customOutputFormat.trim()}
                 playTactileSound('thock');
                 setSubTab('mcp_protocol');
               }}
-              className={`p-3 rounded-xl text-right transition-all duration-150 cursor-pointer flex flex-col justify-between gap-1 select-none active:scale-[0.98] ${
+              className={`p-3.5 rounded-[10px] text-right transition-colors cursor-pointer flex flex-col justify-between gap-1.5 select-none ${
                 subTab === 'mcp_protocol'
-                  ? 'bg-gradient-to-r from-[#2563eb] to-[#1d4ed8] text-white shadow-sm'
-                  : 'bg-white dark:bg-[#201729] text-[#261a1d] dark:text-[#faedf3] border border-[#ecdcd8]/80 dark:border-[#382645]/80 hover:border-[#2563eb]/40'
+                  ? 'bg-[var(--cpai-primary)] text-white'
+                  : 'bg-[var(--cpai-surface)] text-[var(--cpai-text)] border border-[var(--cpai-border)] hover:border-[var(--cpai-primary)]'
               }`}
             >
               <div className="flex items-center justify-between gap-2 w-full">
-                <div className="flex items-center gap-1.5 font-extrabold text-xs">
+                <div className="flex items-center gap-2 font-bold text-[14px]">
                   <Terminal className="w-4 h-4 shrink-0" />
                   <span>
                     {lang === 'fa'
@@ -666,11 +666,11 @@ ${customOutputFormat.trim()}
                       : '3. Standalone Cloud Remote MCP Servers'}
                   </span>
                 </div>
-                <span dir="ltr" className={`text-[10px] font-mono px-1.5 py-0.5 rounded ${subTab === 'mcp_protocol' ? 'bg-white/20 text-white' : 'bg-black/5 dark:bg-white/5 text-[#755e66] dark:text-[#ad99ab]'}`}>
+                <span dir="ltr" className={`text-[13px] font-mono px-2 py-0.5 rounded-md ${subTab === 'mcp_protocol' ? 'bg-white/20 text-white' : 'bg-[var(--cpai-surface-subtle)] text-[var(--cpai-muted)]'}`}>
                   ۱۲ فصل + ۱۱ سرور
                 </span>
               </div>
-              <div className={`text-[10px] leading-tight ${subTab === 'mcp_protocol' ? 'text-white/85' : 'text-[#755e66] dark:text-[#ad99ab]'}`}>
+              <div className={`text-[13px] leading-snug ${subTab === 'mcp_protocol' ? 'text-white/90' : 'text-[var(--cpai-muted)]'}`}>
                 اتصال مستقیم با لینک به سرورهای ابری (بدون کامند پرومپت) + جعبه ابزار ۱۱ سرور
               </div>
             </button>
@@ -711,6 +711,42 @@ ${customOutputFormat.trim()}
           isStepListVisible={aiSkillsView === 'lesson'}
           isMobileDrawerOpen={isMobileStepsOpen}
           onToggleMobileDrawer={setIsMobileStepsOpen}
+          pinnedCardFooter={
+            aiSkillsView === 'lesson' && currentModule ? (
+              <FocusedLessonFooter
+                lang={lang}
+                compact
+                boundary={skillStepBoundary}
+                onPrev={() =>
+                  handleSelectSkillStep(
+                    stepBackward(skillStepBoundary.currentIndex, CURRICULUM_MODULES.length)
+                  )
+                }
+                onNext={() =>
+                  handleSelectSkillStep(
+                    stepForward(skillStepBoundary.currentIndex, CURRICULUM_MODULES.length)
+                  )
+                }
+                secondaryAction={
+                  skillStepBoundary.currentIndex === 1
+                    ? {
+                        label: lang === 'fa' ? 'مشاهده جدول مقایسه مفاهیم' : 'Open comparison table',
+                        onClick: () => setAiSkillsView('comparison')
+                      }
+                    : [4, 5, 7, 8].includes(skillStepBoundary.currentIndex)
+                    ? {
+                        label: lang === 'fa' ? 'باز کردن آزمایشگاه و سندباکس' : 'Open lab & sandbox',
+                        onClick: () => setAiSkillsView('sandbox')
+                      }
+                    : undefined
+                }
+                finalStepCta={{
+                  label: lang === 'fa' ? 'ورود به آزمایشگاه و ساخت SKILL.md' : 'Open Lab & SKILL.md Builder',
+                  onClick: () => setAiSkillsView('sandbox')
+                }}
+              />
+            ) : undefined
+          }
         >
           {aiSkillsView === 'lesson' && currentModule && (
             <article className="space-y-6" data-testid="ai-skills-active-step">
@@ -789,39 +825,6 @@ ${customOutputFormat.trim()}
 
               {/* Calm Single-Surface Key Takeaway */}
               <LessonTakeawayCallout lang={lang} text={currentModule.keyTakeawayFa} />
-
-              {/* Single-Primary-CTA Footer Navigation */}
-              <FocusedLessonFooter
-                lang={lang}
-                boundary={skillStepBoundary}
-                onPrev={() =>
-                  handleSelectSkillStep(
-                    stepBackward(skillStepBoundary.currentIndex, CURRICULUM_MODULES.length)
-                  )
-                }
-                onNext={() =>
-                  handleSelectSkillStep(
-                    stepForward(skillStepBoundary.currentIndex, CURRICULUM_MODULES.length)
-                  )
-                }
-                secondaryAction={
-                  skillStepBoundary.currentIndex === 1
-                    ? {
-                        label: lang === 'fa' ? 'مشاهده جدول مقایسه مفاهیم' : 'Open comparison table',
-                        onClick: () => setAiSkillsView('comparison')
-                      }
-                    : [4, 5, 7, 8].includes(skillStepBoundary.currentIndex)
-                    ? {
-                        label: lang === 'fa' ? 'باز کردن آزمایشگاه و سندباکس' : 'Open lab & sandbox',
-                        onClick: () => setAiSkillsView('sandbox')
-                      }
-                    : undefined
-                }
-                finalStepCta={{
-                  label: lang === 'fa' ? 'ورود به آزمایشگاه و ساخت SKILL.md' : 'Open Lab & SKILL.md Builder',
-                  onClick: () => setAiSkillsView('sandbox')
-                }}
-              />
             </article>
           )}
 
@@ -892,6 +895,40 @@ ${customOutputFormat.trim()}
           isStepListVisible={obsidianView === 'lesson'}
           isMobileDrawerOpen={isObsidianDrawerOpen}
           onToggleMobileDrawer={setIsObsidianDrawerOpen}
+          pinnedCardFooter={
+            obsidianView === 'lesson' && currentObsidianStep ? (
+              <FocusedLessonFooter
+                lang={lang}
+                compact
+                boundary={obsidianStepBoundary}
+                onPrev={() =>
+                  handleSelectObsidianStep(
+                    stepBackward(obsidianStepBoundary.currentIndex, OBSIDIAN_SECOND_BRAIN_STEPS.length)
+                  )
+                }
+                onNext={() =>
+                  handleSelectObsidianStep(
+                    stepForward(obsidianStepBoundary.currentIndex, OBSIDIAN_SECOND_BRAIN_STEPS.length)
+                  )
+                }
+                secondaryAction={
+                  obsidianStepBoundary.currentIndex <= 3
+                    ? {
+                        label: lang === 'fa' ? 'مشاهده مقایسه و معماری والت' : 'Open comparison & Vault',
+                        onClick: () => setObsidianView('comparison')
+                      }
+                    : {
+                        label: lang === 'fa' ? 'راهنمای اتصال و ۴ پرامپت آماده' : 'Connection & 4 prompts',
+                        onClick: () => setObsidianView('connect')
+                      }
+                }
+                finalStepCta={{
+                  label: lang === 'fa' ? 'ورود به راهنمای اتصال و پرامپت‌ها' : 'Open Connection & Prompts',
+                  onClick: () => setObsidianView('connect')
+                }}
+              />
+            ) : undefined
+          }
         >
           {obsidianView === 'lesson' && currentObsidianStep && (
             <article className="space-y-6" data-testid="obsidian-active-step">
@@ -944,36 +981,6 @@ ${customOutputFormat.trim()}
                 labelFa="نکته کلیدی و تجربه عملی"
                 labelEn="Key Takeaway"
                 text={currentObsidianStep.proTipFa}
-              />
-
-              <FocusedLessonFooter
-                lang={lang}
-                boundary={obsidianStepBoundary}
-                onPrev={() =>
-                  handleSelectObsidianStep(
-                    stepBackward(obsidianStepBoundary.currentIndex, OBSIDIAN_SECOND_BRAIN_STEPS.length)
-                  )
-                }
-                onNext={() =>
-                  handleSelectObsidianStep(
-                    stepForward(obsidianStepBoundary.currentIndex, OBSIDIAN_SECOND_BRAIN_STEPS.length)
-                  )
-                }
-                secondaryAction={
-                  obsidianStepBoundary.currentIndex <= 3
-                    ? {
-                        label: lang === 'fa' ? 'مشاهده مقایسه و معماری والت' : 'Open comparison & Vault',
-                        onClick: () => setObsidianView('comparison')
-                      }
-                    : {
-                        label: lang === 'fa' ? 'راهنمای اتصال و ۴ پرامپت آماده' : 'Connection & 4 prompts',
-                        onClick: () => setObsidianView('connect')
-                      }
-                }
-                finalStepCta={{
-                  label: lang === 'fa' ? 'ورود به راهنمای اتصال و پرامپت‌ها' : 'Open Connection & Prompts',
-                  onClick: () => setObsidianView('connect')
-                }}
               />
             </article>
           )}
@@ -1033,6 +1040,45 @@ ${customOutputFormat.trim()}
           isStepListVisible={mcpView === 'lesson'}
           isMobileDrawerOpen={isMcpDrawerOpen}
           onToggleMobileDrawer={setIsMcpDrawerOpen}
+          pinnedCardFooter={
+            mcpView === 'lesson' && currentMcpStep ? (
+              <FocusedLessonFooter
+                lang={lang}
+                compact
+                boundary={mcpStepBoundary}
+                onPrev={() =>
+                  handleSelectMcpStep(
+                    stepBackward(mcpStepBoundary.currentIndex, MCP_MASTERCLASS_STEPS.length)
+                  )
+                }
+                onNext={() =>
+                  handleSelectMcpStep(
+                    stepForward(mcpStepBoundary.currentIndex, MCP_MASTERCLASS_STEPS.length)
+                  )
+                }
+                secondaryAction={
+                  mcpStepBoundary.currentIndex <= 2
+                    ? {
+                        label: lang === 'fa' ? 'معماری ابری و جدول احراز هویت' : 'Cloud Architecture & Auth',
+                        onClick: () => setMcpView('architecture')
+                      }
+                    : mcpStepBoundary.currentIndex <= 9
+                      ? {
+                          label: lang === 'fa' ? 'جعبه ابزار ۱۱ سرور ابری آماده' : 'Open 11 Cloud Servers Toolbox',
+                          onClick: () => setMcpView('toolbox')
+                        }
+                      : {
+                          label: lang === 'fa' ? 'مشاهده جدول عیب‌یابی (۷ خطا)' : 'Open troubleshooting guide',
+                          onClick: () => setMcpView('troubleshooting')
+                        }
+                }
+                finalStepCta={{
+                  label: lang === 'fa' ? 'ورود به جعبه ابزار ۱۱ سرور ابری آماده' : 'Open Cloud MCP Toolbox (11)',
+                  onClick: () => setMcpView('toolbox')
+                }}
+              />
+            ) : undefined
+          }
         >
           {mcpView === 'lesson' && currentMcpStep && (
             <article className="space-y-6" data-testid="mcp-active-step">
@@ -1089,41 +1135,6 @@ ${customOutputFormat.trim()}
                 labelFa="نکته کلیدی و تجربی"
                 labelEn="Key Takeaway"
                 text={currentMcpStep.proTipFa}
-              />
-
-              <FocusedLessonFooter
-                lang={lang}
-                boundary={mcpStepBoundary}
-                onPrev={() =>
-                  handleSelectMcpStep(
-                    stepBackward(mcpStepBoundary.currentIndex, MCP_MASTERCLASS_STEPS.length)
-                  )
-                }
-                onNext={() =>
-                  handleSelectMcpStep(
-                    stepForward(mcpStepBoundary.currentIndex, MCP_MASTERCLASS_STEPS.length)
-                  )
-                }
-                secondaryAction={
-                  mcpStepBoundary.currentIndex <= 2
-                    ? {
-                        label: lang === 'fa' ? 'معماری ابری و جدول احراز هویت' : 'Cloud Architecture & Auth',
-                        onClick: () => setMcpView('architecture')
-                      }
-                    : mcpStepBoundary.currentIndex <= 9
-                      ? {
-                          label: lang === 'fa' ? 'جعبه ابزار ۱۱ سرور ابری آماده' : 'Open 11 Cloud Servers Toolbox',
-                          onClick: () => setMcpView('toolbox')
-                        }
-                      : {
-                          label: lang === 'fa' ? 'مشاهده جدول عیب‌یابی (۷ خطا)' : 'Open troubleshooting guide',
-                          onClick: () => setMcpView('troubleshooting')
-                        }
-                }
-                finalStepCta={{
-                  label: lang === 'fa' ? 'ورود به جعبه ابزار ۱۱ سرور ابری آماده' : 'Open Cloud MCP Toolbox (11)',
-                  onClick: () => setMcpView('toolbox')
-                }}
               />
             </article>
           )}

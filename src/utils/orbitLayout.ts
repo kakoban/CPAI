@@ -111,6 +111,22 @@ export const stepOrbitSessionInOrder = <T extends string>(
   return moveOrbitSessionInOrder(order, sourceId, toIdx);
 };
 
+/**
+ * Moves sourceId one slot up (-1) or down (+1) in a linear vertical list
+ * without wrapping around the top or bottom edges.
+ */
+export const moveOrbitSessionByDelta = <T extends string>(
+  order: readonly T[],
+  sourceId: T,
+  delta: -1 | 1
+): T[] => {
+  const fromIdx = order.indexOf(sourceId);
+  if (fromIdx < 0 || order.length <= 1) return [...order];
+  const targetIdx = fromIdx + delta;
+  if (targetIdx < 0 || targetIdx >= order.length) return [...order];
+  return moveOrbitSessionInOrder(order, sourceId, targetIdx);
+};
+
 export const sortSessionsByOrbitOrder = <T extends { id: string }>(
   sessions: readonly T[],
   order: unknown

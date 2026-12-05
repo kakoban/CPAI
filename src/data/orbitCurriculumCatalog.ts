@@ -31,9 +31,9 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
     titleFa: 'دموی ۱۵ دقیقه‌ای خروجی نهایی و معماری ترکیبی آفیس و گوگل',
     titleEn: '15-Min Final Demo & Office + Workspace Architecture',
     subFa: 'چشم‌انداز خط تولید اتوماتیک از اکسل دسکتاپ تا ورک‌اسپیس ابری + پرامپت AI (۳۰ دقیقه)',
-    deliverableFa: 'ترسیم نقشه جریان داده میان Excel/Python و Drive، Sheets، Forms، Gmail و Calendar',
+    deliverableFa: 'ترسیم نقشه جریان داده میان Excel/VBA و Drive، Sheets، Forms، Gmail و Calendar',
     expectedOutcomesFa: [
-      'شناخت نقش هر ابزار در ترکیب مایکروسافت و گوگل: Excel/VBA/Python برای فایل دسکتاپ، Drive/Sheets/Forms/Apps Script برای تیم آنلاین',
+      'شناخت نقش هر ابزار در ترکیب مایکروسافت و گوگل: Excel/VBA برای فایل دسکتاپ، Drive/Sheets/Forms/Apps Script برای تیم آنلاین',
       'مشاهده عینی خروجی نهایی دوره و نحوه تبدیل کارهای تکراری ۱۵ و ۳۰ دقیقه‌ای به اتوماسیون با AI'
     ]
   },
@@ -43,13 +43,13 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
     sessionNumFa: 'جلسه ۱',
     sessionTitleFa: 'ترکیب هوشمند مایکروسافت و گوگل؛ از اکسل و VBA تا ورک‌اسپیس',
     num: '۱-۲',
-    titleFa: 'خودکارسازی اکسل و آفیس (EVM، ماکرو VBA، JS و پایتون + AI)',
-    titleEn: 'Excel & Office EVM Automation (VBA, JS, Python + AI)',
-    subFa: 'مرجع ۵ بسته EVM، یونیکد فارسی VBA با ChrW، HTML آفلاین، python-docx/pptx و ۱۱ تمرین (۷۵ دقیقه)',
-    deliverableFa: 'تحلیل ۵ بسته EVM، اجرای ماکرو VBA با متن فارسی سالم یا خروجی Word/PPTX و تولید/دیباگ کد با پرامپت‌های AI',
+    titleFa: 'خودکارسازی اکسل و آفیس (EVM، ماکرو VBA و جاوااسکریپت + AI)',
+    titleEn: 'Excel & Office EVM Automation (VBA, JS + AI)',
+    subFa: 'مرجع ۵ بسته EVM، یونیکد فارسی VBA با ChrW، HTML آفلاین، Office Scripts و ۱۱ تمرین (۶۰ دقیقه)',
+    deliverableFa: 'تحلیل ۵ بسته EVM، اجرای ماکرو VBA با متن فارسی سالم یا داشبورد آفلاین HTML+JS با پرامپت‌های AI',
     expectedOutcomesFa: [
       'تسلط بر فرمول‌های PV، EV، CPI، SPI، EAC و تله TCPI هنگام AC > BAC روی داده‌های کسب‌وکار/دیسیپلین خودتان',
-      'انتخاب درست و اجرای ماکرو VBA دسکتاپ (با تابع یونیکد U/Q)، HTML+JS آفلاین، Office Scripts و پایتون به‌کمک پرامپت‌نویسی به AI'
+      'انتخاب درست و اجرای ماکرو VBA دسکتاپ (با تابع یونیکد U/Q)، HTML+JS آفلاین و Office Scripts به‌کمک پرامپت‌نویسی به AI'
     ]
   },
   {
@@ -110,6 +110,21 @@ export const ORBIT_MODULES_CATALOG: OrbitModuleCatalogItem[] = [
     expectedOutcomesFa: [
       'آشنایی با محیط Apps Script داخل Sheets/Drive و استفاده از پرامپت استاندارد برای ساخت و دیباگ اسکریپت‌های ایمن',
       'ایجاد منوی اختصاصی داخل شیت و تعریف Trigger زمان‌بندی‌شده یا هنگام ثبت فرم بدون نیاز به دانش برنامه‌نویسی'
+    ]
+  },
+  {
+    id: 's1_colab_ml',
+    sessionId: 's1',
+    sessionNumFa: 'جلسه ۱',
+    sessionTitleFa: 'ترکیب هوشمند مایکروسافت و گوگل؛ از اکسل و VBA تا ورک‌اسپیس',
+    num: '۱-۷',
+    titleFa: 'گوگل کولب (Colab)؛ پیش‌بینی مصرف انرژی با رگرسیون خطی (فصل ۷)',
+    titleEn: 'Google Colab: Load Forecasting with Scikit-Learn',
+    subFa: 'آموزش مدل LinearRegression روی دمای هوای دماوند، بویلر/چیلر و رسم نمودار پیش‌بینی (۵۰ دقیقه)',
+    deliverableFa: 'اجرای نوت‌بوک Google Colab برای پیش‌بینی مصرف گاز بویلر (Boiler_Room_Main) و برق چیلر (Chiller_Plant_01) و بررسی حد اشباع',
+    expectedOutcomesFa: [
+      'ساخت مدل رگرسیون خطی ساده با Scikit-Learn روی Google Colab بدون نیاز به نصب و محاسبه R² Score و شیب مصرف',
+      'تخمین مصرف گاز و برق سناریوهای سرد آینده دماوند، رسم نمودار Matplotlib و شناخت محدودیت ظرفیت نامی (حد اشباع)'
     ]
   },
 

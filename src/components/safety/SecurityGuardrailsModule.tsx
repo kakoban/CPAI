@@ -219,6 +219,25 @@ export const SecurityGuardrailsModule: React.FC<SecurityGuardrailsModuleProps> =
       isStepListVisible={activeView === 'lesson'}
       isMobileDrawerOpen={isMobileDrawerOpen}
       onToggleMobileDrawer={setIsMobileDrawerOpen}
+      pinnedCardFooter={
+        activeView === 'lesson' ? (
+          <FocusedLessonFooter
+            lang={lang}
+            compact
+            boundary={boundary}
+            onPrev={() => handleSelectStep(boundary.currentIndex - 1)}
+            onNext={() => handleSelectStep(boundary.currentIndex + 1)}
+            secondaryAction={{
+              label: isFa ? 'چک‌لیست پیش‌پرواز' : 'Pre-Flight Checklist',
+              onClick: () => setActiveView('checklist')
+            }}
+            finalStepCta={{
+              label: isFa ? 'اجرای چک‌لیست پیش‌پرواز امنیتی' : 'Run Security Pre-Flight Checklist',
+              onClick: () => setActiveView('checklist')
+            }}
+          />
+        ) : undefined
+      }
     >
       {activeView === 'lesson' ? (
         <article className="space-y-6">
@@ -421,21 +440,6 @@ export const SecurityGuardrailsModule: React.FC<SecurityGuardrailsModuleProps> =
           <LessonTakeawayCallout
             lang={lang}
             text={isFa ? currentStep.takeawayFa : currentStep.takeawayEn}
-          />
-
-          <FocusedLessonFooter
-            lang={lang}
-            boundary={boundary}
-            onPrev={() => handleSelectStep(boundary.currentIndex - 1)}
-            onNext={() => handleSelectStep(boundary.currentIndex + 1)}
-            secondaryAction={{
-              label: isFa ? 'چک‌لیست پیش‌پرواز' : 'Pre-Flight Checklist',
-              onClick: () => setActiveView('checklist')
-            }}
-            finalStepCta={{
-              label: isFa ? 'اجرای چک‌لیست پیش‌پرواز امنیتی' : 'Run Security Pre-Flight Checklist',
-              onClick: () => setActiveView('checklist')
-            }}
           />
         </article>
       ) : (

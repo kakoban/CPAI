@@ -98,9 +98,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       : 'text-[#5d6b73] dark:text-[#9aa8b0] hover:bg-[#fbf2ec] dark:hover:bg-[#201729] hover:text-[#261a1d] dark:hover:text-[#faedf3]'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5 truncate">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className={`font-serif font-bold text-xs px-1.5 py-0.5 rounded ${
+                      className={`font-serif font-bold text-xs px-1.5 py-0.5 rounded shrink-0 ${
                         isActive
                           ? 'bg-[#e0533c] text-white dark:bg-[#fb7185] dark:text-[#0f1a1e]'
                           : 'bg-[#d9dad5]/50 dark:bg-[#2d3942] text-[#5d6b73] dark:text-[#9aa8b0]'
@@ -108,7 +108,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     >
                       {romanNumerals[index]}
                     </span>
-                    <span className="truncate">{t.phasesNav[index]}</span>
+                    <span className="leading-snug whitespace-normal break-words">{t.phasesNav[index]}</span>
                   </div>
 
                   <div className="flex items-center gap-1.5 shrink-0 ms-2">

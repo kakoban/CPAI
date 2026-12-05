@@ -138,37 +138,37 @@ export const Session2PromptDefinitionModule: React.FC<Session2PromptDefinitionPr
         ? 'چرا کیفیت ورودی شما مستقیماً تعیین‌کننده دقت و قابلیت استناد خروجی است.'
         : 'Why input clarity directly governs output accuracy and auditability.',
       content: (
-        <div className="space-y-4">
-          <div className="p-5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-2.5">
-            <h4 className="text-base sm:text-lg font-extrabold text-[var(--cpai-text)] leading-snug">
+        <div className="space-y-6">
+          <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-2.5">
+            <h4 className="text-[18px] font-bold text-[var(--cpai-text)] leading-snug">
               {isFa
                 ? 'پرامپت یعنی «دستورالعمل، مسئله، داده و چارچوبی که به هوش مصنوعی می‌دهید» تا دقیقاً پاسخ مطلوب شما را تولید کند.'
                 : 'A Prompt is the instruction, context, data, and constraints you give an AI model to shape its exact response.'}
             </h4>
-            <p className="text-sm text-[var(--cpai-muted)] leading-relaxed">
+            <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
               {isFa
                 ? 'برخلاف جستجوی گوگل که فقط دنبال کلمات کلیدی می‌گردد، مدل زبانی بزرگ (LLM) کل نیت، نقش، داده‌های زمینه‌ای و قالب مورد انتظار شما را تحلیل می‌کند. هر جزئیاتی که ننویسید، مدل حدس می‌زند.'
                 : 'Unlike keyword search, an LLM reads intent, persona, background, and output rules. Anything omitted gets guessed.'}
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-            <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-error-bg)] border border-[var(--cpai-error-border)] space-y-1.5">
-              <div className="text-xs font-bold text-[var(--cpai-error)]">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-error-bg)] border border-[var(--cpai-error-border)] space-y-2">
+              <div className="text-[13.5px] font-bold text-[var(--cpai-error)]">
                 {isFa ? 'ورودی خام و مبهم (۱ خطی)' : 'Raw 1-Line Vague Prompt'}
               </div>
-              <p className="text-sm text-[var(--cpai-text)] leading-relaxed">
+              <p className="text-[16px] text-[var(--cpai-text)] leading-[1.9]">
                 {isFa
                   ? 'پرامپت مبهم (۱ خطی) ← پاسخ عمومی، تکراری یا همراه با حدس و خطا'
                   : 'Vague 1-line prompt -> Generic, guesswork-heavy output'}
               </p>
             </div>
 
-            <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-success-bg)] border border-[var(--cpai-success-border)] space-y-1.5">
-              <div className="text-xs font-bold text-[var(--cpai-success-text)]">
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-success-bg)] border border-[var(--cpai-success-border)] space-y-2">
+              <div className="text-[13.5px] font-bold text-[var(--cpai-success-text)]">
                 {isFa ? 'پرامپت مهندسی‌شده' : 'Engineered Prompt'}
               </div>
-              <p className="text-sm font-semibold text-[var(--cpai-text)] leading-relaxed">
+              <p className="text-[16px] font-semibold text-[var(--cpai-text)] leading-[1.9]">
                 {isFa
                   ? 'پرامپت مهندسی‌شده (دستور + زمینه + قید + قالب) ← خروجی دقیق و قابل ممیزی'
                   : 'Structured prompt (Role + Context + Task + Format) -> Actionable, auditable output'}
@@ -177,28 +177,28 @@ export const Session2PromptDefinitionModule: React.FC<Session2PromptDefinitionPr
           </div>
 
           {isFa && (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs sm:text-sm pt-1">
-              <div className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] space-y-1">
-                <div className="font-bold text-[var(--cpai-primary-strong)]">۱. استعاره تکمیل خودکار موبایل (Autocomplete)</div>
-                <p className="text-[var(--cpai-muted)] leading-relaxed">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-5 pt-1">
+              <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2">
+                <div className="text-[18px] font-bold text-[var(--cpai-text)]">۱. استعاره تکمیل خودکار موبایل (Autocomplete)</div>
+                <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                   وقتی تایپ می‌کنید «به امید»، گوشی کلمه «دیدار» را حدس می‌زند. مدل زبانی نیز دقیقا بر اساس بافت قبلی، محتمل‌ترین ادامه متن را پیش‌بینی می‌کند.
                 </p>
               </div>
-              <div className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] space-y-1">
-                <div className="font-bold text-amber-700 dark:text-amber-400">۲. دوست متملق و آزمون عکس یک‌کلمه‌ای</div>
-                <p className="text-[var(--cpai-muted)] leading-relaxed">
+              <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2">
+                <div className="text-[18px] font-bold text-[var(--cpai-text)]">۲. دوست متملق و آزمون عکس یک‌کلمه‌ای</div>
+                <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                   اگر درباره یک عکس بپرسید «چرا زیباست؟» ۱۰ دلیل می‌آورد و با کلمه «زشت» ۱۰ دلیل متضاد! AI مثل دوستی است که همیشه با ایده شما موافقت می‌کند مگر اینکه بی‌طرفانه و نقادانه سوال بپرسید.
                 </p>
               </div>
-              <div className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] space-y-1">
-                <div className="font-bold text-emerald-700 dark:text-emerald-400">۳. خورشید و ذره‌بین</div>
-                <p className="text-[var(--cpai-muted)] leading-relaxed">
+              <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2">
+                <div className="text-[18px] font-bold text-[var(--cpai-text)]">۳. خورشید و ذره‌بین</div>
+                <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                   هوش مصنوعی مثل نور خورشید پرقدرت اما پراکنده است؛ پرامپت دقیق شما حکم ذره‌بینی را دارد که نور را روی یک هدف مشخص متمرکز می‌کند تا نتیجه عملی بدهد.
                 </p>
               </div>
-              <div className="p-3.5 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] space-y-1">
-                <div className="font-bold text-purple-700 dark:text-purple-400">۴. میز کار ۱۳۰۰ صفحه‌ای (Context Window)</div>
-                <p className="text-[var(--cpai-muted)] leading-relaxed">
+              <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2">
+                <div className="text-[18px] font-bold text-[var(--cpai-text)]">۴. میز کار ۱۳۰۰ صفحه‌ای (Context Window)</div>
+                <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                   حافظه کوتاه‌مدت چت مثل یک میز کار است؛ اگر بیش از حد گزارش و پیام روی آن بریزید، برگه‌های قدیمی ابتدای گفتگو از لبه میز می‌افتند و مدل دستورالعمل اول را فراموش می‌کند.
                 </p>
               </div>
@@ -215,46 +215,46 @@ export const Session2PromptDefinitionModule: React.FC<Session2PromptDefinitionPr
       title: isFa ? 'سه سطح پرامپت‌نویسی: از ساده تا استاندارد سازمانی' : '3 Levels of Prompting',
       category: isFa ? 'سطوح بلوغ' : 'Prompting Levels',
       content: (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <div className="p-4 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface-subtle)] space-y-2">
-            <div className="flex items-center justify-between text-xs text-[var(--cpai-muted)]">
-              <span className="font-bold">{isFa ? 'سطح ۱ · ساده' : 'Level 1 · Basic'}</span>
-              <span dir="ltr" className="font-mono">Zero-Shot</span>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+          <div className="p-5 sm:p-6 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] shadow-[var(--cpai-shadow)] space-y-2.5 flex flex-col">
+            <div className="flex items-center justify-between text-[13px] text-[var(--cpai-muted)]">
+              <span className="font-semibold">{isFa ? 'سطح ۱ · ساده' : 'Level 1 · Basic'}</span>
+              <span dir="ltr" className="font-mono px-2 py-0.5 rounded-md bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)]">Zero-Shot</span>
             </div>
-            <h4 className="font-bold text-sm text-[var(--cpai-text)]">
+            <h4 className="font-bold text-[18px] text-[var(--cpai-text)] leading-snug">
               {isFa ? 'پرامپت مستقیم بدون نمونه' : 'Direct Zero-Shot Prompt'}
             </h4>
-            <p className="text-xs sm:text-sm text-[var(--cpai-muted)] leading-relaxed">
+            <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
               {isFa
                 ? 'یک درخواست کوتاه بدون مثال یا داده کمکی (مثلاً: «یک چک‌لیست ایمنی کارگاه بنویس»). برای پرسش‌های عمومی سریع است اما در کار سازمانی دقیق نیست.'
                 : 'A direct ask without examples or background (e.g., "Write a site safety checklist"). Fast for trivia, too vague for enterprise work.'}
             </p>
           </div>
 
-          <div className="p-4 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface-subtle)] space-y-2">
-            <div className="flex items-center justify-between text-xs text-[var(--cpai-primary)]">
-              <span className="font-bold">{isFa ? 'سطح ۲ · الگو محور' : 'Level 2 · Pattern'}</span>
-              <span dir="ltr" className="font-mono">Few-Shot</span>
+          <div className="p-5 sm:p-6 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] shadow-[var(--cpai-shadow)] space-y-2.5 flex flex-col">
+            <div className="flex items-center justify-between text-[13px] text-[var(--cpai-muted)]">
+              <span className="font-semibold">{isFa ? 'سطح ۲ · الگو محور' : 'Level 2 · Pattern'}</span>
+              <span dir="ltr" className="font-mono px-2 py-0.5 rounded-md bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)]">Few-Shot</span>
             </div>
-            <h4 className="font-bold text-sm text-[var(--cpai-text)]">
+            <h4 className="font-bold text-[18px] text-[var(--cpai-text)] leading-snug">
               {isFa ? 'پرامپت همراه با ۱ تا ۳ نمونه واقعی' : 'Few-Shot Prompting'}
             </h4>
-            <p className="text-xs sm:text-sm text-[var(--cpai-muted)] leading-relaxed">
+            <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
               {isFa
                 ? 'در کنار دستور، ۱ یا ۲ نمونه از نامه، جدول یا گزارش استاندارد سازمان خود را می‌گذارید تا هوش مصنوعی دقیقاً لحن و ساختار شما را تقلید کند.'
                 : 'Provide 1-3 real examples alongside your instruction so the model mirrors your exact corporate tone and schema.'}
             </p>
           </div>
 
-          <div className="p-4 rounded-[var(--cpai-radius)] border border-[var(--cpai-primary)]/40 bg-[var(--cpai-primary-soft)] space-y-2">
-            <div className="flex items-center justify-between text-xs text-[var(--cpai-primary)]">
-              <span className="font-bold">{isFa ? 'سطح ۳ · استاندارد دوره' : 'Level 3 · Course Standard'}</span>
-              <span dir="ltr" className="font-mono">RCTO</span>
+          <div className="p-5 sm:p-6 rounded-[12px] border border-[var(--cpai-primary)]/45 bg-[var(--cpai-primary-soft)] shadow-[var(--cpai-shadow)] space-y-2.5 flex flex-col">
+            <div className="flex items-center justify-between text-[13px] text-[var(--cpai-primary-strong)]">
+              <span className="font-semibold">{isFa ? 'سطح ۳ · استاندارد دوره' : 'Level 3 · Course Standard'}</span>
+              <span dir="ltr" className="font-mono px-2 py-0.5 rounded-md bg-[var(--cpai-surface)] border border-[var(--cpai-primary)]/30">RCTO</span>
             </div>
-            <h4 className="font-bold text-sm text-[var(--cpai-text)]">
+            <h4 className="font-bold text-[18px] text-[var(--cpai-text)] leading-snug">
               {isFa ? 'مهندسی پرامپت ساختاریافته (RCTO)' : 'Structured Prompt Engineering'}
             </h4>
-            <p className="text-xs sm:text-sm text-[var(--cpai-text)] leading-relaxed">
+            <p className="text-[16px] text-[var(--cpai-text)] leading-[1.9]">
               {isFa
                 ? 'ترکیب شفاف نقش، بافت واقعی، وظیفه دقیق، قیدهای عدم توهم («اگر نبود بنویس نامشخص») و فرمت خروجی؛ فرمولی که در بخش ۲-۲ یاد می‌گیرید.'
                 : 'Combines Role, Context, Task, anti-hallucination guardrails, and exact Output schema—covered step-by-step in 2-2.'}
@@ -272,7 +272,7 @@ export const Session2PromptDefinitionModule: React.FC<Session2PromptDefinitionPr
       category: isFa ? 'تمرین فوری' : 'Quick Practice',
       content: (
         <div className="space-y-4">
-          <p className="text-sm text-[var(--cpai-muted)] leading-relaxed">
+          <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
             {isFa
               ? 'پیش از رفتن به فرمول چهارضلعی ۲-۲، این نمونه پرامپت ساختاریافته را مستقیماً در سندباکس تست کنید:'
               : 'Before jumping to the 4-pillar formula in 2-2, try this structured prompt directly in the sandbox:'}
@@ -485,90 +485,94 @@ export const Session2RctoPromptingModule: React.FC<Session2RctoPromptingProps> =
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-error-bg)] border border-[var(--cpai-error-border)] space-y-2.5">
-              <div className="text-xs font-bold text-[var(--cpai-error)] flex items-center gap-1.5">
-                <span>✕</span>
-                <span>
-                  {isFa
-                    ? `پرامپت ضعیف و مبهم در ${discMeta.shortTitleFa}`
-                    : `Weak Prompt in ${discMeta.shortTitleEn}`}
-                </span>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-error-bg)] border border-[var(--cpai-error-border)] space-y-3 flex flex-col justify-between">
+              <div className="space-y-3">
+                <div className="text-[14px] font-bold text-[var(--cpai-error)] flex items-center gap-1.5">
+                  <span>✕</span>
+                  <span>
+                    {isFa
+                      ? `پرامپت ضعیف و مبهم در ${discMeta.shortTitleFa}`
+                      : `Weak Prompt in ${discMeta.shortTitleEn}`}
+                  </span>
+                </div>
+                <p className="text-[16px] text-[var(--cpai-text)] leading-[1.9] font-medium">
+                  «{isFa ? disciplinePromptPair.weakPromptFa : disciplinePromptPair.weakPromptEn}»
+                </p>
               </div>
-              <div className="p-3 rounded-lg bg-[var(--cpai-surface)] border border-[var(--cpai-error-border)] text-xs sm:text-sm text-[var(--cpai-text)] leading-relaxed">
-                {isFa ? disciplinePromptPair.weakPromptFa : disciplinePromptPair.weakPromptEn}
-              </div>
-              <p className="text-xs text-[var(--cpai-muted)] leading-relaxed">
+              <p className="text-[14px] text-[var(--cpai-muted)] leading-[1.85] pt-3 border-t border-[var(--cpai-error-border)]">
                 {isFa ? disciplinePromptPair.weakCritiqueFa : disciplinePromptPair.weakCritiqueEn}
               </p>
             </div>
 
-            <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-success-bg)] border border-[var(--cpai-success-border)] space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[var(--cpai-success-text)] flex items-center gap-1.5">
-                  <span>✓</span>
-                  <span>
-                    {isFa
-                      ? `پرامپت مهندسی‌شده RCTO (${discMeta.shortTitleFa})`
-                      : `Engineered RCTO Prompt (${discMeta.shortTitleEn})`}
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-success-bg)] border border-[var(--cpai-success-border)] space-y-3 flex flex-col justify-between">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[14px] font-bold text-[var(--cpai-success-text)] flex items-center gap-1.5">
+                    <span>✓</span>
+                    <span>
+                      {isFa
+                        ? `پرامپت مهندسی‌شده RCTO (${discMeta.shortTitleFa})`
+                        : `Engineered RCTO Prompt (${discMeta.shortTitleEn})`}
+                    </span>
                   </span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => copyToClipboard(engineeredText, 'demo_disc_prompt')}
-                  className="text-xs font-semibold text-[var(--cpai-success-text)] hover:underline inline-flex items-center gap-1 cursor-pointer"
-                >
-                  {copiedId === 'demo_disc_prompt' ? (
-                    <>
-                      <Check className="w-3.5 h-3.5" />
-                      <span>{isFa ? 'کپی شد' : 'Copied'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>{isFa ? 'کپی پرامپت' : 'Copy'}</span>
-                    </>
-                  )}
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => copyToClipboard(engineeredText, 'demo_disc_prompt')}
+                    className="text-[13px] font-semibold text-[var(--cpai-success-text)] hover:underline inline-flex items-center gap-1 cursor-pointer"
+                  >
+                    {copiedId === 'demo_disc_prompt' ? (
+                      <>
+                        <Check className="w-4 h-4" />
+                        <span>{isFa ? 'کپی شد' : 'Copied'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4" />
+                        <span>{isFa ? 'کپی پرامپت' : 'Copy'}</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+
+                <div className="text-[15px] text-[var(--cpai-text)] leading-[1.9] space-y-2">
+                  <div>
+                    <span dir="ltr" className="inline-block me-1.5 font-bold text-[var(--cpai-primary)] font-mono">[Role]</span>
+                    <span>
+                      {isFa
+                        ? disciplinePromptPair.engineeredBreakdownFa.role
+                        : disciplinePromptPair.engineeredBreakdownEn.role}
+                    </span>
+                  </div>
+                  <div>
+                    <span dir="ltr" className="inline-block me-1.5 font-bold text-[var(--cpai-primary)] font-mono">[Context]</span>
+                    <span>
+                      {isFa
+                        ? disciplinePromptPair.engineeredBreakdownFa.context
+                        : disciplinePromptPair.engineeredBreakdownEn.context}
+                    </span>
+                  </div>
+                  <div>
+                    <span dir="ltr" className="inline-block me-1.5 font-bold text-[var(--cpai-primary)] font-mono">[Task]</span>
+                    <span>
+                      {isFa
+                        ? disciplinePromptPair.engineeredBreakdownFa.task
+                        : disciplinePromptPair.engineeredBreakdownEn.task}
+                    </span>
+                  </div>
+                  <div>
+                    <span dir="ltr" className="inline-block me-1.5 font-bold text-[var(--cpai-primary)] font-mono">[Output]</span>
+                    <span>
+                      {isFa
+                        ? disciplinePromptPair.engineeredBreakdownFa.output
+                        : disciplinePromptPair.engineeredBreakdownEn.output}
+                    </span>
+                  </div>
+                </div>
               </div>
 
-              <div className="p-3 rounded-lg bg-[var(--cpai-surface)] border border-[var(--cpai-success-border)] text-xs sm:text-sm text-[var(--cpai-text)] leading-relaxed space-y-1.5">
-                <div>
-                  <span dir="ltr" className="inline-block me-1.5 font-bold text-[var(--cpai-primary)] font-mono">[Role]</span>
-                  <span>
-                    {isFa
-                      ? disciplinePromptPair.engineeredBreakdownFa.role
-                      : disciplinePromptPair.engineeredBreakdownEn.role}
-                  </span>
-                </div>
-                <div>
-                  <span dir="ltr" className="inline-block me-1.5 font-bold text-[var(--cpai-primary)] font-mono">[Context]</span>
-                  <span>
-                    {isFa
-                      ? disciplinePromptPair.engineeredBreakdownFa.context
-                      : disciplinePromptPair.engineeredBreakdownEn.context}
-                  </span>
-                </div>
-                <div>
-                  <span dir="ltr" className="inline-block me-1.5 font-bold text-[var(--cpai-primary)] font-mono">[Task]</span>
-                  <span>
-                    {isFa
-                      ? disciplinePromptPair.engineeredBreakdownFa.task
-                      : disciplinePromptPair.engineeredBreakdownEn.task}
-                  </span>
-                </div>
-                <div>
-                  <span dir="ltr" className="inline-block me-1.5 font-bold text-[var(--cpai-primary)] font-mono">[Output]</span>
-                  <span>
-                    {isFa
-                      ? disciplinePromptPair.engineeredBreakdownFa.output
-                      : disciplinePromptPair.engineeredBreakdownEn.output}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                <p className="text-xs text-[var(--cpai-success-text)] leading-relaxed">
+              <div className="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-[var(--cpai-success-border)]">
+                <p className="text-[13.5px] text-[var(--cpai-success-text)] leading-relaxed">
                   {isFa
                     ? `مزیت: مدل دقیقاً با ضوابط ${discMeta.governingStandardsFa[0]} و شاخص‌های دیسیپلین پاسخ می‌دهد.`
                     : `Advantage: The LLM complies directly with ${discMeta.governingStandardsEn[0]} and discipline KPIs.`}
@@ -576,9 +580,9 @@ export const Session2RctoPromptingModule: React.FC<Session2RctoPromptingProps> =
                 <button
                   type="button"
                   onClick={() => loadPromptToSandbox(engineeredText)}
-                  className="px-3 py-1.5 rounded-lg bg-[var(--cpai-primary)] text-white text-xs font-semibold inline-flex items-center gap-1.5 hover:opacity-95 transition-opacity cursor-pointer"
+                  className="px-3.5 py-2 rounded-[10px] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white text-[13.5px] font-semibold inline-flex items-center gap-1.5 transition-colors cursor-pointer"
                 >
-                  <Play className="w-3.5 h-3.5" />
+                  <Play className="w-4 h-4" />
                   <span>{isFa ? 'تست در سندباکس' : 'Test in Sandbox'}</span>
                 </button>
               </div>
@@ -586,21 +590,21 @@ export const Session2RctoPromptingModule: React.FC<Session2RctoPromptingProps> =
           </div>
 
           {isFa && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs sm:text-sm pt-1">
-              <div className="p-4 rounded-[var(--cpai-radius)] bg-amber-500/10 border border-amber-500/30 space-y-1.5">
-                <div className="font-bold text-amber-800 dark:text-amber-300">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
+              <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-warning-bg)] border border-[var(--cpai-warning-border)] space-y-2">
+                <div className="text-[18px] font-bold text-[var(--cpai-warning-text)]">
                   چرا یک سوال ساده درباره «ذی‌نفع دشوار» جواب نمی‌دهد؟
                 </div>
-                <p className="text-[var(--cpai-text)] leading-relaxed">
+                <p className="text-[16px] text-[var(--cpai-text)] leading-[1.9]">
                   اگر بپرسید «چطور یک ذی‌نفع دشوار را مدیریت کنم؟»، ChatGPT، Claude و Gemini سه نسخه کلی می‌دهند؛ چون مدل نمی‌داند مثلاً مدیر بخش مالی برای خوب نشان‌دادن تراز خود جلوی بودجه شما ایستاده یا کارفرما هفته قبل ددلاین را جابه‌جا کرده است! قدرت پرامپت دقیق در همین Context واقعی است.
                 </p>
               </div>
 
-              <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
-                <div className="font-bold text-[#1f5163] dark:text-[#6fb3c6]">
+              <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2">
+                <div className="text-[18px] font-bold text-[var(--cpai-text)]">
                   همکار تازه‌کار (Junior PM)، مگا پرامپت و «استراحت قهوه»
                 </div>
-                <p className="text-[var(--cpai-muted)] leading-relaxed">
+                <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                   با هوش مصنوعی مثل یک کارشناس تازه‌کار و باهوش رفتار کنید: از دستور کوچک یک‌خطی (مثل استخراج فقط نام خیابان از آدرس) تا مگا پرامپت‌های چندصفحه‌ای. در کارهای طولانی، بین فازها ایست بگذارید (مثل یک استراحت قهوه بین مراحل) تا مدل قبل از ادامه کار با دقت سراغ فاز بعدی برود.
                 </p>
               </div>
@@ -656,22 +660,10 @@ export const Session2AiToolsModule: React.FC<Session2AiToolsProps> = ({
       subtitle: `OpenAI · ${isFa ? 'همه‌فن‌حریف' : 'Versatile'}`,
       url: 'https://chatgpt.com',
       domain: 'chatgpt.com',
-      accentBg: 'bg-[#10a37f] hover:bg-[#0e8e6e]',
-      accentText: 'text-[#10a37f]',
       desc: isFa
-        ? 'بهترین ابزار عمومی با پشتیبانی از وب‌سرچ زنده، اجرای کدهای پایتون، تحلیل پیشرفته داده‌ها، ساخت عکس و اکوسیستم وسیع افزونه‌ها (Custom GPTs).'
-        : 'The most popular all-rounder with live web browsing, Python code execution, advanced data analytics, image generation, and Custom GPTs.',
-      bullets: isFa
-        ? [
-            'مدل‌های کلیدی: GPT-4o, GPT-4o mini, o1',
-            'قابلیت شاخص: تحلیل فایل اکسل و پروژه‌ها',
-            'ثبت‌نام ساده با جیمیل یا مایکروسافت'
-          ]
-        : [
-            'Key Models: GPT-4o, 4o-mini, o1',
-            'Feature: Code Interpreter & Projects',
-            'Easy signup with Google/Microsoft'
-          ],
+        ? 'دستیار همه‌منظوره برای جستجوی زنده وب، تحلیل فایل‌های اکسل، نگارش و اجرای کد در پروژه‌های روزمره.'
+        : 'All-rounder AI assistant with live web browsing, spreadsheet analysis, code execution, and Custom GPTs.',
+      models: ['GPT-4o', 'GPT-4o mini', 'o1'],
       logo: (
         <svg viewBox="0 0 24 24" className="w-6 h-6 spin-gear-chatgpt" aria-label="ChatGPT">
           <g transform="translate(12 12)" fill="none" stroke="#10A37F" strokeWidth="1.9">
@@ -691,22 +683,10 @@ export const Session2AiToolsModule: React.FC<Session2AiToolsProps> = ({
       subtitle: `Anthropic · ${isFa ? 'نگارش و کد' : 'Writing & Code'}`,
       url: 'https://claude.ai',
       domain: 'claude.ai',
-      accentBg: 'bg-[#b45309] hover:bg-[#92400e]',
-      accentText: 'text-[#b45309] dark:text-[#fbbf24]',
       desc: isFa
-        ? 'بهترین کیفیت درک و تولید متن فارسی طبیعی، کدنویسی، تحلیل داکیومنت‌های بزرگ و شاهکار آرتیفکت‌ها (Artifacts) برای پیش‌نمایش زنده وب و اسناد.'
-        : 'Unmatched nuance, superior coding, large document comprehension, and interactive Artifacts for side-by-side previews.',
-      bullets: isFa
-        ? [
-            'مدل‌های کلیدی: Claude 3.5 Sonnet, Haiku',
-            'قابلیت شاخص: آرتیفکت‌های تعاملی و Projects',
-            'پنجره ورودی ۲۰۰ هزار توکنی (یک کتاب کامل)'
-          ]
-        : [
-            'Key Models: Claude 3.5 Sonnet, Haiku',
-            'Feature: Interactive Artifacts & Projects',
-            '200K token context window'
-          ],
+        ? 'کیفیت ممتاز در نگارش فارسی، تحلیل اسناد حجیم ۲۰۰ هزار توکنی، ساخت Projects و نمایش زنده Artifacts.'
+        : 'Superior writing nuance, 200K token comprehension, Projects workspaces, and interactive Artifacts.',
+      models: ['Claude 3.5 Sonnet', 'Claude Haiku'],
       logo: (
         <svg viewBox="0 0 24 24" className="w-6 h-6 spin-gear-claude" aria-label="Claude">
           <g transform="translate(12 12)" stroke="#D97757" strokeWidth="2.4" strokeLinecap="round">
@@ -732,22 +712,10 @@ export const Session2AiToolsModule: React.FC<Session2AiToolsProps> = ({
       subtitle: `Google · ${isFa ? 'حافظه ۲ میلیونی' : '2M Context'}`,
       url: 'https://gemini.google.com',
       domain: 'gemini.google.com',
-      accentBg: 'bg-[#1a73e8] hover:bg-[#1557b0]',
-      accentText: 'text-[#1a73e8] dark:text-[#60a5fa]',
       desc: isFa
-        ? 'بزرگ‌ترین کانتکست جهان (۲ میلیون توکن)، اتصال مستقیم با تایپ @ به Google Drive و Gmail و YouTube، و ساخت دستیار اختصاصی با Gems.'
-        : 'Massive 2M token context, seamless Google Workspace integration (@Drive, @Gmail, @YouTube), and custom Gems.',
-      bullets: isFa
-        ? [
-            'مدل‌های کلیدی: Gemini 1.5 Pro, 1.5 Flash',
-            'قابلیت شاخص: واکشی ویدیو، صوت و گوگل‌درایو',
-            'ورود مستقیم با اکانت جیمیل'
-          ]
-        : [
-            'Key Models: Gemini 1.5 Pro, Flash',
-            'Feature: Multimodal & Workspace @mentions',
-            'Zero friction login with Google account'
-          ],
+        ? 'بزرگ‌ترین پنجره ورودی جهان با اتصال مستقیم از طریق @ به Google Drive، Gmail، ویدئو و ساخت Gems.'
+        : 'Massive 2M token context with direct @Drive/@Gmail/@YouTube integration and custom Gems.',
+      models: ['Gemini 1.5 Pro', '1.5 Flash'],
       logo: (
         <svg viewBox="0 0 24 24" className="w-6 h-6 spin-gear-gemini" aria-label="Gemini">
           <defs>
@@ -772,51 +740,53 @@ export const Session2AiToolsModule: React.FC<Session2AiToolsProps> = ({
       title: isFa ? 'سه غول اصلی هوش مصنوعی: ChatGPT، Claude و Gemini' : 'The Big 3 Platforms: ChatGPT, Claude & Gemini',
       category: isFa ? 'پلتفرم‌های اصلی' : 'Big 3',
       content: (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 items-stretch">
           {bigThree.map((item) => (
             <div
               key={item.id}
-              className="rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] p-4 flex flex-col justify-between gap-4"
+              className="h-full rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] p-5 sm:p-6 flex flex-col justify-between gap-5"
             >
-              <div className="space-y-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-10 h-10 rounded-xl bg-[var(--cpai-surface)] border border-[var(--cpai-border)] flex items-center justify-center shrink-0">
-                    {item.logo}
-                  </div>
-                  <div>
-                    <h4 className="font-bold text-sm text-[var(--cpai-text)]">{item.name}</h4>
-                    <span className="text-xs text-[var(--cpai-muted)]">{item.subtitle}</span>
-                  </div>
+              <div className="space-y-3.5">
+                <div className="w-11 h-11 rounded-[12px] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] flex items-center justify-center shrink-0">
+                  {item.logo}
                 </div>
 
-                <p className="text-xs sm:text-sm text-[var(--cpai-muted)] leading-relaxed">{item.desc}</p>
+                <div className="space-y-1">
+                  <h4 className="font-bold text-[18px] text-[var(--cpai-text)] leading-snug">{item.name}</h4>
+                  <span className="block text-[13.5px] text-[var(--cpai-muted)]">{item.subtitle}</span>
+                </div>
 
-                <div className="space-y-1.5 pt-2 border-t border-[var(--cpai-border)] text-xs text-[var(--cpai-text)]">
-                  {item.bullets.map((b, i) => (
-                    <div key={i} className="flex items-start gap-1.5">
-                      <CheckCircle2 className={`w-3.5 h-3.5 ${item.accentText} shrink-0 mt-0.5`} />
-                      <span>{b}</span>
-                    </div>
+                <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">{item.desc}</p>
+
+                <div className="flex flex-wrap gap-1.5 pt-1">
+                  {item.models.map((mdl) => (
+                    <span
+                      key={mdl}
+                      dir="ltr"
+                      className="px-2.5 py-1 rounded-md bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] text-[13px] font-mono text-[var(--cpai-muted)]"
+                    >
+                      {mdl}
+                    </span>
                   ))}
                 </div>
               </div>
 
-              <div className="pt-3 border-t border-[var(--cpai-border)] space-y-2">
+              <div className="pt-4 border-t border-[var(--cpai-border)] flex items-center justify-between gap-3 mt-auto">
                 <button
                   type="button"
                   onClick={() => openCompanionWindow(item.url, `${item.id}_companion`)}
-                  className={`w-full flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-lg ${item.accentBg} text-white text-xs font-semibold transition-colors cursor-pointer`}
+                  className="px-4 py-2 rounded-[10px] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white text-[13.5px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  <span>{isFa ? `باز کردن ${item.name} در کنار/روی پلتفرم` : `Open ${item.name} in Platform Dock`}</span>
-                  <ExternalLink className="w-3.5 h-3.5" />
+                  {isFa ? `باز کردن ${item.name}` : `Open ${item.name}`}
                 </button>
                 <button
                   type="button"
                   onClick={() => openCompanionWindow(item.url, `${item.id}_companion`)}
                   dir="ltr"
-                  className={`w-full block text-center text-xs font-mono ${item.accentText} hover:underline cursor-pointer`}
+                  className="inline-flex items-center gap-1 text-[13.5px] font-mono font-medium text-[var(--cpai-primary)] hover:text-[var(--cpai-primary-strong)] hover:underline cursor-pointer text-start"
                 >
-                  {item.domain} ↗
+                  <span className="break-all">{item.domain}</span>
+                  <ExternalLink className="w-3.5 h-3.5 shrink-0" />
                 </button>
               </div>
             </div>
@@ -835,9 +805,9 @@ export const Session2AiToolsModule: React.FC<Session2AiToolsProps> = ({
         ? 'کلیک روی لینک هر مدل برای ورود مستقیم یا باز کردن در پنجره کناری'
         : 'Click any official link or launch in the side companion window.',
       content: (
-        <div className="space-y-3">
-          <div className="flex items-center gap-2 text-xs text-[var(--cpai-muted)]">
-            <Globe className="w-4 h-4 text-[var(--cpai-primary)]" />
+        <div className="space-y-5">
+          <div className="flex items-center gap-2 text-[14px] text-[var(--cpai-muted)]">
+            <Globe className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
             <span>
               {isFa
                 ? 'مدل‌های مکمل برای استدلال عمیق، جستجوی مستند با منبع، و مدل‌های وزن‌باز:'
@@ -845,55 +815,67 @@ export const Session2AiToolsModule: React.FC<Session2AiToolsProps> = ({
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {otherPlatforms.map((llm) => (
-              <div
-                key={llm.id}
-                className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] flex flex-col justify-between gap-3.5"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5">
-                      <div className="w-9 h-9 rounded-xl bg-[var(--cpai-surface)] border border-[var(--cpai-border)] flex items-center justify-center shrink-0">
-                        {renderOtherLogo(llm.id)}
-                      </div>
-                      <div>
-                        <h4 className="font-bold text-sm text-[var(--cpai-text)]">{llm.name}</h4>
-                        <span className="text-[11px] text-[var(--cpai-muted)]">{llm.company}</span>
-                      </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 items-stretch">
+            {otherPlatforms.map((llm) => {
+              const modelChips = (isFa ? llm.modelsFa : llm.modelsEn)
+                .split('·')
+                .map((s) => s.trim())
+                .filter(Boolean);
+
+              return (
+                <div
+                  key={llm.id}
+                  className="h-full p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] flex flex-col justify-between gap-5"
+                >
+                  <div className="space-y-3.5">
+                    <div className="w-11 h-11 rounded-[12px] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] flex items-center justify-center shrink-0">
+                      {renderOtherLogo(llm.id)}
+                    </div>
+
+                    <div className="space-y-1">
+                      <h4 className="font-bold text-[18px] text-[var(--cpai-text)] leading-snug">{llm.name}</h4>
+                      <span className="block text-[13.5px] text-[var(--cpai-muted)]">{llm.company}</span>
+                    </div>
+
+                    <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
+                      {isFa ? llm.descFa : llm.descEn}
+                    </p>
+
+                    <div className="flex flex-wrap gap-1.5 pt-1">
+                      {modelChips.map((chip) => (
+                        <span
+                          key={chip}
+                          dir="ltr"
+                          className="px-2.5 py-1 rounded-md bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] text-[13px] font-mono text-[var(--cpai-muted)]"
+                        >
+                          {chip}
+                        </span>
+                      ))}
                     </div>
                   </div>
 
-                  <p className="text-xs text-[var(--cpai-muted)] leading-relaxed">
-                    {isFa ? llm.descFa : llm.descEn}
-                  </p>
+                  <div className="pt-4 border-t border-[var(--cpai-border)] flex items-center justify-between gap-3 mt-auto">
+                    <button
+                      type="button"
+                      onClick={() => openCompanionWindow(llm.url, `${llm.id}_companion`)}
+                      className="px-4 py-2 rounded-[10px] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white text-[13.5px] font-semibold transition-colors cursor-pointer whitespace-nowrap"
+                    >
+                      {isFa ? 'پنل ابزار' : 'Open Panel'}
+                    </button>
 
-                  <div className="text-[11px] font-mono text-[var(--cpai-text)] bg-[var(--cpai-surface)] px-2.5 py-1.5 rounded-lg border border-[var(--cpai-border)]">
-                    {isFa ? llm.modelsFa : llm.modelsEn}
+                    <button
+                      type="button"
+                      onClick={() => openCompanionWindow(llm.url, `${llm.id}_companion`)}
+                      dir="ltr"
+                      className="inline-flex items-center gap-1 text-[13.5px] font-mono font-medium text-[var(--cpai-primary)] hover:text-[var(--cpai-primary-strong)] hover:underline cursor-pointer text-start"
+                    >
+                      <span className="break-all">{llm.domainLabel}</span>
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                    </button>
                   </div>
                 </div>
-
-                <div className="pt-2.5 border-t border-[var(--cpai-border)] flex items-center justify-between gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openCompanionWindow(llm.url, `${llm.id}_companion`)}
-                    dir="ltr"
-                    className="inline-flex items-center gap-1 text-xs font-mono font-semibold text-[var(--cpai-primary)] hover:underline cursor-pointer"
-                  >
-                    <span>{llm.domainLabel}</span>
-                    <ExternalLink className="w-3 h-3" />
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => openCompanionWindow(llm.url, `${llm.id}_companion`)}
-                    className="px-3 py-1.5 rounded-lg bg-[var(--cpai-primary)] hover:opacity-95 text-white text-xs font-semibold transition-opacity cursor-pointer"
-                  >
-                    {isFa ? 'پنل ابزار' : 'Open Panel'}
-                  </button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )
@@ -950,17 +932,17 @@ export const Session2PromptLibraryModule: React.FC<Session2PromptLibraryProps> =
       category: isFa ? item.categoryFa : item.categoryEn,
       subtitle: isFa ? item.descriptionFa : item.descriptionEn,
       content: (
-        <div className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-[var(--cpai-border)]">
-            <span className="text-xs font-semibold text-[var(--cpai-primary)]">
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[var(--cpai-border)]">
+            <span className="text-[13.5px] font-semibold text-[var(--cpai-primary)]">
               {isFa ? `دسته‌بندی: ${item.categoryFa}` : `Category: ${item.categoryEn}`}
             </span>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               {item.targetTools.map((tool) => (
                 <span
                   key={tool}
                   dir="ltr"
-                  className="text-[11px] px-2 py-0.5 rounded bg-[var(--cpai-surface-subtle)] text-[var(--cpai-muted)] border border-[var(--cpai-border)] font-mono"
+                  className="text-[13px] px-2.5 py-1 rounded-md bg-[var(--cpai-surface-subtle)] text-[var(--cpai-muted)] border border-[var(--cpai-border)] font-mono"
                 >
                   {tool}
                 </span>
@@ -975,7 +957,6 @@ export const Session2PromptLibraryModule: React.FC<Session2PromptLibraryProps> =
             variant="prompt"
             dir={isFa ? 'rtl' : 'ltr'}
             lang={lang}
-            maxHeightClass="max-h-80"
             copied={isCopied}
             onCopy={() => copyToClipboard(activePromptText, item.id)}
             copyLabel={isFa ? 'کپی پرامپت' : 'Copy Prompt'}
@@ -984,7 +965,7 @@ export const Session2PromptLibraryModule: React.FC<Session2PromptLibraryProps> =
               <button
                 type="button"
                 onClick={() => loadPromptToSandbox(activePromptText)}
-                className="inline-flex items-center gap-1.5 min-h-[34px] px-3 py-1 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:bg-[var(--cpai-surface-subtle)] text-xs font-semibold text-[var(--cpai-primary)] transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 min-h-[36px] px-3.5 py-1.5 rounded-[10px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[13px] font-semibold text-[var(--cpai-primary)] transition-colors cursor-pointer"
               >
                 <Play className="w-3.5 h-3.5" />
                 <span>{isFa ? 'بارگذاری در کارگاه تست' : 'Load to Sandbox'}</span>
@@ -1030,50 +1011,50 @@ export const Session2AdvancedFeaturesModule: React.FC<{ lang: Language }> = ({ l
       title: isFa ? 'معماری هسته: تفکیک Instructions، Gems/Projects و Artifacts' : 'Core Architecture: Decoupling Tools & Capabilities',
       category: isFa ? 'معماری سیستم خبره' : 'Architecture',
       content: (
-        <div className="space-y-4">
-          <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-primary-soft)] border border-[var(--cpai-primary)]/25 text-sm leading-relaxed text-[var(--cpai-text)]">
+        <div className="space-y-6">
+          <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-primary-soft)] border border-[var(--cpai-primary)]/25 text-[16px] leading-[1.9] text-[var(--cpai-text)]">
             {isFa
               ? 'ترکیب ابزارهای سفارشی‌سازی مانند Gems در جمینای و Projects در کلود (Claude) همراه با قابلیت‌های Artifacts و System Instructions، مدل‌های زبانی عمومی را به سیستم‌های خبره سازمانی و مشاوران دقیق مدیریتی تبدیل می‌کند.'
               : 'Combining customization engines like Gemini Gems and Claude Projects with Artifacts and System Instructions elevates generic LLMs into enterprise expert systems and rigorous management advisors.'}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="p-4 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface-subtle)] space-y-2">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+            <div className="p-5 sm:p-6 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] shadow-[var(--cpai-shadow)] space-y-2.5 flex flex-col">
               <div className="flex items-center gap-2 text-[var(--cpai-primary)]">
-                <Terminal className="w-4 h-4" />
-                <h4 className="font-bold text-sm text-[var(--cpai-text)]">
+                <Terminal className="w-5 h-5" />
+                <h4 className="font-bold text-[18px] text-[var(--cpai-text)] leading-snug">
                   {isFa ? 'دستورالعمل‌های سیستمی (Instructions)' : 'System Instructions'}
                 </h4>
               </div>
-              <p className="text-xs sm:text-sm text-[var(--cpai-muted)] leading-relaxed">
+              <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                 {isFa
                   ? 'تنظیم زاویه دید، دکترین تصمیم‌گیری، قالب‌بندی خروجی و محدودیت‌های تحلیلی مدل. در این بخش رفتار هوش مصنوعی از حالت یک چت‌بات عمومی خارج شده و نقاب یک نقش خاص سازمانی (Persona) را می‌پذیرد.'
                   : 'Governs decision doctrine, analytical bias, output schema, and boundaries. Strips casual chatbot traits to adopt a strict enterprise persona.'}
               </p>
             </div>
 
-            <div className="p-4 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface-subtle)] space-y-2">
+            <div className="p-5 sm:p-6 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] shadow-[var(--cpai-shadow)] space-y-2.5 flex flex-col">
               <div className="flex items-center gap-2 text-[var(--cpai-primary)]">
-                <FolderKanban className="w-4 h-4" />
-                <h4 className="font-bold text-sm text-[var(--cpai-text)]">
+                <FolderKanban className="w-5 h-5" />
+                <h4 className="font-bold text-[18px] text-[var(--cpai-text)] leading-snug">
                   {isFa ? 'جم‌ها و پروژه‌ها (Gems / Projects)' : 'Gems & Projects (Knowledge Base)'}
                 </h4>
               </div>
-              <p className="text-xs sm:text-sm text-[var(--cpai-muted)] leading-relaxed">
+              <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                 {isFa
                   ? 'ایجاد محیط‌های ایزوله همراه با مخزن دانشی اختصاصی (Knowledge Base). شما اسناد قراردادی، استانداردهای فنی، شرایط عمومی پیمان، یا نقشه‌ها را یک‌بار بارگذاری می‌کنید و مدل تمام خروجی‌های خود را فقط بر پایه آن داده‌ها مستند می‌کند.'
                   : 'Isolated workspaces with persistent ground-truth data. Upload technical codes, FIDIC clauses, or P&IDs once; the AI anchors all answers strictly to them.'}
               </p>
             </div>
 
-            <div className="p-4 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface-subtle)] space-y-2">
+            <div className="p-5 sm:p-6 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] shadow-[var(--cpai-shadow)] space-y-2.5 flex flex-col">
               <div className="flex items-center gap-2 text-[var(--cpai-primary)]">
-                <Code className="w-4 h-4" />
-                <h4 className="font-bold text-sm text-[var(--cpai-text)]">
+                <Code className="w-5 h-5" />
+                <h4 className="font-bold text-[18px] text-[var(--cpai-text)] leading-snug">
                   {isFa ? 'آرتیفکت‌ها (Artifacts)' : 'Artifacts Workspace'}
                 </h4>
               </div>
-              <p className="text-xs sm:text-sm text-[var(--cpai-muted)] leading-relaxed">
+              <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                 {isFa
                   ? 'تفکیک گفت‌وگو از محصول نهایی کار. آرتیفکت بستری مستقل برای تدوین پیش‌نویس لوایح، تولید کدهای تحلیلی، نمودارهای جریان کار، داشبوردهای مدیریتی یا جداول ماتریس ریسک است که بدون به‌هم‌ریختگی محیط چت، قابل ویرایش و توسعه است.'
                   : 'Decouples dialogue from the work product. Standalone canvas for drafting formal claims, EVM dashboards, and risk matrices without cluttering chat history.'}
@@ -1082,21 +1063,21 @@ export const Session2AdvancedFeaturesModule: React.FC<{ lang: Language }> = ({ l
           </div>
 
           {isFa && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs sm:text-sm">
-              <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
-                <div className="font-bold text-[#1f5163] dark:text-[#6fb3c6]">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 pt-1">
+              <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2">
+                <div className="text-[18px] font-bold text-[var(--cpai-primary)]">
                   استعاره جعبه «آشپزخانه» و فایل‌های Context تفکیک‌شده
                 </div>
-                <p className="text-[var(--cpai-muted)] leading-relaxed">
+                <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                   قابلیت Projects مثل یک جعبه مجزای آشپزخانه است: به‌جای ریختن همه فایل‌ها در یک جای شلوغ، در پروژه نامه‌نگاری یا ایمیل‌ها فقط فایل‌های معرفی مخاطب، نمونه مکاتبات موفق و فهرست «کلمات ممنوعه» را می‌گذارید؛ سپس با تعریف چند تجربه خام، مدل پیش‌نویس اول را دقیقاً با صدای شما می‌نویسد.
                 </p>
               </div>
-              <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
-                <div className="font-bold text-emerald-700 dark:text-emerald-400">
+              <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2">
+                <div className="text-[18px] font-bold text-[var(--cpai-text)]">
                   ترفند میانبر متنی (Text Expander) حتی در ابزارهای محدود سازمانی
                 </div>
-                <p className="text-[var(--cpai-muted)] leading-relaxed">
-                  اگر در شرکت با ابزارهایی کار می‌کنید که قابلیت ذخیره پروژه ندارند (مثل Copilot پایه)، در ابزار Text Expander یک کلیدواژه کوتاه مثل <code dir="ltr" className="font-mono font-bold">iterate</code> تعریف کنید تا با تایپ آن، یک صفحه دستورالعمل کامل بازنگری پرامپت فوراً درج شود.
+                <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
+                  اگر در شرکت با ابزارهایی کار می‌کنید که قابلیت ذخیره پروژه ندارند (مثل Copilot پایه)، در ابزار Text Expander یک کلیدواژه کوتاه مثل <code dir="ltr" className="font-mono font-semibold text-[var(--cpai-primary)]">iterate</code> تعریف کنید تا با تایپ آن، یک صفحه دستورالعمل کامل بازنگری پرامپت فوراً درج شود.
                 </p>
               </div>
             </div>
@@ -1112,15 +1093,15 @@ export const Session2AdvancedFeaturesModule: React.FC<{ lang: Language }> = ({ l
       title: isFa ? 'متدولوژی تحلیل قراردادهای پیچیده و ادعاها (Claims)' : 'Complex Contract & Claim Analysis Methodology',
       category: isFa ? 'فرآیند ۳ مرحله‌ای' : '3-Step Process',
       content: (
-        <div className="space-y-4">
-          <p className="text-sm text-[var(--cpai-muted)] leading-relaxed">
+        <div className="space-y-6">
+          <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
             {isFa
               ? 'برای بررسی و ارزیابی ادعاها (Claims)، ریسک‌ها و تاخیرات قراردادی، چت معمولی پاسخگو نیست؛ باید یک Gem یا Project تخصصی تحلیل حقوقی و ادعا با پیکربندی زیر تعریف شود:'
               : 'For evaluating claims, risks, and project delay penalties, basic chat is insufficient. Deploy a dedicated Contract & Claim Analysis Gem:'}
           </p>
 
-          <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] font-mono text-xs sm:text-sm text-[var(--cpai-text)] space-y-1.5">
-            <span className="font-bold text-[var(--cpai-primary)] block">
+          <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] font-mono text-[14px] text-[var(--cpai-text)] space-y-2">
+            <span className="font-bold text-[15px] text-[var(--cpai-primary)] block font-sans">
               {isFa ? '[پیکربندی دانشی Gem / Project]:' : '[Gem / Project Knowledge Configuration]:'}
             </span>
             <div>• {isFa ? 'بارگذاری شرایط عمومی و خصوصی پیمان (مانند نشریه ۴۳۱۱ یا فیدیک FIDIC نقره‌ای/زرد/قرمز)' : 'General & Particular Conditions of Contract (e.g., FIDIC Silver/Yellow/Red Books)'}</div>
@@ -1128,34 +1109,34 @@ export const Session2AdvancedFeaturesModule: React.FC<{ lang: Language }> = ({ l
             <div>• {isFa ? 'مکاتبات کارگاهی، صورت‌جلسات تحویل زمین و گزارش‌های روزانه پیشرفت پروژه' : 'Site correspondence, site possession protocols, and daily contractor logs'}</div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3.5">
-            <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
-              <div className="font-bold text-sm text-[var(--cpai-primary)]">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2 flex flex-col">
+              <div className="font-bold text-[18px] text-[var(--cpai-primary)] leading-snug">
                 {isFa ? '۱. ماتریس تخصیص ریسک' : '1. Risk Allocation Matrix'}
               </div>
-              <p className="text-xs sm:text-sm text-[var(--cpai-muted)] leading-relaxed">
+              <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                 {isFa
                   ? 'استخراج تعهدات نامتقارن کارفرما/پیمانکار، بندهای مبهم در آزادسازی زمین، تحویل جبهه‌های کاری، یا فورس‌ماژور.'
                   : 'Uncovers asymmetrical clauses, land handover ambiguities, and force majeure liabilities.'}
               </p>
             </div>
 
-            <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
-              <div className="font-bold text-sm text-[var(--cpai-primary)]">
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2 flex flex-col">
+              <div className="font-bold text-[18px] text-[var(--cpai-primary)] leading-snug">
                 {isFa ? '۲. ارزیابی دعاوی تاخیرات و مالی' : '2. Delay & Financial Claims'}
               </div>
-              <p className="text-xs sm:text-sm text-[var(--cpai-muted)] leading-relaxed">
+              <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                 {isFa
                   ? 'انطباق مستندات روزانه با مواعد مندرج در ماده ۳۰ شرایط عمومی پیمان، بررسی ضرورت اخطار کتبی و تحلیل مسیر بحرانی (Critical Path).'
                   : 'Maps daily logs against Clause 30 deadlines, notice prerequisites, and critical path variance.'}
               </p>
             </div>
 
-            <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
-              <div className="font-bold text-sm text-[var(--cpai-success-text)]">
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2 flex flex-col">
+              <div className="font-bold text-[18px] text-[var(--cpai-success-text)] leading-snug">
                 {isFa ? '۳. تدوین لایحه دفاعیه در آرتیفکت' : '3. Formal Defense in Artifact'}
               </div>
-              <p className="text-xs sm:text-sm text-[var(--cpai-muted)] leading-relaxed">
+              <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                 {isFa
                   ? 'مدل متن رسمی دفاعیه را با استناد دقیق به شماره بندهای قرارداد و مستندات تاریخی داخل یک Artifact با فرمت نامه اداری رسمی تنظیم می‌کند.'
                   : 'Drafts hard-hitting official submission briefs citing exact contract clauses in a standalone Artifact.'}
@@ -1170,13 +1151,13 @@ export const Session2AdvancedFeaturesModule: React.FC<{ lang: Language }> = ({ l
       title: isFa ? 'الگوی ساخت دستیارهای تخصصی صنعتی (مترو، پتروشیمی، حقوقی، HR)' : 'Industrial & Technical Expert Assistant Patterns',
       category: isFa ? 'ماتریس نقش‌ها' : 'Roles Matrix',
       content: (
-        <div className="overflow-x-auto rounded-[var(--cpai-radius)] border border-[var(--cpai-border)]">
-          <table className="w-full text-xs sm:text-sm text-right border-collapse">
+        <div className="overflow-x-auto rounded-[12px] border border-[var(--cpai-border)]">
+          <table className="w-full text-[15px] text-right border-collapse">
             <thead>
               <tr className="bg-[var(--cpai-surface-subtle)] text-[var(--cpai-text)] border-b border-[var(--cpai-border)]">
-                <th className="p-3 font-bold w-1/4">{isFa ? 'رده تخصصی و نقش' : 'Discipline & Role'}</th>
-                <th className="p-3 font-bold w-3/8">{isFa ? 'ساختار دانشی Gem / Project' : 'Gem / Project Knowledge Base'}</th>
-                <th className="p-3 font-bold w-3/8">{isFa ? 'خروجی‌های کاربردی در Artifact' : 'Applied Artifact Deliverables'}</th>
+                <th className="p-4 font-bold w-1/4">{isFa ? 'رده تخصصی و نقش' : 'Discipline & Role'}</th>
+                <th className="p-4 font-bold w-3/8">{isFa ? 'ساختار دانشی Gem / Project' : 'Gem / Project Knowledge Base'}</th>
+                <th className="p-4 font-bold w-3/8">{isFa ? 'خروجی‌های کاربردی در Artifact' : 'Applied Artifact Deliverables'}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--cpai-border)]">
@@ -1454,11 +1435,11 @@ export const Session2EngineeringDashboardsModule: React.FC<Session2EngineeringDa
               {ds.id.startsWith('paya_') && (
                 <Landmark className={`w-4 h-4 shrink-0 ${isSelected ? 'text-[var(--cpai-primary)]' : 'text-[var(--cpai-muted)]'}`} />
               )}
-              <span className="font-bold text-xs text-[var(--cpai-text)] leading-snug">
+              <span className="font-bold text-[14px] text-[var(--cpai-text)] leading-snug">
                 {isFa ? ds.titleFa : ds.titleEn}
               </span>
             </div>
-            <span className="text-[11px] text-[var(--cpai-muted)]">
+            <span className="text-[13px] text-[var(--cpai-muted)]">
               {isFa ? ds.domainFa : ds.domainEn}
             </span>
           </button>
@@ -1548,12 +1529,12 @@ export const Session2EngineeringDashboardsModule: React.FC<Session2EngineeringDa
                 <span>{isFa ? 'پیش‌نمایش داده‌های نمونه (۵ ردیف اول):' : 'Data Matrix Preview (First 5 Rows):'}</span>
               </span>
 
-              <div className="overflow-x-auto rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] max-h-64">
-                <table className="w-full text-[11px] sm:text-xs text-right font-mono border-collapse">
+              <div className="overflow-x-auto rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)]">
+                <table className="w-full text-[13.5px] text-right font-mono border-collapse">
                   <thead>
                     <tr className="bg-[var(--cpai-surface-subtle)] text-[var(--cpai-text)] border-b border-[var(--cpai-border)]">
                       {Object.keys(currentDataset.previewRows[0] || {}).map((colKey) => (
-                        <th key={colKey} className="p-2.5 font-bold whitespace-nowrap">
+                        <th key={colKey} className="p-3 font-bold whitespace-nowrap">
                           {colKey}
                         </th>
                       ))}
@@ -1563,7 +1544,7 @@ export const Session2EngineeringDashboardsModule: React.FC<Session2EngineeringDa
                     {currentDataset.previewRows.map((row, idx) => (
                       <tr key={idx}>
                         {Object.values(row).map((val, cIdx) => (
-                          <td key={cIdx} className="p-2.5 whitespace-nowrap text-[var(--cpai-muted)]">
+                          <td key={cIdx} className="p-3 whitespace-nowrap text-[var(--cpai-muted)]">
                             {val}
                           </td>
                         ))}
@@ -1582,33 +1563,33 @@ export const Session2EngineeringDashboardsModule: React.FC<Session2EngineeringDa
       title: isFa ? 'پرامپت آماده Claude Artifacts (داشبورد تعاملی React)' : 'Claude Artifacts React Dashboard Prompt',
       category: isFa ? 'داشبوردسازی با Claude' : 'Claude Artifacts',
       content: (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {renderDatasetSelector()}
 
-          <div className="p-4 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface-subtle)] space-y-3">
+          <div className="p-5 sm:p-6 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] shadow-[var(--cpai-shadow)] space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-[var(--cpai-text)]">
-                <Code className="w-4 h-4 text-[var(--cpai-primary)]" />
-                <h4 className="font-bold text-sm">
+                <Code className="w-5 h-5 text-[var(--cpai-primary)]" />
+                <h4 className="font-bold text-[18px]">
                   {isFa ? 'پرامپت Claude Artifacts (تولید داشبورد تعاملی React)' : 'Claude Artifacts React Dashboard Prompt'}
                 </h4>
               </div>
-              <span dir="ltr" className="text-[11px] font-mono text-[var(--cpai-muted)]">
+              <span dir="ltr" className="px-2.5 py-1 rounded-md bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] text-[13px] font-mono text-[var(--cpai-muted)]">
                 Claude 3.5 Sonnet
               </span>
             </div>
 
-            <p className="text-xs sm:text-sm text-[var(--cpai-muted)] leading-relaxed">
+            <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
               {isFa
                 ? 'این پرامپت را در Claude کپی کنید تا بدون نیاز به کدنویسی، یک داشبورد کامل React با فیلترها، کارت‌های KPI و نمودارهای روند در یک آرتیفکت زنده تحویل بگیرید.'
                 : 'Generates an interactive, production-ready React + Tailwind dashboard in a live side-by-side Claude Artifact.'}
             </p>
 
-            <pre className="p-3.5 rounded-lg bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] border border-[var(--cpai-border)] max-h-60 overflow-y-auto font-mono text-xs whitespace-pre-wrap leading-relaxed">
+            <pre className="p-4 sm:p-5 rounded-[12px] bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] border border-[var(--cpai-border)] overflow-x-auto font-mono text-[13.5px] whitespace-pre-wrap leading-[1.85]">
               {claudePromptText}
             </pre>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--cpai-border)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--cpai-border)]">
               <button
                 type="button"
                 onClick={() => {
@@ -1616,16 +1597,16 @@ export const Session2EngineeringDashboardsModule: React.FC<Session2EngineeringDa
                   setPromptWithDataCopiedId('claude_' + currentDataset.id);
                   setTimeout(() => setPromptWithDataCopiedId(null), 2500);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--cpai-primary)] hover:opacity-95 text-white text-xs font-semibold transition-opacity cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white text-[13.5px] font-semibold transition-colors cursor-pointer"
               >
                 {promptWithDataCopiedId === 'claude_' + currentDataset.id ? (
                   <>
-                    <Check className="w-3.5 h-3.5" />
+                    <Check className="w-4 h-4" />
                     <span>{isFa ? 'پرامپت + داده‌ها کپی شد!' : 'Copied with Data!'}</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5" />
+                    <Copy className="w-4 h-4" />
                     <span>{isFa ? 'کپی پرامپت + کل داده‌های CSV' : 'Copy Prompt + Full CSV'}</span>
                   </>
                 )}
@@ -1635,7 +1616,7 @@ export const Session2EngineeringDashboardsModule: React.FC<Session2EngineeringDa
                 <button
                   type="button"
                   onClick={() => loadPromptToSandbox(fullClaudePrompt)}
-                  className="px-3 py-2 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:bg-[var(--cpai-surface-subtle)] text-xs font-semibold text-[var(--cpai-primary)] inline-flex items-center gap-1 cursor-pointer"
+                  className="px-3.5 py-2 rounded-[10px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[13.5px] font-semibold text-[var(--cpai-primary)] inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Play className="w-3.5 h-3.5" />
                   <span>{isFa ? 'انتقال به کارگاه' : 'Sandbox'}</span>
@@ -1643,7 +1624,7 @@ export const Session2EngineeringDashboardsModule: React.FC<Session2EngineeringDa
                 <button
                   type="button"
                   onClick={() => openCompanionWindow('https://claude.ai', 'claude_companion')}
-                  className="px-3 py-2 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:bg-[var(--cpai-surface-subtle)] text-xs font-semibold text-[var(--cpai-text)] inline-flex items-center gap-1 cursor-pointer"
+                  className="px-3.5 py-2 rounded-[10px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[13.5px] font-medium text-[var(--cpai-primary)] inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Claude</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -1659,33 +1640,33 @@ export const Session2EngineeringDashboardsModule: React.FC<Session2EngineeringDa
       title: isFa ? 'پرامپت آماده Gemini (تحلیل آماری، رگرسیون و پایتون)' : 'Gemini Python Analytics & Forecasting Prompt',
       category: isFa ? 'تحلیل آماری با Gemini' : 'Gemini Analytics',
       content: (
-        <div className="space-y-4">
+        <div className="space-y-5">
           {renderDatasetSelector()}
 
-          <div className="p-4 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface-subtle)] space-y-3">
+          <div className="p-5 sm:p-6 rounded-[12px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] shadow-[var(--cpai-shadow)] space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-[var(--cpai-text)]">
-                <Terminal className="w-4 h-4 text-[var(--cpai-primary)]" />
-                <h4 className="font-bold text-sm">
+                <Terminal className="w-5 h-5 text-[var(--cpai-primary)]" />
+                <h4 className="font-bold text-[18px]">
                   {isFa ? 'پرامپت Gemini (تحلیل آماری، رگرسیون و پایتون)' : 'Gemini Python Analytics & Forecasting'}
                 </h4>
               </div>
-              <span dir="ltr" className="text-[11px] font-mono text-[var(--cpai-muted)]">
+              <span dir="ltr" className="px-2.5 py-1 rounded-md bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] text-[13px] font-mono text-[var(--cpai-muted)]">
                 Gemini 1.5 Pro
               </span>
             </div>
 
-            <p className="text-xs sm:text-sm text-[var(--cpai-muted)] leading-relaxed">
+            <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
               {isFa
                 ? 'این پرامپت را در Gemini وارد کنید تا اسکریپت پایتون، مدل‌سازی رگرسیون تاخیرات، نمودار همبستگی آماری و تحلیل ریشه‌ای را اجرا کند.'
                 : 'Executes advanced Python regression models, schedule variance forecasts, and correlation analysis.'}
             </p>
 
-            <pre className="p-3.5 rounded-lg bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] border border-[var(--cpai-border)] max-h-60 overflow-y-auto font-mono text-xs whitespace-pre-wrap leading-relaxed">
+            <pre className="p-4 sm:p-5 rounded-[12px] bg-[var(--cpai-code-bg)] text-[var(--cpai-code-text)] border border-[var(--cpai-border)] overflow-x-auto font-mono text-[13.5px] whitespace-pre-wrap leading-[1.85]">
               {geminiPromptText}
             </pre>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[var(--cpai-border)]">
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[var(--cpai-border)]">
               <button
                 type="button"
                 onClick={() => {
@@ -1693,16 +1674,16 @@ export const Session2EngineeringDashboardsModule: React.FC<Session2EngineeringDa
                   setPromptWithDataCopiedId('gemini_' + currentDataset.id);
                   setTimeout(() => setPromptWithDataCopiedId(null), 2500);
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[var(--cpai-primary)] hover:opacity-95 text-white text-xs font-semibold transition-opacity cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-[10px] bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] text-white text-[13.5px] font-semibold transition-colors cursor-pointer"
               >
                 {promptWithDataCopiedId === 'gemini_' + currentDataset.id ? (
                   <>
-                    <Check className="w-3.5 h-3.5" />
+                    <Check className="w-4 h-4" />
                     <span>{isFa ? 'پرامپت + داده‌ها کپی شد!' : 'Copied with Data!'}</span>
                   </>
                 ) : (
                   <>
-                    <Copy className="w-3.5 h-3.5" />
+                    <Copy className="w-4 h-4" />
                     <span>{isFa ? 'کپی پرامپت + کل داده‌های CSV' : 'Copy Prompt + Full CSV'}</span>
                   </>
                 )}
@@ -1712,7 +1693,7 @@ export const Session2EngineeringDashboardsModule: React.FC<Session2EngineeringDa
                 <button
                   type="button"
                   onClick={() => loadPromptToSandbox(fullGeminiPrompt)}
-                  className="px-3 py-2 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:bg-[var(--cpai-surface-subtle)] text-xs font-semibold text-[var(--cpai-primary)] inline-flex items-center gap-1 cursor-pointer"
+                  className="px-3.5 py-2 rounded-[10px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[13.5px] font-semibold text-[var(--cpai-primary)] inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <Play className="w-3.5 h-3.5" />
                   <span>{isFa ? 'انتقال به کارگاه' : 'Sandbox'}</span>
@@ -1720,7 +1701,7 @@ export const Session2EngineeringDashboardsModule: React.FC<Session2EngineeringDa
                 <button
                   type="button"
                   onClick={() => openCompanionWindow('https://gemini.google.com', 'gemini_companion')}
-                  className="px-3 py-2 rounded-lg border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:bg-[var(--cpai-surface-subtle)] text-xs font-semibold text-[var(--cpai-text)] inline-flex items-center gap-1 cursor-pointer"
+                  className="px-3.5 py-2 rounded-[10px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] hover:border-[var(--cpai-primary)] text-[13.5px] font-medium text-[var(--cpai-primary)] inline-flex items-center gap-1.5 cursor-pointer"
                 >
                   <span>Gemini</span>
                   <ExternalLink className="w-3.5 h-3.5" />
@@ -1736,40 +1717,42 @@ export const Session2EngineeringDashboardsModule: React.FC<Session2EngineeringDa
       title: isFa ? 'راهنمای ۳ مرحله‌ای اجرای کارگاه داشبوردسازی در کلاس' : '3-Step Classroom Playbook',
       category: isFa ? 'راهنمای اجرا' : 'Playbook',
       content: (
-        <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-3">
-          <div className="flex items-center gap-2 text-sm font-bold text-[var(--cpai-text)]">
-            <Layers className="w-4 h-4 text-[var(--cpai-primary)]" />
-            <span>{isFa ? 'مسیر استاندارد از فایل CSV تا داشبورد زنده:' : 'Standard Workflow from CSV to Live Dashboard:'}</span>
+        <div className="space-y-6">
+          <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-3">
+            <div className="flex items-center gap-2 text-[18px] font-bold text-[var(--cpai-text)]">
+              <Layers className="w-5 h-5 text-[var(--cpai-primary)]" />
+              <span>{isFa ? 'مسیر استاندارد از فایل CSV تا داشبورد زنده:' : 'Standard Workflow from CSV to Live Dashboard:'}</span>
+            </div>
+            <ol className="text-[16px] text-[var(--cpai-muted)] space-y-2.5 list-decimal list-inside leading-[1.9]">
+              <li>
+                {isFa
+                  ? 'دیتاست مدنظر (مترو، نفت‌وگاز یا هلدینگ) را انتخاب کنید و روی کلید «دانلود فایل CSV» کلیک کنید تا فایل روی سیستم ذخیره شود.'
+                  : 'Select the desired domain dataset and download the CSV file.'}
+              </li>
+              <li>
+                {isFa
+                  ? 'کلید «کپی پرامپت + کل داده‌های CSV» مربوط به Claude یا Gemini را فشار دهید (متن پرامپت به‌همراه داده‌ها در حافظه قرار می‌گیرد).'
+                  : 'Click "Copy Prompt + Full CSV" to place the prompt and data onto your clipboard.'}
+              </li>
+              <li>
+                {isFa
+                  ? 'وارد claude.ai یا gemini.google.com شوید، متن را پیست کنید و اینتر را بزنید. در کمتر از ۲۰ ثانیه، یک داشبورد زنده یا تحلیل پایتون برای مخاطبان به نمایش درمی‌آید!'
+                  : 'Open Claude or Gemini, paste the prompt, and press enter to showcase live Artifact dashboards in under 20 seconds!'}
+              </li>
+            </ol>
           </div>
-          <ol className="text-xs sm:text-sm text-[var(--cpai-muted)] space-y-2 list-decimal list-inside leading-relaxed">
-            <li>
-              {isFa
-                ? 'دیتاست مدنظر (مترو، نفت‌وگاز یا هلدینگ) را انتخاب کنید و روی کلید «دانلود فایل CSV» کلیک کنید تا فایل روی سیستم ذخیره شود.'
-                : 'Select the desired domain dataset and download the CSV file.'}
-            </li>
-            <li>
-              {isFa
-                ? 'کلید «کپی پرامپت + کل داده‌های CSV» مربوط به Claude یا Gemini را فشار دهید (متن پرامپت به‌همراه داده‌ها در حافظه قرار می‌گیرد).'
-                : 'Click "Copy Prompt + Full CSV" to place the prompt and data onto your clipboard.'}
-            </li>
-            <li>
-              {isFa
-                ? 'وارد claude.ai یا gemini.google.com شوید، متن را پیست کنید و اینتر را بزنید. در کمتر از ۲۰ ثانیه، یک داشبورد زنده یا تحلیل پایتون برای مخاطبان به نمایش درمی‌آید!'
-                : 'Open Claude or Gemini, paste the prompt, and press enter to showcase live Artifact dashboards in under 20 seconds!'}
-            </li>
-          </ol>
 
           {isFa && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs pt-2">
-              <div className="p-3 rounded-xl bg-[var(--cpai-surface)] border border-[var(--cpai-border)] space-y-1">
-                <div className="font-bold text-[#1f5163] dark:text-[#6fb3c6]">پروتوتایپ قابل کلیک در ۳ ساعت (به‌جای ۲ هفته انتظار)</div>
-                <p className="text-[var(--cpai-muted)] leading-relaxed">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+              <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2">
+                <div className="text-[18px] font-bold text-[var(--cpai-primary)]">پروتوتایپ قابل کلیک در ۳ ساعت (به‌جای ۲ هفته انتظار)</div>
+                <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                   به‌جای ارسال سند نوشتاری و دو هفته انتظار برای طراحی اولیه، ۱ ساعت برای شفاف‌سازی نیازمندی‌ها بگذارید و در ۲ ساعت یک نمونه قابل کلیک (HTML/React) با AI بسازید تا کارفرما سریع ببیند و نظر بدهد.
                 </p>
               </div>
-              <div className="p-3 rounded-xl bg-[var(--cpai-surface)] border border-[var(--cpai-border)] space-y-1">
-                <div className="font-bold text-amber-700 dark:text-amber-400">درس واقعی: از خود ابزار بپرس چه ورودی لازم دارد</div>
-                <p className="text-[var(--cpai-muted)] leading-relaxed">
+              <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2">
+                <div className="text-[18px] font-bold text-[var(--cpai-text)]">درس واقعی: از خود ابزار بپرس چه ورودی لازم دارد</div>
+                <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                   ریختن تمام فایل‌های پراکنده در ابزارهای طراحی معمولاً نتیجه را خراب می‌کند؛ پیش از اجرا از خود مدل بپرسید برای خروجی عالی دقیقاً چه می‌خواهد (گاهی فقط ۱ صفحه خلاصه، ۱ تصویر مرجع و ۱ فایل استاندارد کافی است).
                 </p>
               </div>

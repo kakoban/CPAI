@@ -112,8 +112,8 @@ export const MODULE_TOOLS_MAP: Record<ModuleToolId, ModuleToolItem> = {
     url: 'https://colab.research.google.com/#create=true',
     accentHex: '#F9AB00',
     domainLabel: 'colab.research.google.com',
-    descFa: 'اجرای کدهای پایتون و تحلیل داده در فضای ابری گوگل',
-    descEn: 'Cloud Jupyter notebooks powered by Google'
+    descFa: 'دفترچه ابری پایتون متصل به Google Drive با Scikit-Learn و Pandas از پیش نصب‌شده',
+    descEn: 'Cloud Jupyter notebooks in Google Drive with Scikit-Learn & Pandas pre-installed'
   },
   vscode: {
     id: 'vscode',
@@ -444,8 +444,8 @@ function normalizeModuleLookupKey(rawKey?: string): string {
 const MODULE_TOOL_IDS_BY_KEY: Record<string, ModuleToolId[]> = {
   s1_ws_intro: ['drive', 'sheets', 'forms', 'gmail', 'calendar', 'gemini'],
   '1-1': ['drive', 'sheets', 'forms', 'gmail', 'calendar', 'gemini'],
-  s1_office_evm: ['excel', 'word', 'powerpoint', 'python', 'claude', 'chatgpt'],
-  '1-2': ['excel', 'word', 'powerpoint', 'python', 'claude', 'chatgpt'],
+  s1_office_evm: ['excel', 'claude', 'chatgpt', 'gemini', 'prompt_sandbox'],
+  '1-2': ['excel', 'claude', 'chatgpt', 'gemini', 'prompt_sandbox'],
   s1_drive_archive: ['drive', 'gemini', 'claude', 'chatgpt'],
   '1-3': ['drive', 'gemini', 'claude', 'chatgpt'],
   s1_sheets_forms: ['sheets', 'forms', 'gemini', 'chatgpt', 'claude'],
@@ -454,6 +454,8 @@ const MODULE_TOOL_IDS_BY_KEY: Record<string, ModuleToolId[]> = {
   '1-5': ['calendar', 'gmail', 'docs', 'slides', 'gemini'],
   s1_apps_script: ['apps_script', 'sheets', 'drive', 'claude', 'gemini'],
   '1-6': ['apps_script', 'sheets', 'drive', 'claude', 'gemini'],
+  s1_colab_ml: ['colab', 'python', 'sheets', 'drive', 'gemini', 'chatgpt'],
+  '1-7': ['colab', 'python', 'sheets', 'drive', 'gemini', 'chatgpt'],
 
   s2_markdown_mermaid: ['markdown_studio', 'mermaid', 'github', 'claude'],
   '2-1': ['markdown_studio', 'mermaid', 'github', 'claude'],
@@ -511,7 +513,7 @@ export function getToolsForModule(moduleKey?: string, titleFallback?: string): M
     return direct.map((id) => MODULE_TOOLS_MAP[id]);
   }
 
-  const codeMatch = normKey.match(/([1-6]-[1-6])/);
+  const codeMatch = normKey.match(/([1-6]-[1-7])/);
   if (codeMatch && MODULE_TOOL_IDS_BY_KEY[codeMatch[1]]) {
     return MODULE_TOOL_IDS_BY_KEY[codeMatch[1]].map((id) => MODULE_TOOLS_MAP[id]);
   }
@@ -537,6 +539,67 @@ export function getToolsForModule(moduleKey?: string, titleFallback?: string): M
   }
 
   return MODULE_TOOL_IDS_BY_KEY.workbook.map((id) => MODULE_TOOLS_MAP[id]);
+}
+
+export const MAJOR_AI_TOOL_IDS: ModuleToolId[] = [
+  'chatgpt',
+  'claude',
+  'gemini',
+  'notebooklm',
+  'deepseek',
+  'perplexity',
+  'qwen',
+  'grok'
+];
+
+export const GOOGLE_WORKSPACE_TOOL_IDS: ModuleToolId[] = [
+  'drive',
+  'sheets',
+  'docs',
+  'forms',
+  'gmail',
+  'calendar',
+  'slides',
+  'apps_script'
+];
+
+export const ENGINEERING_TOOL_IDS: ModuleToolId[] = [
+  'excel',
+  'github',
+  'vscode',
+  'colab',
+  'mistral',
+  'obsidian',
+  'mcp',
+  'markdown_studio'
+];
+
+export interface OrbitalToolGroups {
+  moduleTools: ModuleToolItem[];
+  aiTools: ModuleToolItem[];
+  workspaceTools: ModuleToolItem[];
+  engineeringTools: ModuleToolItem[];
+}
+
+export function getOrbitalToolGroups(
+  moduleKey?: string,
+  titleFallback?: string
+): OrbitalToolGroups {
+  const seen = new Set<ModuleToolId>();
+  const moduleTools = getToolsForModule(moduleKey, titleFallback)
+    .filter((tool) => {
+      if (seen.has(tool.id)) return false;
+      seen.add(tool.id);
+      return true;
+    })
+    .slice(0, 8);
+
+  return {
+    moduleTools,
+    aiTools: MAJOR_AI_TOOL_IDS.map((id) => MODULE_TOOLS_MAP[id]),
+    workspaceTools: GOOGLE_WORKSPACE_TOOL_IDS.map((id) => MODULE_TOOLS_MAP[id]),
+    engineeringTools: ENGINEERING_TOOL_IDS.map((id) => MODULE_TOOLS_MAP[id])
+  };
 }
 
 export function findToolByUrl(url: string): ModuleToolItem | null {

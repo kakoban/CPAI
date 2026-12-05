@@ -632,6 +632,18 @@ export const DatabaseCrudWorkshop: React.FC<DatabaseCrudWorkshopProps> = ({
         onToggleMobileDrawer={setIsMobileDrawerOpen}
         sidebarTitleFa="مراحل کارگاه دیتابیس"
         stepUnitFa="مرحله"
+        pinnedCardFooter={
+          <FocusedLessonFooter
+            lang="fa"
+            compact
+            boundary={boundary}
+            onPrev={() => handleSelectStageByIndex(boundary.currentIndex - 1)}
+            onNext={() => handleSelectStageByIndex(boundary.currentIndex + 1)}
+            prevLabelFa="مرحله قبلی"
+            nextLabelFa="مرحله بعدی"
+            stepUnitFa="مرحله"
+          />
+        }
       >
         <div className="space-y-6">
           {/* Calm Golden Class Rule banner */}
@@ -780,12 +792,12 @@ export const DatabaseCrudWorkshop: React.FC<DatabaseCrudWorkshopProps> = ({
                           <span className="font-mono text-xs font-black tabular-nums opacity-80">
                             {family.order}.
                           </span>
-                          <span className="text-xs sm:text-[13px] font-bold truncate">
+                          <span className="text-[13.5px] font-bold leading-snug whitespace-normal break-words">
                             {family.titleFa}
                           </span>
                         </div>
                         <p
-                          className={`text-[11px] truncate ${
+                          className={`text-[13px] leading-snug whitespace-normal break-words ${
                             isActive ? 'text-white/80' : 'text-[#64748b] dark:text-[#ad99ab]'
                           }`}
                         >
@@ -1776,9 +1788,9 @@ export const DatabaseCrudWorkshop: React.FC<DatabaseCrudWorkshopProps> = ({
                     />
                   )}
 
-                  <div className="text-[11px] text-[#64748b] dark:text-[#94a3b8] flex items-center justify-between gap-2 pt-1 border-t border-[#ecdcd8]/60 dark:border-[#382645]/60">
+                  <div className="text-[13px] text-[#64748b] dark:text-[#94a3b8] flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-[#ecdcd8]/60 dark:border-[#382645]/60">
                     <span>خروجی خودکار JSONB:</span>
-                    <code dir="ltr" className="font-mono text-[#1f5163] dark:text-[#7ec6da] truncate max-w-[240px]">
+                    <code dir="ltr" className="font-mono text-[#1f5163] dark:text-[#7ec6da] break-all">
                       {JSON.stringify(previewExtraMetadataObj)}
                     </code>
                   </div>
@@ -2531,16 +2543,6 @@ export const DatabaseCrudWorkshop: React.FC<DatabaseCrudWorkshopProps> = ({
           )}
         </div>
       )}
-
-          <FocusedLessonFooter
-            lang="fa"
-            boundary={boundary}
-            onPrev={() => handleSelectStageByIndex(boundary.currentIndex - 1)}
-            onNext={() => handleSelectStageByIndex(boundary.currentIndex + 1)}
-            prevLabelFa="مرحله قبلی"
-            nextLabelFa="مرحله بعدی"
-            stepUnitFa="مرحله"
-          />
         </div>
       </FocusedLessonLayout>
 

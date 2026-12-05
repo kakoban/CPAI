@@ -143,33 +143,27 @@ export const ModuleExercisesView: React.FC<ModuleExercisesViewProps> = ({
         allowZeroProgress
         progressTestId="module-exercises-progress"
         pinnedStepHeader={
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="min-w-0 space-y-0.5">
-              <div className="flex flex-wrap items-center gap-2 text-[11px] text-[var(--cpai-muted)]">
-                <span className="font-bold text-[var(--cpai-primary-strong)] px-2 py-0.5 rounded-md bg-[var(--cpai-primary-soft)] tabular-nums">
-                  {activeExercise.stepBadgeFa}
-                </span>
-                <span>{isFa ? `سطح: ${activeExercise.difficultyFa}` : activeExercise.difficultyFa}</span>
-                <span aria-hidden="true">·</span>
-                <span className="tabular-nums">
-                  {isFa
-                    ? `${formatStepNumber(activeExercise.estimatedMinutes, 'fa')} دقیقه`
-                    : `${activeExercise.estimatedMinutes} min`}
-                </span>
-              </div>
-              <h3 className="text-sm sm:text-[17px] font-bold text-[var(--cpai-text)] leading-snug">
-                <RichInlineText text={activeExercise.titleFa} />
-              </h3>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2 text-[13.5px] text-[var(--cpai-muted)]">
+              <span className="font-medium text-[var(--cpai-text)]">
+                {isFa ? `سطح: ${activeExercise.difficultyFa}` : activeExercise.difficultyFa}
+              </span>
+              <span aria-hidden="true">·</span>
+              <span className="tabular-nums">
+                {isFa
+                  ? `${formatStepNumber(activeExercise.estimatedMinutes, 'fa')} دقیقه`
+                  : `${activeExercise.estimatedMinutes} min`}
+              </span>
             </div>
             <button
               type="button"
               onClick={() => onToggleComplete(activeExercise.id)}
               data-testid={`toggle-ex-done-${activeExercise.id}`}
               aria-pressed={isDone}
-              className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-3.5 py-1.5 rounded-[var(--cpai-radius)] border text-xs font-semibold transition-colors whitespace-nowrap shrink-0 self-start sm:self-center ${
+              className={`inline-flex items-center justify-center gap-1.5 min-h-[38px] px-4 py-1.5 rounded-[10px] border text-[13.5px] font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 isDone
                   ? 'bg-[var(--cpai-success-bg)] border-[var(--cpai-success-border)] text-[var(--cpai-success-text)]'
-                  : 'bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] border-[var(--cpai-primary)] text-white dark:text-[#0F171A]'
+                  : 'bg-[var(--cpai-primary)] hover:bg-[var(--cpai-primary-strong)] border-[var(--cpai-primary)] text-white'
               }`}
             >
               {isDone ? (
@@ -189,12 +183,48 @@ export const ModuleExercisesView: React.FC<ModuleExercisesViewProps> = ({
             </button>
           </div>
         }
+        pinnedCardFooter={
+          <FocusedLessonFooter
+            lang={lang}
+            boundary={boundary}
+            compact
+            onPrev={() => setActiveExerciseIndex(Math.max(0, boundary.currentIndex - 1))}
+            onNext={() =>
+              setActiveExerciseIndex(
+                Math.min(deck.exercises.length - 1, boundary.currentIndex + 1)
+              )
+            }
+            prevLabelFa="تمرین قبلی"
+            prevLabelEn="Previous exercise"
+            nextLabelFa="تمرین بعدی"
+            nextLabelEn="Next exercise"
+            stepUnitFa="تمرین"
+            stepUnitEn="Exercise"
+            secondaryAction={{
+              label: isFa ? 'مرور دوباره درس این ماژول' : 'Review Module Lesson',
+              onClick: onSwitchToLesson
+            }}
+            finalStepCta={
+              onNextModuleExercises
+                ? {
+                    label: isFa
+                      ? nextModuleLabelFa
+                        ? `تمرین ماژول بعدی (${nextModuleLabelFa})`
+                        : 'تمرین ماژول بعدی'
+                      : 'Next Module Exercises',
+                    onClick: onNextModuleExercises,
+                    testId: 'next-module-exercises-btn'
+                  }
+                : undefined
+            }
+          />
+        }
         headerAction={
           <button
             type="button"
             onClick={onSwitchToLesson}
             data-testid="back-to-module-lesson-btn"
-            className="inline-flex items-center justify-center gap-2 min-h-[38px] px-3.5 py-1.5 rounded-[var(--cpai-radius)] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-xs font-medium text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary-strong)] transition-colors whitespace-nowrap"
+            className="inline-flex items-center justify-center gap-2 min-h-[38px] px-4 py-1.5 rounded-[10px] border border-[var(--cpai-border)] bg-[var(--cpai-surface)] text-[13.5px] font-medium text-[var(--cpai-text)] hover:border-[var(--cpai-primary)] hover:text-[var(--cpai-primary-strong)] transition-colors whitespace-nowrap"
           >
             <BookOpen aria-hidden="true" className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
             <span>{isFa ? 'بازگشت به درس ماژول' : 'Back to Lesson'}</span>
@@ -207,10 +237,10 @@ export const ModuleExercisesView: React.FC<ModuleExercisesViewProps> = ({
         >
           {/* Practical Scenario (Calm Readable Prose) */}
           <section className="space-y-2">
-            <h4 className="text-sm font-semibold text-[var(--cpai-primary-strong)]">
+            <h4 className="text-[18px] font-bold text-[var(--cpai-text)]">
               {isFa ? 'سناریو و مسئله عملی شما' : 'Practical Scenario'}
             </h4>
-            <p className="text-[16px] sm:text-[17px] leading-[1.85] text-[var(--cpai-text)]">
+            <p className="text-[16px] sm:text-[17px] leading-[1.9] text-[var(--cpai-text)]">
               <RichInlineText text={activeExercise.scenarioFa} />
             </p>
           </section>
@@ -225,16 +255,16 @@ export const ModuleExercisesView: React.FC<ModuleExercisesViewProps> = ({
 
           {/* Execution Steps */}
           <section className="space-y-3">
-            <h4 className="text-sm font-semibold text-[var(--cpai-text)]">
+            <h4 className="text-[18px] font-bold text-[var(--cpai-text)]">
               {isFa ? 'گام‌های اجرای تمرین' : 'Execution Steps'}
             </h4>
-            <ol className="space-y-3">
+            <ol className="space-y-3.5">
               {activeExercise.stepsFa.map((step, sIdx) => (
                 <li
                   key={sIdx}
-                  className="flex items-start gap-3 text-[15.5px] sm:text-[16px] leading-[1.8] text-[var(--cpai-text)]"
+                  className="flex items-start gap-3 text-[16px] leading-[1.9] text-[var(--cpai-text)]"
                 >
-                  <span className="w-6 h-6 mt-1 rounded-md bg-[var(--cpai-primary-soft)] text-[var(--cpai-primary-strong)] text-xs font-semibold tabular-nums flex items-center justify-center shrink-0">
+                  <span className="w-6 h-6 mt-1.5 rounded-md bg-[var(--cpai-primary-soft)] text-[var(--cpai-primary-strong)] text-[13px] font-semibold tabular-nums flex items-center justify-center shrink-0">
                     {formatStepNumber(sIdx + 1, lang)}
                   </span>
                   <span className="min-w-0 flex-1">
@@ -345,41 +375,6 @@ export const ModuleExercisesView: React.FC<ModuleExercisesViewProps> = ({
               />
             </div>
           </section>
-
-          {/* Clean Exercise Step Navigation Footer */}
-          <FocusedLessonFooter
-            lang={lang}
-            boundary={boundary}
-            onPrev={() => setActiveExerciseIndex(Math.max(0, boundary.currentIndex - 1))}
-            onNext={() =>
-              setActiveExerciseIndex(
-                Math.min(deck.exercises.length - 1, boundary.currentIndex + 1)
-              )
-            }
-            prevLabelFa="تمرین قبلی"
-            prevLabelEn="Previous exercise"
-            nextLabelFa="تمرین بعدی"
-            nextLabelEn="Next exercise"
-            stepUnitFa="تمرین"
-            stepUnitEn="Exercise"
-            secondaryAction={{
-              label: isFa ? 'مرور دوباره درس این ماژول' : 'Review Module Lesson',
-              onClick: onSwitchToLesson
-            }}
-            finalStepCta={
-              onNextModuleExercises
-                ? {
-                    label: isFa
-                      ? nextModuleLabelFa
-                        ? `تمرین ماژول بعدی (${nextModuleLabelFa})`
-                        : 'تمرین ماژول بعدی'
-                      : 'Next Module Exercises',
-                    onClick: onNextModuleExercises,
-                    testId: 'next-module-exercises-btn'
-                  }
-                : undefined
-            }
-          />
         </article>
       </FocusedLessonLayout>
     </div>

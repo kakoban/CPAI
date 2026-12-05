@@ -77,13 +77,13 @@ export const ContractsAndGemsModule: React.FC<ContractsAndGemsModuleProps> = ({
                 {contract.id.startsWith('paya_') && (
                   <Landmark className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
                 )}
-                <span className="font-bold text-xs sm:text-sm text-[var(--cpai-text)] truncate">
+                <span className="font-bold text-[15px] text-[var(--cpai-text)] leading-snug whitespace-normal break-words">
                   {isFa ? contract.titleFa : contract.titleEn}
                 </span>
               </div>
               {isSelected && <span className="w-2.5 h-2.5 rounded-full bg-[var(--cpai-primary)] shrink-0" />}
             </div>
-            <span className="text-[11px] text-[var(--cpai-muted)]">
+            <span className="text-[13px] text-[var(--cpai-muted)]">
               {isFa ? contract.governingStandardFa : contract.governingStandardEn}
             </span>
           </button>

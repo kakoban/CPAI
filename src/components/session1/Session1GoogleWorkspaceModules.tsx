@@ -5,12 +5,17 @@ import {
   CheckCircle2,
   Database,
   FileSpreadsheet,
+  Flame,
   FolderTree,
+  LineChart,
   Mail,
   Play,
   Presentation,
   ShieldCheck,
-  Sparkles
+  Sparkles,
+  ThermometerSnowflake,
+  TrendingUp,
+  Zap
 } from 'lucide-react';
 import { Language } from '../../types/cpmai';
 import { DisciplineId, EngineeringRoleId, IndustryTrackId } from '../../types/industryTrack';
@@ -72,41 +77,41 @@ export const Session1WsIntroModule: React.FC<Session1WsIntroModuleProps> = ({
           <p>
             در <strong className="font-semibold">{ctx.profile.orgUnitFa}</strong>، اکثر تیم‌ها بین فایل‌های دسکتاپ اکسل/Word و
             ابزارهای ابری پراکنده سرگردان‌اند. در فصل اول یاد می‌گیریم چگونه{' '}
-            <strong className="font-semibold">قدرت دسکتاپ مایکروسافت (اکسل، VBA و اسکریپت پایتون)</strong> را با{' '}
+            <strong className="font-semibold">قدرت دسکتاپ مایکروسافت (اکسل، فرمول‌های EVM و ماکرو VBA)</strong> را با{' '}
             <strong className="font-semibold">زیست‌بوم یکپارچه گوگل ورک‌اسپیس</strong> ترکیب کنیم تا هم همکاران غیربرنامه‌نویس
             گزارش زنده بگیرند و هم هوش مصنوعی در جلسات بعدی داده تمیز تحویل بگیرد.
           </p>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5 text-xs sm:text-sm">
-            <div className="p-4 rounded-[var(--cpai-radius)] bg-sky-500/[0.06] border border-sky-500/30 space-y-1.5">
-              <div className="flex items-center gap-2 font-bold text-sky-800 dark:text-sky-300">
-                <FileSpreadsheet className="w-4 h-4 shrink-0" />
-                <span>Excel + VBA + Python = اتوماسیون آفلاین</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch">
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2.5 flex flex-col">
+              <div className="flex items-center gap-2 font-bold text-[18px] text-[var(--cpai-text)] leading-snug">
+                <FileSpreadsheet className="w-5 h-5 text-[var(--cpai-primary)] shrink-0" />
+                <span>Excel + VBA + JS = اتوماسیون دسکتاپ</span>
               </div>
-              <p className="text-[var(--cpai-muted)] leading-relaxed">
+              <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                 محاسبه شاخص‌ها (مثل <CopyableCodeChip value="EVM / CPI / SPI" /> برای {ctx.disciplineShortFa})، ساخت گزارش خودکار با
-                ماکرو VBA در اکسل دسکتاپ و خروجی Word/PowerPoint با Python بدون نیاز به اینترنت.
+                ماکرو VBA در اکسل دسکتاپ و داشبورد تعاملی HTML آفلاین بدون نیاز به اینترنت.
               </p>
             </div>
 
-            <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
-              <div className="flex items-center gap-2 font-bold text-[#1f5163] dark:text-[#6fb3c6]">
-                <FolderTree className="w-4 h-4 shrink-0" />
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2.5 flex flex-col">
+              <div className="flex items-center gap-2 font-bold text-[18px] text-[var(--cpai-text)] leading-snug">
+                <FolderTree className="w-5 h-5 text-[var(--cpai-primary)] shrink-0" />
                 <span>Drive = بایگانی ساختاریافته</span>
               </div>
-              <p className="text-[var(--cpai-muted)] leading-relaxed">
+              <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                 آرشیو مشترک {ctx.profile.unitPluralFa} با تفکیک دسترسی{' '}
                 <CopyableCodeChip value={ctx.isEveryday ? 'Shared Folder' : 'Shared Drives'} /> و بازیابی تاریخچه نسخه‌ها بدون فایل‌های{' '}
                 <CopyableCodeChip value="Final_2.xlsx" />.
               </p>
             </div>
 
-            <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
-              <div className="flex items-center gap-2 font-bold text-emerald-700 dark:text-emerald-400">
-                <Database className="w-4 h-4 shrink-0" />
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2.5 flex flex-col">
+              <div className="flex items-center gap-2 font-bold text-[18px] text-[var(--cpai-text)] leading-snug">
+                <Database className="w-5 h-5 text-[var(--cpai-primary)] shrink-0" />
                 <span>Sheets + Forms = دیتابیس و درگاه ورودی</span>
               </div>
-              <p className="text-[var(--cpai-muted)] leading-relaxed">
+              <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                 جمع‌آوری ورودی استاندارد از {ctx.profile.sourceANameFa} و {ctx.profile.sourceBNameFa} با{' '}
                 <CopyableCodeChip value="Google Forms" /> و تجمیع زنده با <CopyableCodeChip value="IMPORTRANGE" /> و{' '}
                 <CopyableCodeChip value="QUERY" />.
@@ -114,23 +119,23 @@ export const Session1WsIntroModule: React.FC<Session1WsIntroModuleProps> = ({
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 text-xs sm:text-sm">
-            <div className="p-4 rounded-[var(--cpai-radius)] bg-[var(--cpai-surface-subtle)] border border-[var(--cpai-border)] space-y-1.5">
-              <div className="flex items-center gap-2 font-bold text-purple-700 dark:text-purple-400">
-                <Calendar className="w-4 h-4 shrink-0" />
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2.5 flex flex-col">
+              <div className="flex items-center gap-2 font-bold text-[18px] text-[var(--cpai-text)] leading-snug">
+                <Calendar className="w-5 h-5 text-[var(--cpai-primary)] shrink-0" />
                 <span>Calendar / Gmail / Slides / Apps Script = محرک و پیگیری</span>
               </div>
-              <p className="text-[var(--cpai-muted)] leading-relaxed">
+              <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
                 لینک زنده نمودار به Slides برای «{ctx.roleTone.roleSlideAudienceFa}»، تقویم مشترک و اجرای خودکار{' '}
                 <CopyableCodeChip value="Apps Script" /> برای {ctx.roleTone.roleScriptActionFa}.
               </p>
             </div>
 
-            <div className="p-4 rounded-[var(--cpai-radius)] bg-amber-500/10 border border-amber-500/30 space-y-1.5">
-              <div className="font-bold text-amber-800 dark:text-amber-300">
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-warning-bg)] border border-[var(--cpai-warning-border)] space-y-2.5 flex flex-col">
+              <div className="font-bold text-[18px] text-[var(--cpai-warning-text)] leading-snug">
                 ممیزی زمان واقعی (قانون ۵ ساعت در هفته + بلوک‌های ۳۰ دقیقه‌ای)
               </div>
-              <p className="text-[var(--cpai-text)] leading-relaxed">
+              <p className="text-[16px] text-[var(--cpai-text)] leading-[1.9]">
                 اگر روزانه چند بار زمان خود را صرف کپی‌پیست جدول‌های {ctx.profile.sourceANameFa} یا ارسال دستی صورت‌جلسه‌ها کنید، هفته‌ای
                 بیش از <strong className="font-semibold">۵ ساعت</strong> تلف می‌شود. در این فصل کارهای تکراری را به ترکیب مایکروسافت/گوگل + AI می‌سپاریم.
               </p>
@@ -140,14 +145,14 @@ export const Session1WsIntroModule: React.FC<Session1WsIntroModuleProps> = ({
           <AiPromptActionCard
             lang={lang}
             title={`طراحی نقشه ترکیب مایکروسافت و گوگل با AI برای ${ctx.disciplineShortFa}`}
-            description={`از مدل زبانی بخواهید دقیقاً متناسب با مسئولیت «${ctx.roleShortFa}» در «${ctx.profile.orgUnitFa}» مشخص کند چه کارهایی با VBA/Python و چه کارهایی با Google Workspace انجام شود.`}
+            description={`از مدل زبانی بخواهید دقیقاً متناسب با مسئولیت «${ctx.roleShortFa}» در «${ctx.profile.orgUnitFa}» مشخص کند چه کارهایی با اکسل/VBA و چه کارهایی با Google Workspace انجام شود.`}
             prompt={ctx.aiPrompts.s1_1_map}
             badge="AI Architect"
             onLoadToSandbox={onLoadToSandbox}
           />
         </div>
       ),
-      takeaway: `در «${ctx.disciplineShortFa}»، مایکروسافت آفیس (اکسل/VBA/پایتون) موتور قدرتمند دسکتاپ است و گوگل ورک‌اسپیس (Drive/Forms/Sheets/Apps Script) ستون فقرات همکاری زنده و خوراک‌رسانی به AI است.`
+      takeaway: `در «${ctx.disciplineShortFa}»، مایکروسافت آفیس (اکسل و ماکرو VBA) موتور قدرتمند دسکتاپ است و گوگل ورک‌اسپیس (Drive/Forms/Sheets/Apps Script) ستون فقرات همکاری زنده و خوراک‌رسانی به AI است.`
     },
     {
       id: 's1-1-end-to-end-demo',
@@ -181,8 +186,8 @@ export const Session1WsIntroModule: React.FC<Session1WsIntroModuleProps> = ({
               پروژه پیوسته شما در جلسه ۱: {ctx.profile.hubTitleFa}
             </div>
             <p className="text-[var(--cpai-text)] leading-relaxed">
-              تمام تمرین‌های ماژول‌های ۱-۲ تا ۱-۶ روی دغدغه «{ctx.roleCoreConcernFa}» سوار می‌شوند: از خودکارسازی اکسل و گزارش Word/PowerPoint
-              در مایکروسافت آفیس (۱-۲) تا بایگانی Drive (۱-۳)، جدول تمیز و QUERY در Sheets (۱-۴)، اسلاید و تقویم زنده (۱-۵) و Apps Script (۱-۶).
+              تمام تمرین‌های ماژول‌های ۱-۲ تا ۱-۷ روی دغدغه «{ctx.roleCoreConcernFa}» سوار می‌شوند: از خودکارسازی اکسل، ماکرو VBA و داشبورد
+              آفلاین در آفیس (۱-۲) تا بایگانی Drive (۱-۳)، جدول تمیز و QUERY در Sheets (۱-۴)، اسلاید و تقویم زنده (۱-۵)، Apps Script (۱-۶) و تحلیل پیش‌بینی در Google Colab (۱-۷).
             </p>
           </div>
 
@@ -907,6 +912,333 @@ export const Session1AppsScriptModule: React.FC<AdaptedSession1BaseProps> = ({
         isFa
           ? `۵۵ دقیقه · منوی اختصاصی، پوشه‌ساز و هشدار خودکار برای ${ctx.disciplineShortFa} (${ctx.roleShortFa})`
           : '55 min · Custom sheet menus, Drive automation, Gmail/Calendar & Triggers'
+      }
+      steps={steps}
+    />
+  );
+};
+
+const COLAB_SETUP_CODE = `import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+
+# یا خواندن مستقیم از گوگل درایو / شیت ماژول ۱-۴:
+# df = pd.read_csv('/content/drive/MyDrive/02_Live_Data_Sheets/damavand_energy_30d.csv')
+
+# ساخت دیتاست شبیه‌سازی‌شده ۳۰ روز گذشته تاسیسات دماوند برای تمرین فوری در Colab
+np.random.seed(42)
+temps = np.linspace(-3.0, 16.0, 30)
+
+boiler_df = pd.DataFrame({
+    'Unit': 'Boiler_Room_Main',
+    'Ambient_Temp_C': temps,
+    'Gas_m3': 1850 - 68 * temps + np.random.normal(0, 45, 30),
+    'Power_kWh': np.nan
+})
+
+chiller_df = pd.DataFrame({
+    'Unit': 'Chiller_Plant_01',
+    'Ambient_Temp_C': temps,
+    'Gas_m3': np.nan,
+    'Power_kWh': 420 + 24 * np.maximum(temps, 0) + np.random.normal(0, 18, 30)
+})
+
+df = pd.concat([boiler_df, chiller_df], ignore_index=True)
+print(f"تعداد رکوردهای آماده در df: {len(df)} ردیف (بویلر + چیلر)")`;
+
+const COLAB_GAS_REGRESSION_CODE = `from sklearn.linear_model import LinearRegression
+
+# ۱. آماده‌سازی داده‌های پاک‌سازی‌شده موتورخانه مرکزی (Boiler_Room_Main)
+boiler_clean = df[df['Unit'] == 'Boiler_Room_Main'].copy()
+
+# تعریف متغیر مستقل (دما به صورت ماتریس دوبعدی) و متغیر وابسته (مصرف گاز)
+X_temp = boiler_clean[['Ambient_Temp_C']]
+y_gas = boiler_clean['Gas_m3']
+
+# ۲. ساخت و آموزش (Fit) مدل رگرسیون خطی
+gas_model = LinearRegression()
+gas_model.fit(X_temp, y_gas)
+
+# استخراج ضرایب معادله خط (شیب خط و عرض از مبدأ)
+slope = gas_model.coef_[0]
+intercept = gas_model.intercept_
+r2_score = gas_model.score(X_temp, y_gas)
+
+print(f"معادله کشف‌شده: مصرف گاز = ({slope:.2f} × دما) + {intercept:.2f}")
+print(f"دقت برازش مدل (R² Score): {r2_score:.2f}")
+print(f"تفسیر مهندسی: به ازای هر ۱ درجه سردتر شدن هوای دماوند، مصرف روزانه گاز بویلر حدود {abs(slope):.1f} مترمکعب افزایش می‌یابد.")`;
+
+const COLAB_FUTURE_FORECAST_CODE = `# آموزش مدل مشابه برای مصرف برق چیلر (Chiller_Plant_01)
+chiller_clean = df[df['Unit'] == 'Chiller_Plant_01'].copy()
+power_model = LinearRegression()
+power_model.fit(chiller_clean[['Ambient_Temp_C']], chiller_clean['Power_kWh'])
+
+# تعریف سناریوهای دمایی پیش‌بینی‌شده برای روزهای آینده در دماوند
+future_temps = pd.DataFrame({'Ambient_Temp_C': [10.0, 5.0, 0.0, -5.0]})
+
+# اجرای پیش‌بینی با مدل‌های آموزش‌دیده
+future_temps['Predicted_Boiler_Gas_m3'] = gas_model.predict(future_temps[['Ambient_Temp_C']]).round(1)
+future_temps['Predicted_Chiller_Power_kWh'] = power_model.predict(future_temps[['Ambient_Temp_C']]).round(1)
+
+print("\\nجدول پیش‌بینی مصرف انرژی در سناریوهای مختلف دمای هوا:")
+display(future_temps)`;
+
+const COLAB_REGRESSION_PLOT_CODE = `plt.figure(figsize=(9, 5))
+
+# رسم داده‌های واقعی ثبت‌شده توسط سنسورها
+plt.scatter(boiler_clean['Ambient_Temp_C'], boiler_clean['Gas_m3'], color='#1F3A52', alpha=0.7, label='Actual Data (30 Days)')
+
+# رسم خط رگرسیون مدل
+temp_range = pd.DataFrame({'Ambient_Temp_C': np.linspace(-5, 16, 50)})
+plt.plot(temp_range['Ambient_Temp_C'], gas_model.predict(temp_range), color='#D97706', linewidth=2.5, label='Regression Trendline')
+
+# نمایش نقاط پیش‌بینی‌شده برای دماهای سرد آینده
+plt.scatter(future_temps['Ambient_Temp_C'], future_temps['Predicted_Boiler_Gas_m3'], color='#DC2626', s=90, zorder=5, label='Future Predictions')
+
+plt.title('Boiler Gas Consumption Forecast vs. Ambient Temperature', fontweight='bold')
+plt.xlabel('Ambient Temperature (°C)')
+plt.ylabel('Daily Gas Consumption (m³)')
+plt.legend()
+plt.grid(True, linestyle='--', alpha=0.6)
+plt.tight_layout()
+plt.show()`;
+
+export const Session1ColabRegressionModule: React.FC<AdaptedSession1BaseProps> = ({
+  lang,
+  industryTrack = 'CIVIL_INFRA',
+  disciplineId,
+  roleId = 'technical_engineer',
+  onLoadToSandbox,
+  onOpenDisciplineModal
+}) => {
+  const isFa = lang === 'fa';
+  const ctx = getWorkspaceAdaptation(industryTrack, disciplineId, roleId);
+
+  const steps: FocusedModuleDeckStep[] = [
+    {
+      id: 's1-7-colab-intro-setup',
+      title: isFa
+        ? 'اتصال ورک‌اسپیس گوگل به Google Colab و آماده‌سازی داده‌های دماوند'
+        : 'Connecting Google Drive to Colab & Loading 30-Day Telemetry',
+      category: isFa ? 'فصل ۷ · یادگیری ماشین در Colab' : 'Chapter 7 · Google Colab ML',
+      subtitle: isFa
+        ? 'پیش‌بینی بار مصرفی (Load Forecasting) با Scikit-Learn از پیش نصب‌شده روی Google Colab'
+        : 'Load Forecasting using pre-installed Scikit-Learn on Google Colab',
+      content: (
+        <div className="space-y-5 text-[16px] leading-[1.9] text-[var(--cpai-text)]">
+          <ActiveContextBanner lang={lang} ctx={ctx} onOpenDisciplineModal={onOpenDisciplineModal} />
+
+          <p>
+            در پایان مسیر گوگل ورک‌اسپیس، سراغ <strong className="font-semibold">Google Colab</strong> می‌رویم؛ دفترچه کد ابری گوگل که
+            دقیقاً داخل <CopyableCodeChip value="Google Drive" /> شما ذخیره می‌شود و بدون نیاز به نصب هیچ نرم‌افزاری، کتابخانه استاندارد یادگیری
+            ماشین پایتون یعنی <CopyableCodeChip value="Scikit-Learn" /> به صورت پیش‌فرض روی آن نصب است.
+          </p>
+
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch">
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2 flex flex-col">
+              <div className="flex items-center gap-2 font-bold text-[18px] text-[var(--cpai-text)] leading-snug">
+                <TrendingUp className="w-5 h-5 text-[var(--cpai-primary)] shrink-0" />
+                <span>پیش‌بینی بار مصرفی</span>
+              </div>
+              <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
+                با داده‌های تمیز ۳۰ روز گذشته، پیش از افت شدید دما میزان مصرف گاز موتورخانه و برق چیلرها را برآورد می‌کنیم.
+              </p>
+            </div>
+
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2 flex flex-col">
+              <div className="flex items-center gap-2 font-bold text-[18px] text-[var(--cpai-text)] leading-snug">
+                <Flame className="w-5 h-5 text-amber-600 shrink-0" />
+                <span>بویلر و چیلر دماوند</span>
+              </div>
+              <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
+                متغیر ورودی دمای هوای محیط (<CopyableCodeChip value="Ambient_Temp_C" />) و خروجی‌ها{' '}
+                <CopyableCodeChip value="Gas_m3" /> و <CopyableCodeChip value="Power_kWh" /> هستند.
+              </p>
+            </div>
+
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2 flex flex-col">
+              <div className="flex items-center gap-2 font-bold text-[18px] text-[var(--cpai-text)] leading-snug">
+                <Zap className="w-5 h-5 text-[var(--cpai-primary)] shrink-0" />
+                <span>بدون نصب روی ویندوز</span>
+              </div>
+              <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
+                کافی است از Drive گزینه <CopyableCodeChip value="New → More → Google Colaboratory" /> را بزنید و سلول زیر را اجرا کنید.
+              </p>
+            </div>
+          </div>
+
+          <CopyableCodeBox
+            code={COLAB_SETUP_CODE}
+            title="گام آماده‌سازی در Google Colab: فراخوانی کتابخانه‌ها و آماده‌سازی دیتاست ۳۰ روزه دماوند"
+            badge="Colab Setup Cell"
+            dir="ltr"
+            lang={lang}
+            maxHeightClass="max-h-80"
+            copyLabel="کپی سلول آماده"
+          />
+        </div>
+      ),
+      takeaway:
+        'Google Colab ادامه مستقیم Google Drive و Sheets است: شیت تمیزی که در ماژول ۱-۴ ساختید مستقیماً با pandas خوانده و وارد مدل Scikit-Learn می‌شود.'
+    },
+    {
+      id: 's1-7-linear-regression-gas',
+      title: isFa
+        ? '۱. آموزش مدل رگرسیون خطی ساده برای مصرف گاز بویلر (Boiler_Room_Main)'
+        : '1. Training Simple Linear Regression for Boiler Gas Consumption',
+      category: isFa ? 'آموزش مدل با Scikit-Learn' : 'Fit LinearRegression',
+      subtitle: isFa
+        ? 'رابطه خطی بین دمای هوا (X) و مصرف گاز موتورخانه مرکزی (y)'
+        : 'Mapping Ambient_Temp_C (X) to Gas_m3 (y)',
+      content: (
+        <div className="space-y-5 text-[16px] leading-[1.9] text-[var(--cpai-text)]">
+          <p>
+            در این کد، دمای محیط (<CopyableCodeChip value="Ambient_Temp_C" />) را به عنوان متغیر ورودی (X به شکل ماتریس دو‌بعدی) و مصرف گاز (
+            <CopyableCodeChip value="Gas_m3" />) را به عنوان متغیر هدف (y) به کلاس{' '}
+            <CopyableCodeChip value="LinearRegression" /> می‌دهیم تا شیب خط، عرض از مبدأ و دقت برازش (<CopyableCodeChip value="R² Score" />) را کشف کند:
+          </p>
+
+          <CopyableCodeBox
+            code={COLAB_GAS_REGRESSION_CODE}
+            title="بخش ۱ — آموزش مدل رگرسیون خطی ساده برای مصرف گاز بویلر (Boiler_Room_Main)"
+            badge="Scikit-Learn"
+            dir="ltr"
+            lang={lang}
+            maxHeightClass="max-h-96"
+            copyLabel="کپی کد رگرسیون بویلر"
+          />
+
+          <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2">
+            <div className="font-bold text-[18px] text-[var(--cpai-text)]">تفسیر عددی ضرایب مدل</div>
+            <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
+              شیب منفی خط (<CopyableCodeChip value="gas_model.coef_[0]" />) نشان می‌دهد با هر ۱ درجه سردتر شدن هوای دماوند، دقیقاً چند مترمکعب
+              به مصرف گاز روزانه موتورخانه اضافه می‌شود؛ و <CopyableCodeChip value="R² Score" /> نزدیک به ۱ بیانگر برازش قوی رابطه دمایی است.
+            </p>
+          </div>
+        </div>
+      ),
+      takeaway:
+        'ساختار scikit-learn همیشه سه گام ثابت دارد: آماده‌سازی X دو‌بعدی و y، اجرای fit() روی داده‌های تاریخی و خواندن ضرایب با coef_ و score().'
+    },
+    {
+      id: 's1-7-future-forecast',
+      title: isFa
+        ? '۲. پیش‌بینی هم‌زمان مصرف گاز بویلر و برق چیلر برای سناریوهای دمایی آینده'
+        : '2. Forecasting Boiler Gas & Chiller Power Across Future Temperatures',
+      category: isFa ? 'پیش‌بینی سناریوهای آینده' : 'Future Scenarios',
+      subtitle: isFa
+        ? 'تخمین مصرف برای دماهای ۱۰، ۵، ۰ و منفی ۵ درجه سانتی‌گراد در دماوند'
+        : 'Predicting load at 10°C, 5°C, 0°C, and -5°C',
+      content: (
+        <div className="space-y-5 text-[16px] leading-[1.9] text-[var(--cpai-text)]">
+          <p>
+            حالا که مدل مصرف گاز آماده است، یک مدل خطی مشابه هم برای مصرف برق چیلر (<CopyableCodeChip value="Chiller_Plant_01" /> و ستون{' '}
+            <CopyableCodeChip value="Power_kWh" />) آموزش می‌دهیم و سپس دماهای احتمالی روزهای آینده (۱۰، ۵، ۰ و منفی ۵ درجه سانتی‌گراد) را به هر دو مدل می‌دهیم تا جدول پیش‌بینی آماده شود:
+          </p>
+
+          <CopyableCodeBox
+            code={COLAB_FUTURE_FORECAST_CODE}
+            title="بخش ۲ — آموزش مدل چیلر و تولید جدول پیش‌بینی مصرف برای دماهای آینده دماوند"
+            badge="Load Forecast"
+            dir="ltr"
+            lang={lang}
+            maxHeightClass="max-h-96"
+            copyLabel="کپی کد پیش‌بینی"
+          />
+
+          <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2">
+            <div className="flex items-center gap-2 font-bold text-[18px] text-[var(--cpai-text)]">
+              <ThermometerSnowflake className="w-5 h-5 text-[var(--cpai-primary)] shrink-0" />
+              <span>خروجی جدولی آماده گزارش‌دهی به سرپرست تاسیسات</span>
+            </div>
+            <p className="text-[16px] text-[var(--cpai-muted)] leading-[1.9]">
+              تابع <CopyableCodeChip value="display(future_temps)" /> در محیط گوگل کولب جدول رنگی و خوانا چاپ می‌کند و می‌توانید خروجی را با{' '}
+              <CopyableCodeChip value="future_temps.to_csv(...)" /> دوباره داخل پوشه Drive ذخیره کنید.
+            </p>
+          </div>
+        </div>
+      ),
+      takeaway:
+        'تزریق دیتافریم سناریوهای دمایی به متد predict() امکان مقایسه هم‌زمان رفتار حرارتی بویلر و برودتی چیلر را پیش از وقوع جبهه سرما فراهم می‌کند.'
+    },
+    {
+      id: 's1-7-plot-and-limits',
+      title: isFa
+        ? '۳. رسم نمودار خط رگرسیون، کاربرد در بودجه‌بندی و محدودیت حد اشباع'
+        : '3. Regression Plot, Energy Budgeting & Saturation Limits',
+      category: isFa ? 'نمودار و نکات ارائه کلاسی' : 'Visualization & Caveats',
+      subtitle: isFa
+        ? 'نمایش بصری نقاط واقعی ۳۰ روزه در کنار خط روند و هشدار ظرفیت نامی تجهیزات'
+        : 'Matplotlib plot plus engineering constraints on linear extrapolation',
+      content: (
+        <div className="space-y-5 text-[16px] leading-[1.9] text-[var(--cpai-text)]">
+          <p>
+            برای درک بصری نحوه عملکرد مدل یادگیری ماشین، نقاط واقعی ۳۰ روز گذشته (آبی تیره) را در کنار خط روند رگرسیون (نارنجی) و نقاط پیش‌بینی‌شده برای دماهای سرد آینده (قرمز) رسم می‌کنیم:
+          </p>
+
+          <CopyableCodeBox
+            code={COLAB_REGRESSION_PLOT_CODE}
+            title="بخش ۳ — رسم نمودار پراکندگی ۳۰ روزه، خط رگرسیون و نقاط پیش‌بینی‌شده"
+            badge="Matplotlib Chart"
+            dir="ltr"
+            lang={lang}
+            maxHeightClass="max-h-96"
+            copyLabel="کپی کد نمودار"
+          />
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-surface)] border border-[var(--cpai-border)] shadow-[var(--cpai-shadow)] space-y-2.5 flex flex-col">
+              <div className="flex items-center gap-2 font-bold text-[18px] text-[var(--cpai-primary-strong)] leading-snug">
+                <LineChart className="w-5 h-5 text-[var(--cpai-primary)] shrink-0" />
+                <span>کاربرد عملی در بودجه‌بندی انرژی</span>
+              </div>
+              <p className="text-[16px] text-[var(--cpai-text)] leading-[1.9]">
+                با این جدول پیش‌بینی، تیم بهره‌برداری می‌تواند قبل از ورود جبهه هوای سرد به منطقه <strong className="font-semibold">دماوند</strong>،
+                میزان سوخت مورد نیاز یا سهمیه گاز ماهانه را با دقت بالایی برآورد و از کمبود ناگهانی پیشگیری کند.
+              </p>
+            </div>
+
+            <div className="p-5 sm:p-6 rounded-[12px] bg-[var(--cpai-warning-bg)] border border-[var(--cpai-warning-border)] space-y-2.5 flex flex-col">
+              <div className="flex items-center gap-2 font-bold text-[18px] text-[var(--cpai-warning-text)] leading-snug">
+                <AlertTriangle className="w-5 h-5 shrink-0" />
+                <span>محدودیت مدل خطی ساده (حد اشباع)</span>
+              </div>
+              <p className="text-[16px] text-[var(--cpai-text)] leading-[1.9]">
+                رگرسیون خطی ساده فرض می‌کند رابطه دما و مصرف در همه بازه‌ها خطی است؛ در حالی که در پروژه‌های واقعی، بویلرها یا چیلرها یک{' '}
+                <strong className="font-semibold">ظرفیت ماکزیمم (حد اشباع)</strong> دارند و در دماهای بسیار پایین، مصرف روی ظرفیت نامی دستگاه ثابت می‌ماند.
+              </p>
+            </div>
+          </div>
+
+          <AiPromptActionCard
+            lang={lang}
+            title="توسعه مدل رگرسیون Google Colab با حد اشباع تجهیزات و ذخیره خودکار در Drive"
+            description="با ارسال این پرامپت به سندباکس، مدل Scikit-Learn را به محاسبه خطای RMSE، اعمال سقف ظرفیت نامی بویلر/چیلر و ذخیره خروجی در Google Drive ارتقا دهید."
+            prompt={ctx.aiPrompts.s1_7_colab_ml}
+            badge="Colab + AI"
+            onLoadToSandbox={onLoadToSandbox}
+          />
+        </div>
+      ),
+      takeaway:
+        'مدل رگرسیون خطی نقطه شروع قدرتمندی برای بودجه‌بندی انرژی است؛ همیشه پیش‌بینی خطی را با ظرفیت نامی (حد اشباع) بویلرها و چیلرها کنترل کنید.'
+    }
+  ];
+
+  return (
+    <FocusedModuleDeck
+      lang={lang}
+      testId="session1-colab-regression-module"
+      moduleCode={isFa ? 'ماژول ۱-۷' : 'Module 1-7'}
+      moduleTitle={
+        isFa
+          ? 'گوگل کولب (Colab)؛ پیش‌بینی مصرف انرژی با رگرسیون خطی (فصل ۷)'
+          : 'Google Colab: Energy Load Forecasting with Scikit-Learn'
+      }
+      moduleSubtitle={
+        isFa
+          ? '۵۰ دقیقه · یادگیری ماشین روی Google Colab · رگرسیون خطی بویلر و چیلر در دماوند'
+          : '50 min · Google Colab + Scikit-Learn Simple Linear Regression on Damavand Energy Data'
       }
       steps={steps}
     />
