@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import { Language } from '../../types/cpmai';
 import { playTactileSound } from '../../utils/uiSoundEffects';
+import { saveBlobToUserDevice } from '../../utils/desktopBridge';
 import {
   Brain,
   Terminal,
@@ -480,14 +481,7 @@ ${customOutputFormat.trim()}
 
   const handleDownloadSkillFile = (fileName: string, content: string) => {
     const blob = new Blob([content], { type: 'text/markdown;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', fileName);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    void saveBlobToUserDevice(blob, fileName);
   };
 
   const claudeMcpConfigCode = `{

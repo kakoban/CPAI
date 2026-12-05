@@ -24,6 +24,7 @@ import {
   ORBIT_MODULE_BY_ID,
   ORBIT_MODULES_CATALOG
 } from '../../data/orbitCurriculumCatalog';
+import { saveBlobToUserDevice } from '../../utils/desktopBridge';
 import {
   CohortScheduleRecord,
   CohortUserEntry,
@@ -345,14 +346,7 @@ export const AdminWeekdayCohortsPanel: React.FC<AdminWeekdayCohortsPanelProps> =
 
     const csv = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Cohort_${label}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    void saveBlobToUserDevice(blob, `Cohort_${label}.csv`);
     onNotify(`لیست نفرات «${activeCohort?.title || 'سایر روزها'}» به صورت CSV دانلود شد.`);
   };
 

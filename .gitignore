@@ -10,3 +10,5 @@ coverage/
 .aistudio/
 .claude/settings.local.json
 .claude/*.local*
+src-tauri/target/
+src-tauri/gen/

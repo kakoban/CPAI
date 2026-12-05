@@ -1,0 +1,19 @@
+[package]
+name = "owj-instructor-studio"
+version = "1.0.0"
+description = "OWJ AI Academy Instructor Desktop Studio (Multi-WebView + Class Recorder)"
+authors = ["OWJ Business Council"]
+edition = "2021"
+
+[lib]
+name = "owj_instructor_studio_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["unstable"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }

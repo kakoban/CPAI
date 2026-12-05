@@ -8,6 +8,7 @@ import {
 import { getAutoTimeSlotCode } from '../utils/timeSlot';
 import { inferCohortIdFromOrganization } from '../utils/cohortScheduleEngine';
 import { resolveUserOrgTrack } from '../utils/userWorkspaceEngine';
+import { apiFetch } from '../utils/desktopBridge';
 
 const TOKEN_KEY = 'cpmai_auth_token';
 const USER_KEY = 'cpmai_auth_user';
@@ -85,7 +86,7 @@ class AuthService {
 
   async loginWithGoogle(params: GoogleLoginPayload): Promise<AuthResponse> {
     try {
-      const res = await fetch('/api/auth/google', {
+      const res = await apiFetch('/api/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -141,7 +142,7 @@ class AuthService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 5000);
 
-      const res = await fetch('/api/auth/login', {
+      const res = await apiFetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: cleanEmail, password: cleanPass }),
@@ -193,7 +194,7 @@ class AuthService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 4000);
 
-      const res = await fetch('/api/auth/me', {
+      const res = await apiFetch('/api/auth/me', {
         headers: { Authorization: `Bearer ${token}` },
         signal: controller.signal
       });
@@ -274,7 +275,7 @@ class AuthService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 3500);
 
-      const res = await fetch('/api/auth/onboarding', {
+      const res = await apiFetch('/api/auth/onboarding', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -344,7 +345,7 @@ class AuthService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 6000);
 
-      const res = await fetch('/api/auth/verify-profile', {
+      const res = await apiFetch('/api/auth/verify-profile', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -460,7 +461,7 @@ class AuthService {
         : undefined);
 
     try {
-      const res = await fetch('/api/auth/profile', {
+      const res = await apiFetch('/api/auth/profile', {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',

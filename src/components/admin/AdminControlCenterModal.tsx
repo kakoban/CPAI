@@ -9,6 +9,7 @@ import {
   AlignmentIndex
 } from '../../types/lms';
 import { lmsApi, AdminOverviewResponse, getDefaultAdminOverview } from '../../services/lmsApi';
+import { saveBlobToUserDevice } from '../../utils/desktopBridge';
 import { OWJ_LOGO, OWJ_LOGO_FALLBACK } from '../../data/logo';
 import {
   ShieldAlert,
@@ -428,13 +429,7 @@ export const AdminControlCenterModal: React.FC<AdminControlCenterModalProps> = (
 
     const csvContent = '\uFEFF' + [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `CPMAI_Users_Registry_${selectedClassId || 'All'}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    void saveBlobToUserDevice(blob, `CPMAI_Users_Registry_${selectedClassId || 'All'}.csv`);
     showToast('فایل اکسل/CSV با موفقیت دانلود شد.');
   };
 

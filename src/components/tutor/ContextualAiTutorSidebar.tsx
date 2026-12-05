@@ -9,6 +9,7 @@ import {
   INDUSTRY_TRACKS
 } from '../../types/industryTrack';
 import { getDisciplineMetadata } from '../../data/disciplineExamplesRegistry';
+import { apiFetch } from '../../utils/desktopBridge';
 
 const ROLE_LABELS: Record<EngineeringRoleId, { titleFa: string; titleEn: string }> = {
   director: { titleFa: 'مدیر طرح / مدیر ارشد پروژه', titleEn: 'Project Director / Executive' },
@@ -638,7 +639,7 @@ export const ContextualAiTutorSidebar: React.FC<ContextualAiTutorSidebarProps> =
 
     try {
       const token = authApi.getToken();
-      const response = await fetch('/api/ai/tutor', {
+      const response = await apiFetch('/api/ai/tutor', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',

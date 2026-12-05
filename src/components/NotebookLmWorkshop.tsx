@@ -5,6 +5,7 @@ import { getDisciplineMetadata } from '../data/disciplineExamplesRegistry';
 import { getRoleChallengeProfile, getRoleDisplayMeta } from '../utils/disciplineAdaptation';
 import { openAiCompanionWindow } from '../utils/companionWindow';
 import { playTactileSound } from '../utils/uiSoundEffects';
+import { saveBlobToUserDevice } from '../utils/desktopBridge';
 import {
   Sparkles,
   ExternalLink,
@@ -232,14 +233,7 @@ export const NotebookLmWorkshop: React.FC<NotebookLmWorkshopProps> = ({
 
   const handleDownloadSpecimen = (doc: SampleDepartmentDocument | SampleSubDocument) => {
     const blob = new Blob([doc.markdownContent], { type: 'text/markdown;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', doc.fileName);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    void saveBlobToUserDevice(blob, doc.fileName);
   };
 
   const handleCopySpecimen = (doc: SampleDepartmentDocument | SampleSubDocument) => {

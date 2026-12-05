@@ -31,6 +31,7 @@ import {
   DEFAULT_ORBIT_SESSION_ORDER,
   sanitizeOrbitSessionOrder
 } from '../utils/orbitLayout';
+import { apiFetch } from '../utils/desktopBridge';
 
 const COMMUNITY_LINKS_STORAGE_KEY = 'cpmai_community_social_links_v1';
 const ORBIT_ORDER_STORAGE_KEY = 'cpmai_orbit_session_order_v1';
@@ -192,7 +193,7 @@ class LmsApiService {
     percentage: number;
   }): Promise<{ success: boolean; result?: AssessmentResultEntity; error?: string }> {
     try {
-      const res = await fetch('/api/assessment/submit', {
+      const res = await apiFetch('/api/assessment/submit', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify(payload)
@@ -245,7 +246,7 @@ class LmsApiService {
     locks: SessionLockEntity[];
   }> {
     try {
-      const res = await fetch('/api/curriculum/locks', {
+      const res = await apiFetch('/api/curriculum/locks', {
         method: 'GET',
         headers: this.getHeaders()
       });
@@ -330,7 +331,7 @@ class LmsApiService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 3500);
 
-      const res = await fetch('/api/admin/classes/toggle-leaderboard', {
+      const res = await apiFetch('/api/admin/classes/toggle-leaderboard', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify({ classId, isLeaderboardVisible }),
@@ -367,7 +368,7 @@ class LmsApiService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 3500);
 
-      const res = await fetch('/api/admin/sessions/toggle-lock', {
+      const res = await apiFetch('/api/admin/sessions/toggle-lock', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify({ classId, sessionNum, isUnlocked }),
@@ -400,7 +401,7 @@ class LmsApiService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 3500);
 
-      const res = await fetch('/api/admin/sessions/unlock-all', {
+      const res = await apiFetch('/api/admin/sessions/unlock-all', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify({ classId, unlockAll }),
@@ -429,7 +430,7 @@ class LmsApiService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 3500);
 
-      const res = await fetch('/api/admin/classes/update', {
+      const res = await apiFetch('/api/admin/classes/update', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify({ classId, title, organization, isLeaderboardVisible }),
@@ -457,7 +458,7 @@ class LmsApiService {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 4000);
 
-      const res = await fetch('/api/admin/classes/create', {
+      const res = await apiFetch('/api/admin/classes/create', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify({ code, title, organization }),
@@ -495,7 +496,7 @@ class LmsApiService {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 5000);
-      const res = await fetch('/api/cohorts/my-roadmap', {
+      const res = await apiFetch('/api/cohorts/my-roadmap', {
         method: 'GET',
         headers: this.getHeaders(),
         cache: 'no-store',
@@ -564,7 +565,7 @@ class LmsApiService {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 5000);
-      const res = await fetch('/api/ai/quota', {
+      const res = await apiFetch('/api/ai/quota', {
         method: 'GET',
         headers: this.getHeaders(),
         cache: 'no-store',
@@ -631,7 +632,7 @@ class LmsApiService {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 7000);
-      const res = await fetch('/api/admin/cohorts/schedule', {
+      const res = await apiFetch('/api/admin/cohorts/schedule', {
         method: 'GET',
         headers: this.getHeaders(),
         cache: 'no-store',
@@ -658,7 +659,7 @@ class LmsApiService {
     resetManual = false
   ): Promise<{ success: boolean; updatedCount: number; error?: string }> {
     try {
-      const res = await fetch('/api/admin/cohorts/sync-by-weekday', {
+      const res = await apiFetch('/api/admin/cohorts/sync-by-weekday', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify({ resetManual })
@@ -687,7 +688,7 @@ class LmsApiService {
     aliases?: string[];
   }): Promise<{ success: boolean; cohort?: CohortScheduleRecord; error?: string }> {
     try {
-      const res = await fetch('/api/admin/cohorts/schedule', {
+      const res = await apiFetch('/api/admin/cohorts/schedule', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify(payload)
@@ -717,7 +718,7 @@ class LmsApiService {
     cohortId: string | null
   ): Promise<{ success: boolean; error?: string }> {
     try {
-      const res = await fetch('/api/admin/cohorts/assign-user', {
+      const res = await apiFetch('/api/admin/cohorts/assign-user', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify({ userId, cohortId })
@@ -744,7 +745,7 @@ class LmsApiService {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 5000);
-      const res = await fetch('/api/community-links', {
+      const res = await apiFetch('/api/community-links', {
         method: 'GET',
         cache: 'no-store',
         signal: controller.signal
@@ -788,7 +789,7 @@ class LmsApiService {
     } catch {}
 
     try {
-      const res = await fetch('/api/admin/community-links', {
+      const res = await apiFetch('/api/admin/community-links', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify({ config: sanitized })
@@ -819,7 +820,7 @@ class LmsApiService {
     try {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 5000);
-      const res = await fetch('/api/orbit-order', {
+      const res = await apiFetch('/api/orbit-order', {
         method: 'GET',
         cache: 'no-store',
         signal: controller.signal
@@ -863,7 +864,7 @@ class LmsApiService {
     } catch {}
 
     try {
-      const res = await fetch('/api/admin/orbit-order', {
+      const res = await apiFetch('/api/admin/orbit-order', {
         method: 'POST',
         headers: this.getHeaders(),
         body: JSON.stringify({ order: sanitized })

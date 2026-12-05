@@ -3,6 +3,7 @@ import { AppState, Language } from '../types/cpmai';
 import { UI_TRANSLATIONS } from '../data/translations';
 import { PHASES_DATA } from '../data/cpmaiPhases';
 import { X, Copy, Download, Upload, Check, AlertCircle } from 'lucide-react';
+import { saveBlobToUserDevice } from '../utils/desktopBridge';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -174,12 +175,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({
   const handleDownloadJson = () => {
     const jsonStr = JSON.stringify(appState, null, 2);
     const blob = new Blob([jsonStr], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `cpmai_workbook_${appState.projectMeta.title ? appState.projectMeta.title.replace(/\s+/g, '_') : 'project'}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const filename = `cpmai_workbook_${appState.projectMeta.title ? appState.projectMeta.title.replace(/\s+/g, '_') : 'project'}.json`;
+    void saveBlobToUserDevice(blob, filename);
   };
 
   const handleApplyImport = () => {

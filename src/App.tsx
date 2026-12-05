@@ -33,6 +33,9 @@ import { AjaBrandIntro } from './components/intro/AjaBrandIntro';
 import { LlmForHumansBookModal } from './components/book/LlmForHumansBookModal';
 import { OwjMarkdownStudioModal } from './components/markdown-studio/OwjMarkdownStudioModal';
 import { UserDashboardModal } from './components/dashboard/UserDashboardModal';
+import { InstructorStudioWorkspace } from './components/instructor/InstructorStudioWorkspace';
+import { apiFetch, isTauriApp } from './utils/desktopBridge';
+import { openAiCompanionWindow } from './utils/companionWindow';
 import {
   IndustryTrackId,
   DisciplineId,
@@ -84,7 +87,7 @@ import {
   ModuleToolItem
 } from './data/moduleToolsRegistry';
 import { OWJ_LOGO, OWJ_LOGO_FALLBACK } from './data/logo';
-import { Clock, Moon, Sun, Globe, Copy, Printer, RotateCcw, Check, BookOpen, Layers, Award, DollarSign, TrendingUp, Brain, Cpu, Boxes, Split, Target, Gauge, ShieldCheck, Network, Workflow, Calendar, HardDrive, Cloud, Calculator, Bot, Server, Sparkles, Trophy, Lock, Unlock, GraduationCap, Menu, PanelLeftClose, Home, FileCode2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Maximize2, Minimize2, StickyNote, LayoutDashboard, Building2, ZoomIn, ZoomOut, SlidersHorizontal } from 'lucide-react';
+import { Clock, Moon, Sun, Globe, Copy, Printer, RotateCcw, Check, BookOpen, Layers, Award, DollarSign, TrendingUp, Brain, Cpu, Boxes, Split, Target, Gauge, ShieldCheck, Network, Workflow, Calendar, HardDrive, Cloud, Calculator, Bot, Server, Sparkles, Trophy, Lock, Unlock, GraduationCap, Menu, PanelLeftClose, Home, FileCode2, ChevronDown, ChevronUp, ChevronLeft, ChevronRight, Maximize2, Minimize2, StickyNote, LayoutDashboard, Building2, ZoomIn, ZoomOut, SlidersHorizontal, Laptop } from 'lucide-react';
 
 export type AppPage = 'landing' | 'quiz' | 'verify' | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15 | 16 | 17 | 18 | 19 | 20 | 21;
 
@@ -184,6 +187,7 @@ export default function App() {
   const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
   const [isBookModalOpen, setIsBookModalOpen] = useState<boolean>(false);
   const [isMarkdownStudioOpen, setIsMarkdownStudioOpen] = useState<boolean>(false);
+  const [isInstructorStudioOpen, setIsInstructorStudioOpen] = useState<boolean>(false);
   const [isDashboardOpen, setIsDashboardOpen] = useState<boolean>(false);
   const [myCohort, setMyCohort] = useState<CohortScheduleRecord | null>(null);
   const [searchedCohort, setSearchedCohort] = useState<CohortScheduleRecord | null>(null);
@@ -1186,7 +1190,7 @@ export default function App() {
         ]
       };
 
-      const res = await fetch('/api/workbooks/sync', {
+      const res = await apiFetch('/api/workbooks/sync', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -1428,6 +1432,30 @@ export default function App() {
           lang={lang}
         />
 
+        {(isUserAdmin(currentUser) || isTauriApp()) && (
+          <InstructorStudioWorkspace
+            isOpen={isInstructorStudioOpen}
+            onClose={() => setIsInstructorStudioOpen(false)}
+            lang={lang}
+            activeLessonTitle={activePage0ModuleTitle || (typeof page === 'number' ? WORKBOOK_SESSION_META[page]?.titleFa : '')}
+            activeLessonPrompt={page0Content}
+            isExternalOverlayOpen={
+              isAuthModalOpen ||
+              isAdminModalOpen ||
+              isDashboardOpen ||
+              isMarkdownStudioOpen ||
+              isBookModalOpen ||
+              isIndustryModalOpen ||
+              isDisciplineModalOpen ||
+              isLeaderboardModalOpen
+            }
+            onOpenPopout={(url, label) => {
+              releaseFullscreenTrapForSideWindow();
+              openAiCompanionWindow(url, `owj_instructor_${label.replace(/\s+/g, '_')}`, true);
+            }}
+          />
+        )}
+
         {/* LLM For Humans Book Modal */}
         <LlmForHumansBookModal
           isOpen={isBookModalOpen}
@@ -1590,6 +1618,23 @@ export default function App() {
           <span className="flex items-center gap-2">
             <StickyNote className="w-4 h-4 text-[var(--cpai-primary)] shrink-0" />
             <span>{lang === 'fa' ? 'یادداشت مدرس (N)' : 'Presenter Notes (N)'}</span>
+          </span>
+        </button>
+      )}
+
+      {(isUserAdmin(currentUser) || isTauriApp()) && (
+        <button
+          type="button"
+          data-testid="utility-instructor-studio-btn"
+          onClick={() => {
+            setIsInstructorStudioOpen(true);
+            setIsUtilityMenuOpen(false);
+          }}
+          className="w-full flex items-center justify-between gap-2 min-h-[38px] px-3 py-1.5 rounded-[10px] border border-[var(--cpai-primary)]/40 bg-[var(--cpai-primary-soft)] text-[var(--cpai-primary-strong)] text-[13px] font-semibold transition-colors cursor-pointer"
+        >
+          <span className="flex items-center gap-2">
+            <Laptop className="w-4 h-4 shrink-0" />
+            <span>{lang === 'fa' ? 'استودیو مدرس (اکانت AI + ضبط)' : 'Instructor Studio'}</span>
           </span>
         </button>
       )}
@@ -1842,6 +1887,21 @@ export default function App() {
               >
                 <ShieldCheck className="w-4 h-4 text-[var(--cpai-muted)] shrink-0" />
                 <span className="hidden xl:inline whitespace-nowrap">{lang === 'fa' ? 'مدیریت' : 'Admin'}</span>
+              </button>
+            )}
+
+            {(isUserAdmin(currentUser) || isTauriApp()) && (
+              <button
+                type="button"
+                data-testid="open-instructor-studio-btn"
+                onClick={() => setIsInstructorStudioOpen(true)}
+                className="flex items-center gap-1.5 min-h-[38px] px-3 py-1.5 rounded-[12px] text-[13px] font-semibold transition-colors border border-[var(--cpai-primary)]/40 bg-[var(--cpai-primary-soft)] text-[var(--cpai-primary-strong)] hover:bg-[var(--cpai-primary)] hover:text-white cursor-pointer shrink-0 whitespace-nowrap"
+                title={lang === 'fa' ? 'استودیو اختصاصی مدرس (چنداکانتی AI + ضبط کلاس)' : 'OWJ Instructor Studio'}
+              >
+                <Laptop className="w-4 h-4 shrink-0" />
+                <span className="hidden lg:inline whitespace-nowrap">
+                  {lang === 'fa' ? 'استودیو مدرس' : 'Instructor App'}
+                </span>
               </button>
             )}
 
@@ -2745,6 +2805,30 @@ export default function App() {
           onClose={() => setIsMarkdownStudioOpen(false)}
           lang={lang}
         />
+
+        {(isUserAdmin(currentUser) || isTauriApp()) && (
+          <InstructorStudioWorkspace
+            isOpen={isInstructorStudioOpen}
+            onClose={() => setIsInstructorStudioOpen(false)}
+            lang={lang}
+            activeLessonTitle={activePage0ModuleTitle || (typeof page === 'number' ? WORKBOOK_SESSION_META[page]?.titleFa : '')}
+            activeLessonPrompt={page0Content}
+            isExternalOverlayOpen={
+              isAuthModalOpen ||
+              isAdminModalOpen ||
+              isDashboardOpen ||
+              isMarkdownStudioOpen ||
+              isBookModalOpen ||
+              isIndustryModalOpen ||
+              isDisciplineModalOpen ||
+              isLeaderboardModalOpen
+            }
+            onOpenPopout={(url, label) => {
+              releaseFullscreenTrapForSideWindow();
+              openAiCompanionWindow(url, `owj_instructor_${label.replace(/\s+/g, '_')}`, true);
+            }}
+          />
+        )}
 
         {/* LLM For Humans Book Modal */}
         <LlmForHumansBookModal

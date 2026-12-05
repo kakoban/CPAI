@@ -9,6 +9,7 @@ import {
   MarkdownTemplate,
 } from './types';
 import { SAMPLE_DOCUMENTS } from './sampleDocs';
+import { saveBlobToUserDevice } from '../../utils/desktopBridge';
 import { extractHeadings, calculateStats, parseMarkdown } from './markdownParser';
 import { buildFolderTree, FolderNode } from './docTree';
 import { triggerCelebration } from './confetti';
@@ -440,12 +441,7 @@ export const OwjMarkdownStudioModal: React.FC<OwjMarkdownStudioModalProps> = ({
   const handleDownloadMd = (docToExport: MarkdownDocument = activeDoc) => {
     if (!docToExport) return;
     const blob = new Blob([docToExport.content], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${docToExport.title || 'document'}.md`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveBlobToUserDevice(blob, `${docToExport.title || 'document'}.md`);
     setShowExportMenu(false);
   };
 
@@ -478,12 +474,7 @@ export const OwjMarkdownStudioModal: React.FC<OwjMarkdownStudioModalProps> = ({
 </body>
 </html>`;
     const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${activeDoc.title || 'document'}.html`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveBlobToUserDevice(blob, `${activeDoc.title || 'document'}.html`);
     setShowExportMenu(false);
   };
 

@@ -5,6 +5,7 @@ import {
   OrbitModuleCatalogItem,
   OrbitSessionId
 } from '../data/orbitCurriculumCatalog';
+import { getPublicShareOrigin } from './desktopBridge';
 
 export interface WeekdayCohortDefinition {
   id: string;
@@ -1102,9 +1103,7 @@ export function getCleanedUrlAfterVerify(pathname: string, search: string): stri
 }
 
 export function getVerificationShareUrl(origin?: string): string {
-  const base =
-    origin ||
-    (typeof window !== 'undefined' && window.location?.origin ? window.location.origin : '');
+  const base = origin || getPublicShareOrigin();
   return base ? `${base.replace(/\/+$/, '')}/verify` : '/verify';
 }
 

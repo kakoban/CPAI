@@ -32,6 +32,7 @@ import {
   Undo2,
   X
 } from 'lucide-react';
+import { saveBlobToUserDevice } from '../utils/desktopBridge';
 import {
   BEGINNER_MISTAKES,
   CANONICAL_TABLE_NAME,
@@ -133,14 +134,7 @@ const STAGE_TABS: Array<{
 
 function triggerTextDownload(filename: string, content: string, mimeType: string) {
   const blob = new Blob([content], { type: mimeType });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
-  URL.revokeObjectURL(url);
+  void saveBlobToUserDevice(blob, filename);
 }
 
 export const DatabaseCrudWorkshop: React.FC<DatabaseCrudWorkshopProps> = ({

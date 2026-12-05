@@ -162,6 +162,7 @@ import { OWJ_LOGO, OWJ_LOGO_FALLBACK } from '../data/logo';
 import { IndustryTrackId, DisciplineId, EngineeringRoleId } from '../types/industryTrack';
 import { getRoleDisplayMeta } from '../utils/disciplineAdaptation';
 import { openAiCompanionWindow } from '../utils/companionWindow';
+import { saveBlobToUserDevice } from '../utils/desktopBridge';
 import {
   getDisciplineMetadata,
   getDisciplinePromptShowcase
@@ -2861,14 +2862,7 @@ export const Page0LlmFundamentals: React.FC<Page0Props> = ({
   const downloadTextFile = (fileName: string, textContent: string, mime = 'text/plain;charset=utf-8;') => {
     playTactileSound('success');
     const blob = new Blob([textContent], { type: mime });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.setAttribute('download', fileName);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    void saveBlobToUserDevice(blob, fileName);
   };
   const [soundEnabled, setSoundEnabled] = useState<boolean>(() => isTactileSoundEnabled());
   const [isQuickDrawerOpen, setIsQuickDrawerOpen] = useState<boolean>(false);
